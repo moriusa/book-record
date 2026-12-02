@@ -1,0 +1,1 @@
+ALTER TABLE "books" ADD COLUMN "books_genre_id" text;

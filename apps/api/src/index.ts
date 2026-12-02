@@ -6,6 +6,12 @@ import collectionsRouter from "./routes/collections.js";
 import readingListsRouter from "./routes/readingLists.js";
 import usersRouter from "./routes/users.js";
 import { AppEnv } from "./types/hono.js";
+import {
+  getRecentBookCandidates,
+  getRecentBookFeed,
+  getRecentBookRecommendations,
+} from "./services/recentBookFeed.js";
+import { authMiddleware } from "./middleware/auth.js";
 
 const app = new Hono<AppEnv>();
 
@@ -24,10 +30,20 @@ app.route("/users", usersRouter);
 app.route("/books", booksRouter);
 app.route("/collections", collectionsRouter);
 app.route("/reading-lists", readingListsRouter);
-
-serve({
-  fetch: app.fetch,
-  port: 3001,
+app.get("/recent-books", async (c) => {
+  const feed = await getRecentBookFeed();
+  return c.json(c.req.query("byGenre") === "1" ? feed : feed.all);
 });
+app.get("/recent-books/candidates", async (c) => {
+  return c.json(await getRecentBookCandidates());
+});
+app.get("/recent-books/recommended", authMiddleware, async (c) => {
+  c.header("Cache-Control", "private, no-store");
+  return c.json(await getRecentBookRecommendations(c.get("user").id));
+});
+
+if (!process.env.AWS_LAMBDA_FUNCTION_NAME) {
+  serve({ fetch: app.fetch, port: 3001 });
+}
 
 export default app;

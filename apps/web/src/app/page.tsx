@@ -17,6 +17,7 @@ import { getBookAuthorLabel } from "@/lib/getBookAuthorLabel";
 import { useAuth } from "@/components/providers/AuthProvider";
 import GuestHome from "@/components/home/GuestHome";
 import HomeNews from "@/components/home/HomeNews";
+import RecentBooks from "@/components/home/RecentBooks";
 
 const statusCards = [
   {
@@ -54,7 +55,7 @@ export default function Home() {
     return <GuestHome />;
   }
 
-  return user ? <AuthenticatedHome /> : <GuestHome />;
+  return user ? <AuthenticatedHome key={user.userId} /> : <GuestHome />;
 }
 
 function AuthenticatedHome() {
@@ -366,7 +367,10 @@ function AuthenticatedHome() {
         </section>
       )}
 
-      <HomeNews className="mt-12 border-t border-[#293630]/10 pt-8 sm:mt-16" />
+      <div className="mt-12 border-t border-[#293630]/10 pt-8 sm:mt-16">
+        <RecentBooks />
+        <HomeNews />
+      </div>
     </main>
   );
 }

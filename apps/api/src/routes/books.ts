@@ -1,10 +1,11 @@
 import { Hono } from "hono";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { db } from "../db/index.js";
 import { books, userBooks } from "../db/schema.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { AppEnv } from "../types/hono.js";
+import { normalizeRakutenBookGenres } from "../lib/rakutenBookGenres.js";
 
 const booksRouter = new Hono<AppEnv>();
 
@@ -20,6 +21,7 @@ const bookSelection = {
   imageUrl: books.imageUrl,
   bookFormat: books.bookFormat,
   description: books.description,
+  booksGenreId: books.booksGenreId,
   status: userBooks.status,
   rating: userBooks.rating,
   review: userBooks.review,
@@ -39,6 +41,7 @@ const catalogBookSelection = {
   largeImageUrl: books.imageUrl,
   size: books.bookFormat,
   itemCaption: books.description,
+  booksGenreId: books.booksGenreId,
 };
 
 type BulkBookPayload = Record<string, unknown> & {
@@ -179,6 +182,7 @@ booksRouter.post("/bulk", authMiddleware, async (c) => {
       const skippedIsbns: string[] = [];
 
       for (const book of uniqueBooks) {
+        const booksGenreId = normalizeRakutenBookGenres(book.booksGenreId);
         const insertedBooks = await tx
           .insert(books)
           .values({
@@ -191,6 +195,7 @@ booksRouter.post("/bulk", authMiddleware, async (c) => {
             imageUrl: getOptionalString(book.largeImageUrl),
             bookFormat: getOptionalString(book.size),
             description: getOptionalString(book.itemCaption),
+            booksGenreId,
           })
           .onConflictDoNothing({ target: books.isbn })
           .returning({ id: books.id });
@@ -207,6 +212,19 @@ booksRouter.post("/bulk", authMiddleware, async (c) => {
 
         if (!bookId) {
           throw new Error("Book could not be created or found");
+        }
+
+        if (!insertedBooks.length && booksGenreId) {
+          await tx
+            .update(books)
+            .set({ booksGenreId })
+            .where(
+              and(
+                eq(books.id, bookId),
+                eq(books.source, "catalog"),
+                isNull(books.booksGenreId),
+              ),
+            );
         }
 
         const createdUserBook = await tx
@@ -320,6 +338,7 @@ booksRouter.get("/:id", authMiddleware, async (c) => {
 booksRouter.post("/", authMiddleware, async (c) => {
   const user = c.get("user");
   const body = await c.req.json();
+  const booksGenreId = normalizeRakutenBookGenres(body.booksGenreId);
 
   try {
     const result = await db.transaction(async (tx) => {
@@ -335,6 +354,7 @@ booksRouter.post("/", authMiddleware, async (c) => {
           imageUrl: body.largeImageUrl,
           bookFormat: body.size,
           description: body.itemCaption,
+          booksGenreId,
         })
         .onConflictDoNothing({ target: books.isbn })
         .returning({ id: books.id });
@@ -351,6 +371,19 @@ booksRouter.post("/", authMiddleware, async (c) => {
 
       if (!bookId) {
         throw new Error("Book could not be created or found");
+      }
+
+      if (!insertedBooks.length && booksGenreId) {
+        await tx
+          .update(books)
+          .set({ booksGenreId })
+          .where(
+            and(
+              eq(books.id, bookId),
+              eq(books.source, "catalog"),
+              isNull(books.booksGenreId),
+            ),
+          );
       }
 
       const createdUserBooks = await tx

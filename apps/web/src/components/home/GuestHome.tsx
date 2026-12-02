@@ -3,6 +3,7 @@ import Link from "next/link";
 import { RiArrowRightLine, RiLockLine, RiSearchLine } from "react-icons/ri";
 import LoginButton from "@/components/ui/LoginButton";
 import HomeNews from "./HomeNews";
+import RecentBooks from "./RecentBooks";
 
 const features = [
   {
@@ -168,6 +169,7 @@ export default function GuestHome() {
       </section>
 
       <section className="mx-auto max-w-225 px-5 py-12 sm:px-8 sm:py-16">
+        <RecentBooks />
         <HomeNews className="text-left" />
       </section>
 

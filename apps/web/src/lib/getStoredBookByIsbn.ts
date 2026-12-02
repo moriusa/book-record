@@ -10,6 +10,7 @@ export type BookDetails = {
   largeImageUrl: string | null;
   size: string | null;
   itemCaption: string | null;
+  booksGenreId?: string | null;
 };
 
 class BookNotFoundError extends Error {

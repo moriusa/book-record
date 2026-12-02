@@ -48,8 +48,29 @@ variable "cors_origin" {
   type = string
 }
 
+variable "enable_recent_books_schedule" {
+  type    = bool
+  default = false
+}
+
+variable "rakuten_application_id" {
+  type      = string
+  sensitive = true
+  default   = ""
+}
+
+variable "rakuten_access_key" {
+  type      = string
+  sensitive = true
+  default   = ""
+}
+
 module "app" {
   source = "../../modules/app"
+
+  enable_recent_books_schedule = var.enable_recent_books_schedule
+  rakuten_application_id       = var.rakuten_application_id
+  rakuten_access_key           = var.rakuten_access_key
 
   environment          = "production"
   resource_prefix      = "book-record-production"

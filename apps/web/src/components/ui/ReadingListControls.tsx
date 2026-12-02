@@ -37,9 +37,11 @@ export default function ReadingListControls({ userBookId, isFavorite }: Props) {
       ),
     onSuccess: ({ isFavorite: nextIsFavorite }) => {
       queryClient.setQueriesData<Book>({ queryKey: ["book"] }, (book) =>
-        book ? { ...book, isFavorite: nextIsFavorite } : book,
+        book?.id === userBookId
+          ? { ...book, isFavorite: nextIsFavorite }
+          : book,
       );
-      queryClient.setQueryData<Book[]>(["books"], (books) =>
+      queryClient.setQueriesData<Book[]>({ queryKey: ["books"] }, (books) =>
         books?.map((book) =>
           book.id === userBookId
             ? { ...book, isFavorite: nextIsFavorite }

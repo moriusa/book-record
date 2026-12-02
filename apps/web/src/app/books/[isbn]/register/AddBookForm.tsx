@@ -16,6 +16,7 @@ type BookInfo = {
   seriesName: string | null;
   salesDate: string | null;
   largeImageUrl: string | null;
+  booksGenreId?: string | null;
 };
 
 type Props = {

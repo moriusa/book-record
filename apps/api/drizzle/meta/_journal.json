@@ -127,6 +127,27 @@
       "when": 1795494392623,
       "tag": "0017_tranquil_firedrake",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795934103217,
+      "tag": "0018_recent_book_feed",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796119783549,
+      "tag": "0019_book_genre_for_recommendations",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796177706046,
+      "tag": "0020_recent_book_recommendation_rotation",
+      "breakpoints": true
     }
   ]
 }

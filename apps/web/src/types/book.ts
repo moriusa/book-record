@@ -19,6 +19,7 @@ export type Book = {
   imageUrl: string | null;
   bookFormat: string | null;
   description: string | null;
+  booksGenreId?: string | null;
   status: BookStatus;
   completedAt: string | null;
   rating: number | null;

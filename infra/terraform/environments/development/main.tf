@@ -36,8 +36,29 @@ variable "google_client_secret" {
   sensitive = true
 }
 
+variable "enable_recent_books_schedule" {
+  type    = bool
+  default = false
+}
+
+variable "rakuten_application_id" {
+  type      = string
+  sensitive = true
+  default   = ""
+}
+
+variable "rakuten_access_key" {
+  type      = string
+  sensitive = true
+  default   = ""
+}
+
 module "app" {
   source = "../../modules/app"
+
+  enable_recent_books_schedule = var.enable_recent_books_schedule
+  rakuten_application_id       = var.rakuten_application_id
+  rakuten_access_key           = var.rakuten_access_key
 
   environment          = "development"
   resource_prefix      = "book-record-development"

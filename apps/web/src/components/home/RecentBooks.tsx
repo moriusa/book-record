@@ -1,0 +1,136 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { authFetcher } from "@/lib/fetcher";
+
+type RecentBook = {
+  isbn: string;
+  title: string;
+  author: string;
+  imageUrl: string;
+  releaseDate: string;
+  approximate: boolean;
+};
+
+type Recommendation = { books: RecentBook[]; personalized: boolean };
+
+const mobilePreviewCount = 4;
+
+export default function RecentBooks() {
+  const { user } = useAuth();
+  const [isExpanded, setIsExpanded] = useState(false);
+  const firstExtraBook = useRef<HTMLAnchorElement>(null);
+
+  useEffect(() => {
+    if (isExpanded) firstExtraBook.current?.focus();
+  }, [isExpanded]);
+
+  const { data: recommendation, isError } = useQuery({
+    queryKey: ["recent-books-recommended", user?.userId],
+    queryFn: () =>
+      authFetcher<Recommendation>("/recent-books/recommended", {
+        cache: "no-store",
+      }),
+    enabled: Boolean(user),
+    retry: false,
+  });
+  const { data: general } = useQuery({
+    queryKey: ["recent-books"],
+    queryFn: async (): Promise<RecentBook[]> => {
+      const response = await fetch("/api/recent-books");
+      if (!response.ok) throw new Error("Recent books unavailable");
+      const data: { all: RecentBook[] } | RecentBook[] = await response.json();
+      return Array.isArray(data) ? data : data.all;
+    },
+    enabled: !user || isError,
+    staleTime: 15 * 60 * 1000,
+    retry: false,
+  });
+
+  const books =
+    user && recommendation
+      ? recommendation.books
+      : !user || isError
+        ? general
+        : undefined;
+  if (!books?.length) return null;
+
+  const personalized = Boolean(user && recommendation?.personalized);
+  const extraCount = books.length - mobilePreviewCount;
+  return (
+    <section className="mb-12" aria-labelledby="new-releases-heading">
+      <h2
+        id="new-releases-heading"
+        className="font-serif-jp text-2xl font-medium text-[#293630]"
+      >
+        {personalized ? "あなたの関心に近い新刊" : "最近発売された本"}
+      </h2>
+      <p className="mt-2 text-xs leading-5 text-[#647069]">
+        {personalized
+          ? "「読んでいる」「読みたい」や、お気に入り・評価をもとに選んだ本です。"
+          : "直近30日の新刊を中心に、最大60日以内の本を紹介します。"}
+      </p>
+      <ul
+        id="new-releases-list"
+        className="mt-5 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-4"
+      >
+        {books.map((book, index) => (
+          <li
+            key={book.isbn}
+            className={
+              index >= mobilePreviewCount && !isExpanded
+                ? "hidden min-w-0 sm:block"
+                : "min-w-0"
+            }
+          >
+            <Link
+              ref={index === mobilePreviewCount ? firstExtraBook : undefined}
+              href={`/books/${book.isbn}`}
+              className="group mx-auto block w-4/5 max-w-48 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4"
+            >
+              <div className="relative aspect-2/3">
+                <Image
+                  src={book.imageUrl}
+                  alt=""
+                  fill
+                  sizes="(min-width: 1024px) 192px, (min-width: 640px) 20vw, 36vw"
+                  className="object-contain"
+                />
+              </div>
+              <p className="mt-2 line-clamp-2 wrap-anywhere text-sm font-medium group-hover:underline">
+                {book.title}
+              </p>
+              {book.author && (
+                <p className="mt-1 truncate text-xs text-[#647069]">
+                  {book.author}
+                </p>
+              )}
+              <time
+                dateTime={book.releaseDate}
+                className="mt-1 block text-xs text-[#647069]"
+              >
+                {book.releaseDate.replaceAll("-", "/")}
+                {book.approximate ? "頃" : ""}
+              </time>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {extraCount > 0 && (
+        <button
+          type="button"
+          aria-expanded={isExpanded}
+          aria-controls="new-releases-list"
+          onClick={() => setIsExpanded((expanded) => !expanded)}
+          className="mt-5 min-h-11 w-full rounded-lg border border-[#344941]/20 px-4 py-2 text-sm font-medium text-[#344941] hover:bg-[#e8ece1] focus-visible:outline-2 focus-visible:outline-offset-2 sm:hidden"
+        >
+          {isExpanded ? "閉じる" : `さらに${extraCount}冊を見る`}
+        </button>
+      )}
+    </section>
+  );
+}

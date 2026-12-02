@@ -8,8 +8,18 @@ import {
   date,
   boolean,
   primaryKey,
+  integer,
+  jsonb,
   unique,
 } from "drizzle-orm/pg-core";
+import type { RecentBook } from "../lib/recentBooks.js";
+
+export const recentBookFeeds = pgTable("recent_book_feeds", {
+  id: text("id").primaryKey(),
+  books: jsonb("books").$type<RecentBook[]>().notNull(),
+  nextRecord: integer("next_record").notNull(),
+  refreshedOn: date("refreshed_on").notNull(),
+});
 
 export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -19,6 +29,18 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
+
+export const recentBookRecommendations = pgTable(
+  "recent_book_recommendations",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    shownOn: date("shown_on").notNull(),
+    shownIsbns: jsonb("shown_isbns").$type<string[]>().notNull(),
+    previousIsbns: jsonb("previous_isbns").$type<string[]>().notNull(),
+  },
+);
 
 export const books = pgTable(
   "books",
@@ -37,6 +59,7 @@ export const books = pgTable(
     imageUrl: varchar("image_url", { length: 255 }),
     bookFormat: text("bookFormat"),
     description: text("description"),
+    booksGenreId: text("books_genre_id"),
   },
   (table) => [unique("books_isbn_unique").on(table.isbn)],
 );

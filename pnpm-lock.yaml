@@ -183,6 +183,9 @@ importers:
       drizzle-orm:
         specifier: ^0.45.3
         version: 0.45.3(pg@8.23.0)
+      fast-xml-parser:
+        specifier: 5.11.2
+        version: 5.11.2
       hono:
         specifier: ^4.13.8
         version: 4.13.8

@@ -1,4 +1,9 @@
 import { handle } from "hono/aws-lambda";
-import app from "./index.js";
+export { refreshRecentBookFeed } from "./services/recentBookFeed.js";
 
-export const handler = handle(app);
+let apiHandler: Promise<ReturnType<typeof handle>> | undefined;
+
+export const handler: ReturnType<typeof handle> = async (...args) => {
+  apiHandler ??= import("./index.js").then(({ default: app }) => handle(app));
+  return (await apiHandler)(...args);
+};

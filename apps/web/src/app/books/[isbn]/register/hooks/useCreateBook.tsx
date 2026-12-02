@@ -10,6 +10,7 @@ export type CreateBookInput = {
   seriesName: string | null;
   salesDate: string | null;
   largeImageUrl: string | null;
+  booksGenreId?: string | null;
   status: string;
   rating: number | null;
   review: string | null;
