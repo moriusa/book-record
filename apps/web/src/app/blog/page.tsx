@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Form from "next/form";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -6,12 +7,14 @@ import {
   RiArrowDownLine,
   RiArrowRightSLine,
   RiArticleLine,
+  RiSearchLine,
 } from "react-icons/ri";
 import { categoryIcons } from "@/components/blog/categoryIcons";
 import { blogCategories } from "@/data/blogCategories";
 import BlogPostList from "@/components/blog/BlogPostList";
 import BlogPagination from "@/components/blog/BlogPagination";
 import {
+  getBlogKeyword,
   getBlogPageHref,
   getBlogPageNumber,
   type BlogSearchParams,
@@ -23,7 +26,15 @@ type Props = { searchParams: BlogSearchParams };
 export async function generateMetadata({
   searchParams,
 }: Props): Promise<Metadata> {
-  const page = getBlogPageNumber((await searchParams).page) ?? 1;
+  const { page: value, q } = await searchParams;
+  if (getBlogKeyword(q)) {
+    return {
+      title: "ブログ内検索",
+      alternates: { canonical: null },
+      robots: { index: false, follow: true },
+    };
+  }
+  const page = getBlogPageNumber(value) ?? 1;
   return {
     title: page === 1 ? "ブログ" : `ブログ（${page}ページ目）`,
     description:
@@ -33,12 +44,15 @@ export async function generateMetadata({
 }
 
 export default async function BlogPage({ searchParams }: Props) {
-  const value = (await searchParams).page;
+  const { page: value, q } = await searchParams;
   const page = getBlogPageNumber(value);
-  if (!page || value === "1") redirect("/blog");
-  const { posts, totalPages, error } = await getBlogPostPage(page);
+  const keyword = getBlogKeyword(q);
+  if (!page || value === "1") redirect(getBlogPageHref("/blog", 1, keyword));
+  const { posts, totalPages, error } = await getBlogPostPage(page, { keyword });
   if (!error && page > totalPages) notFound();
   const configured = isMicrocmsConfigured();
+  const listTitle = page === 1 ? "新着記事" : "記事一覧";
+  const sectionTitle = keyword ? `「${keyword}」の検索結果` : listTitle;
 
   return (
     <main className="bg-[#f7f5f0] text-[#293630]">
@@ -56,7 +70,7 @@ export default async function BlogPage({ searchParams }: Props) {
                 href="#latest-heading"
                 className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[#40584e] underline decoration-[#40584e]/45 underline-offset-4 hover:decoration-current sm:mt-3"
               >
-                {page === 1 ? "新着記事を見る" : "記事一覧を見る"}
+                {keyword ? "検索結果を見る" : `${listTitle}を見る`}
                 <RiArrowDownLine aria-hidden="true" />
               </a>
             )}
@@ -71,13 +85,64 @@ export default async function BlogPage({ searchParams }: Props) {
           />
         </header>
 
+        <Form
+          action="/blog"
+          role="search"
+          aria-label="ブログ内検索"
+          className="mt-6 max-w-155 sm:mt-8"
+        >
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <label
+              htmlFor="blog-keyword"
+              className="text-sm font-semibold text-[#344941]"
+            >
+              キーワードで記事を探す
+            </label>
+            {keyword && (
+              <Link
+                href="/blog"
+                className="shrink-0 text-sm text-[#43584e] underline decoration-[#43584e]/45 underline-offset-4 hover:decoration-current"
+              >
+                検索を解除
+              </Link>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <div className="relative min-w-0 flex-1">
+              <RiSearchLine
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-[#526158]"
+              />
+              <input
+                key={keyword}
+                id="blog-keyword"
+                type="search"
+                name="q"
+                defaultValue={keyword}
+                placeholder="例：積読、読書記録"
+                className="h-11 w-full rounded-lg border border-[#344941]/25 bg-white/75 pl-10 pr-3 text-base text-[#293630] outline-none placeholder:text-[#647069] focus:border-[#50665c] focus:ring-2 focus:ring-[#50665c]/25"
+              />
+            </div>
+            <button
+              type="submit"
+              className="min-h-11 shrink-0 rounded-lg bg-[#344941] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#43584e] sm:px-5"
+            >
+              検索
+            </button>
+          </div>
+        </Form>
+
         {error && process.env.NODE_ENV === "development" && (
           <p className="mt-8 border border-red-900/20 bg-red-50 px-4 py-3 text-xs leading-6 text-red-900">
             <span className="font-medium">microCMS の取得エラー:</span> {error}
           </p>
         )}
 
-        <section className="mt-8 sm:mt-11" aria-labelledby="categories-heading">
+        <section
+          hidden={Boolean(keyword)}
+          className="mt-8 sm:mt-11"
+          aria-labelledby="categories-heading"
+        >
           <h2
             id="categories-heading"
             className="font-serif-jp text-xl font-medium sm:text-2xl"
@@ -116,21 +181,32 @@ export default async function BlogPage({ searchParams }: Props) {
             })}
           </ul>
         </section>
-        {posts.length > 0 ? (
+        {posts.length > 0 || keyword ? (
           <section className="mt-10 sm:mt-14" aria-labelledby="latest-heading">
             <h2
               id="latest-heading"
-              className="mb-4 scroll-mt-24 font-serif-jp text-xl font-semibold sm:text-2xl"
+              className="mb-4 scroll-mt-24 wrap-anywhere font-serif-jp text-xl font-semibold sm:text-2xl"
             >
-              {page === 1 ? "新着記事" : `記事一覧（${page}ページ目）`}
+              {page === 1 ? sectionTitle : `${sectionTitle}（${page}ページ目）`}
             </h2>
-            <BlogPostList posts={posts} titleAs="h3" />
-            <BlogPagination
-              path="/blog"
-              page={page}
-              totalPages={totalPages}
-              headingId="latest-heading"
-            />
+            {posts.length > 0 ? (
+              <>
+                <BlogPostList posts={posts} titleAs="h3" />
+                <BlogPagination
+                  path="/blog"
+                  page={page}
+                  totalPages={totalPages}
+                  headingId="latest-heading"
+                  keyword={keyword}
+                />
+              </>
+            ) : (
+              <p className="rounded-xl bg-[#eeece5] px-5 py-7 text-sm leading-6 text-[#526158]">
+                {error
+                  ? "記事を検索できませんでした。時間をおいてお試しください。"
+                  : "該当する記事が見つかりませんでした。別のキーワードでお試しください。"}
+              </p>
+            )}
           </section>
         ) : (
           <div className="mt-10 rounded-2xl border border-[#293630]/10 bg-[#eeece5] px-6 py-9 text-center sm:px-12 sm:py-12">

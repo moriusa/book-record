@@ -11,11 +11,13 @@ export default function BlogPagination({
   page,
   totalPages,
   headingId,
+  keyword,
 }: {
   path: string;
   page: number;
   totalPages: number;
   headingId: string;
+  keyword?: string;
 }) {
   if (totalPages <= 1) return null;
 
@@ -23,7 +25,7 @@ export default function BlogPagination({
     .filter((number) => number >= 1 && number <= totalPages)
     .sort((a, b) => a - b);
   const href = (number: number) =>
-    `${getBlogPageHref(path, number)}#${headingId}`;
+    `${getBlogPageHref(path, number, keyword)}#${headingId}`;
 
   return (
     <nav

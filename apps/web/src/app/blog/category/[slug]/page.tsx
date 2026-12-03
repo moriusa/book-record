@@ -29,7 +29,9 @@ export async function generateMetadata({
   const category = blogCategories.find((item) => item.slug === slug);
   if (!category) return {};
   const page = getBlogPageNumber((await searchParams).page) ?? 1;
-  const { posts, error } = await getBlogPostPage(page, category.name);
+  const { posts, error } = await getBlogPostPage(page, {
+    category: category.name,
+  });
   const title = `${category.name}の記事`;
   return {
     title: page === 1 ? title : `${title}（${page}ページ目）`,
@@ -52,10 +54,9 @@ export default async function BlogCategoryPage({
   const value = (await searchParams).page;
   const page = getBlogPageNumber(value);
   if (!page || value === "1") redirect(path);
-  const { posts, totalPages, error } = await getBlogPostPage(
-    page,
-    category.name,
-  );
+  const { posts, totalPages, error } = await getBlogPostPage(page, {
+    category: category.name,
+  });
   if (!error && page > totalPages) notFound();
   const Icon = categoryIcons[category.icon];
   return (

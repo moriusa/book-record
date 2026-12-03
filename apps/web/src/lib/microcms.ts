@@ -80,30 +80,37 @@ const fetchBlogPosts = <T>({
   offset = 0,
   fields,
   filters,
+  keyword,
 }: {
   limit: number;
   offset?: number;
   fields: string;
   filters?: string;
+  keyword?: string;
 }) => {
   const query = new URLSearchParams({
     limit: String(limit),
     offset: String(offset),
-    orders: "-publishedAt,-createdAt",
     fields,
   });
+  if (keyword) query.set("q", keyword);
+  else query.set("orders", "-publishedAt,-createdAt");
   if (filters) query.set("filters", filters);
   return fetchMicrocms<MicrocmsListResponse<T>>(`blog?${query}`);
 };
 
 export const BLOG_PAGE_SIZE = 12;
 
-export const getBlogPostPage = async (page: number, category?: string) => {
+export const getBlogPostPage = async (
+  page: number,
+  { category, keyword }: { category?: string; keyword?: string } = {},
+) => {
   const { data, error } = await fetchBlogPosts<BlogListPost>({
     limit: BLOG_PAGE_SIZE,
     offset: (page - 1) * BLOG_PAGE_SIZE,
     fields: "id,title,description,category,publishedAt,createdAt",
     filters: category ? `category[contains]${category}` : undefined,
+    keyword,
   });
   return {
     posts: data?.contents ?? [],
