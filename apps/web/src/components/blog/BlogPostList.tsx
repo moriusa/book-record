@@ -1,11 +1,6 @@
 import Link from "next/link";
 import { RiArrowRightLine } from "react-icons/ri";
-import type { BlogPost } from "@/lib/microcms";
-
-type Post = Pick<
-  BlogPost,
-  "id" | "title" | "description" | "category" | "publishedAt" | "createdAt"
->;
+import type { BlogListPost } from "@/lib/microcms";
 
 const formatDate = (date: string) =>
   new Intl.DateTimeFormat("ja-JP", {
@@ -18,7 +13,7 @@ export default function BlogPostList({
   posts,
   titleAs: Title = "h2",
 }: {
-  posts: Post[];
+  posts: BlogListPost[];
   titleAs?: "h2" | "h3";
 }) {
   return (

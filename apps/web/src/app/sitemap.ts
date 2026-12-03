@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { guides } from "@/data/guides";
-import { getBlogPosts } from "@/lib/microcms";
+import { getBlogPostIndex } from "@/lib/microcms";
 import { blogCategories } from "@/data/blogCategories";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
@@ -52,7 +52,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  const blogPosts = await getBlogPosts();
+  const blogPosts = await getBlogPostIndex();
   const categoryEntries: MetadataRoute.Sitemap = blogCategories
     .filter((category) =>
       blogPosts.some((post) => post.category?.includes(category.name)),

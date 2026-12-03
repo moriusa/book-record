@@ -9,7 +9,11 @@ import {
 } from "react-icons/ri";
 import BlogTableOfContents from "@/components/blog/BlogTableOfContents";
 import RakutenAffiliateWidget from "@/components/blog/RakutenAffiliateWidget";
-import { getBlogPost, getBlogPosts } from "@/lib/microcms";
+import {
+  getBlogPost,
+  getBlogPostIndex,
+  getRelatedBlogPosts,
+} from "@/lib/microcms";
 import { blogCategories } from "@/data/blogCategories";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -67,7 +71,7 @@ const createArticleBody = (body: string) => {
 };
 
 export async function generateStaticParams() {
-  const posts = await getBlogPosts();
+  const posts = await getBlogPostIndex();
   return posts.map(({ id }) => ({ slug: id }));
 }
 
@@ -115,17 +119,7 @@ export default async function BlogPostPage({ params }: Props) {
         return category ? [category] : [];
       })
     : [];
-  const relatedPosts = (await getBlogPosts())
-    .filter(
-      (candidate) =>
-        candidate.id !== post.id &&
-        Array.isArray(post.category) &&
-        Array.isArray(candidate.category) &&
-        candidate.category.some((category) =>
-          post.category?.includes(category),
-        ),
-    )
-    .slice(0, 4);
+  const relatedPosts = await getRelatedBlogPosts(post);
 
   return (
     <main className="mx-auto max-w-280 bg-[#f7f5f0] text-[#293630]">

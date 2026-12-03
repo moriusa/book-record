@@ -1,44 +1,62 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { RiArrowLeftLine, RiArrowRightSLine } from "react-icons/ri";
+import BlogPagination from "@/components/blog/BlogPagination";
 import BlogPostList from "@/components/blog/BlogPostList";
 import { categoryIcons } from "@/components/blog/categoryIcons";
 import { blogCategories } from "@/data/blogCategories";
-import { getBlogPostsWithStatus } from "@/lib/microcms";
+import {
+  getBlogPageHref,
+  getBlogPageNumber,
+  type BlogSearchParams,
+} from "@/lib/blogPagination";
+import { getBlogPostPage } from "@/lib/microcms";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams: BlogSearchParams;
+};
 
 export const revalidate = 3600;
 
-export function generateStaticParams() {
-  return blogCategories.map(({ slug }) => ({ slug }));
-}
-
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+  searchParams,
+}: Props): Promise<Metadata> {
   const { slug } = await params;
   const category = blogCategories.find((item) => item.slug === slug);
   if (!category) return {};
-  const { posts, error } = await getBlogPostsWithStatus();
-  const hasPosts = posts.some((post) => post.category?.includes(category.name));
+  const page = getBlogPageNumber((await searchParams).page) ?? 1;
+  const { posts, error } = await getBlogPostPage(page, category.name);
+  const title = `${category.name}の記事`;
   return {
-    title: `${category.name}の記事`,
+    title: page === 1 ? title : `${title}（${page}ページ目）`,
     description: `${category.description}にまつわる記事を紹介します。`,
-    alternates: { canonical: `/blog/category/${category.slug}` },
-    robots: { index: !error && hasPosts, follow: true },
+    alternates: {
+      canonical: getBlogPageHref(`/blog/category/${category.slug}`, page),
+    },
+    robots: { index: !error && posts.length > 0, follow: true },
   };
 }
 
-export default async function BlogCategoryPage({ params }: Props) {
+export default async function BlogCategoryPage({
+  params,
+  searchParams,
+}: Props) {
   const { slug } = await params;
   const category = blogCategories.find((item) => item.slug === slug);
   if (!category) notFound();
-  const { posts, error } = await getBlogPostsWithStatus();
-  const filtered = posts.filter(
-    (post) =>
-      Array.isArray(post.category) && post.category.includes(category.name),
+  const path = `/blog/category/${category.slug}`;
+  const value = (await searchParams).page;
+  const page = getBlogPageNumber(value);
+  if (!page || value === "1") redirect(path);
+  const { posts, totalPages, error } = await getBlogPostPage(
+    page,
+    category.name,
   );
+  if (!error && page > totalPages) notFound();
   const Icon = categoryIcons[category.icon];
   return (
     <main className="bg-[#f7f5f0] text-[#293630]">
@@ -75,16 +93,24 @@ export default async function BlogCategoryPage({ params }: Props) {
         <section className="mt-8 sm:mt-11" aria-labelledby="category-articles">
           <h2
             id="category-articles"
-            className="mb-4 font-serif-jp text-xl font-medium sm:text-2xl"
+            className="mb-4 scroll-mt-24 font-serif-jp text-xl font-medium sm:text-2xl"
           >
-            記事一覧
+            {page === 1 ? "記事一覧" : `記事一覧（${page}ページ目）`}
           </h2>
           {error ? (
             <p className="rounded-xl bg-[#eeece5] px-5 py-7 text-sm leading-6 text-[#526158]">
               記事を取得できませんでした。時間をおいてお試しください。
             </p>
-          ) : filtered.length ? (
-            <BlogPostList posts={filtered} titleAs="h3" />
+          ) : posts.length ? (
+            <>
+              <BlogPostList posts={posts} titleAs="h3" />
+              <BlogPagination
+                path={path}
+                page={page}
+                totalPages={totalPages}
+                headingId="category-articles"
+              />
+            </>
           ) : (
             <p className="rounded-xl bg-[#eeece5] px-5 py-7 text-sm leading-6 text-[#526158]">
               このジャンルの記事は準備中です。

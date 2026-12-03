@@ -18,6 +18,14 @@ export type BlogPostSummary = Pick<
   "id" | "title" | "publishedAt" | "createdAt"
 >;
 
+export type BlogListPost = BlogPostSummary &
+  Pick<BlogPost, "description" | "category">;
+
+type BlogIndexEntry = Pick<
+  BlogPost,
+  "id" | "category" | "revisedAt" | "updatedAt"
+>;
+
 type MicrocmsListResponse<T> = {
   contents: T[];
   totalCount: number;
@@ -67,22 +75,83 @@ const fetchMicrocms = async <T>(
 
 export const isMicrocmsConfigured = () => Boolean(serviceDomain && apiKey);
 
-export const getBlogPostsWithStatus = async () => {
-  const response = await fetchMicrocms<MicrocmsListResponse<BlogPost>>(
-    "blog?limit=100&orders=-publishedAt",
-  );
-
-  return { posts: response.data?.contents ?? [], error: response.error };
+const fetchBlogPosts = <T>({
+  limit,
+  offset = 0,
+  fields,
+  filters,
+}: {
+  limit: number;
+  offset?: number;
+  fields: string;
+  filters?: string;
+}) => {
+  const query = new URLSearchParams({
+    limit: String(limit),
+    offset: String(offset),
+    orders: "-publishedAt,-createdAt",
+    fields,
+  });
+  if (filters) query.set("filters", filters);
+  return fetchMicrocms<MicrocmsListResponse<T>>(`blog?${query}`);
 };
 
-export const getBlogPosts = async () => (await getBlogPostsWithStatus()).posts;
+export const BLOG_PAGE_SIZE = 12;
+
+export const getBlogPostPage = async (page: number, category?: string) => {
+  const { data, error } = await fetchBlogPosts<BlogListPost>({
+    limit: BLOG_PAGE_SIZE,
+    offset: (page - 1) * BLOG_PAGE_SIZE,
+    fields: "id,title,description,category,publishedAt,createdAt",
+    filters: category ? `category[contains]${category}` : undefined,
+  });
+  return {
+    posts: data?.contents ?? [],
+    totalPages: Math.max(
+      1,
+      Math.ceil((data?.totalCount ?? 0) / BLOG_PAGE_SIZE),
+    ),
+    error,
+  };
+};
+
+export const getBlogPostIndex = async () => {
+  const posts = new Map<string, BlogIndexEntry>();
+  let offset = 0;
+  let totalCount = 0;
+  do {
+    const { data } = await fetchBlogPosts<BlogIndexEntry>({
+      limit: 100,
+      offset,
+      fields: "id,category,revisedAt,updatedAt",
+    });
+    if (!data?.contents.length) break;
+    for (const post of data.contents) posts.set(post.id, post);
+    offset += data.contents.length;
+    totalCount = data.totalCount;
+  } while (offset < totalCount);
+  return Array.from(posts.values());
+};
+
+export const getRelatedBlogPosts = async (post: BlogPost) => {
+  if (!Array.isArray(post.category) || !post.category.length) return [];
+
+  const { data } = await fetchBlogPosts<Pick<BlogPost, "id" | "title">>({
+    limit: 5,
+    fields: "id,title",
+    filters: post.category
+      .map((category) => `category[contains]${category}`)
+      .join("[or]"),
+  });
+  return (data?.contents ?? []).filter(({ id }) => id !== post.id).slice(0, 4);
+};
 
 export const getRecentBlogPosts = async (limit = 3) => {
-  const response = await fetchMicrocms<MicrocmsListResponse<BlogPostSummary>>(
-    `blog?limit=${limit}&orders=-publishedAt&fields=id,title,publishedAt,createdAt`,
-  );
-
-  return response.data?.contents ?? [];
+  const { data } = await fetchBlogPosts<BlogPostSummary>({
+    limit,
+    fields: "id,title,publishedAt,createdAt",
+  });
+  return data?.contents ?? [];
 };
 
 export const getBlogPost = async (id: string) =>

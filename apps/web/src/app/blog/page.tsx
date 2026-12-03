@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
 import {
   RiArrowDownLine,
   RiArrowRightSLine,
@@ -9,17 +10,34 @@ import {
 import { categoryIcons } from "@/components/blog/categoryIcons";
 import { blogCategories } from "@/data/blogCategories";
 import BlogPostList from "@/components/blog/BlogPostList";
-import { getBlogPostsWithStatus, isMicrocmsConfigured } from "@/lib/microcms";
+import BlogPagination from "@/components/blog/BlogPagination";
+import {
+  getBlogPageHref,
+  getBlogPageNumber,
+  type BlogSearchParams,
+} from "@/lib/blogPagination";
+import { getBlogPostPage, isMicrocmsConfigured } from "@/lib/microcms";
 
-export const metadata: Metadata = {
-  title: "ブログ",
-  description:
-    "つみほんの読書記録、積読、本棚づくりにまつわる記事をお届けします。",
-  alternates: { canonical: "/blog" },
-};
+type Props = { searchParams: BlogSearchParams };
 
-export default async function BlogPage() {
-  const { posts, error } = await getBlogPostsWithStatus();
+export async function generateMetadata({
+  searchParams,
+}: Props): Promise<Metadata> {
+  const page = getBlogPageNumber((await searchParams).page) ?? 1;
+  return {
+    title: page === 1 ? "ブログ" : `ブログ（${page}ページ目）`,
+    description:
+      "つみほんの読書記録、積読、本棚づくりにまつわる記事をお届けします。",
+    alternates: { canonical: getBlogPageHref("/blog", page) },
+  };
+}
+
+export default async function BlogPage({ searchParams }: Props) {
+  const value = (await searchParams).page;
+  const page = getBlogPageNumber(value);
+  if (!page || value === "1") redirect("/blog");
+  const { posts, totalPages, error } = await getBlogPostPage(page);
+  if (!error && page > totalPages) notFound();
   const configured = isMicrocmsConfigured();
 
   return (
@@ -38,7 +56,8 @@ export default async function BlogPage() {
                 href="#latest-heading"
                 className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[#40584e] underline decoration-[#40584e]/45 underline-offset-4 hover:decoration-current sm:mt-3"
               >
-                新着記事を見る <RiArrowDownLine aria-hidden="true" />
+                {page === 1 ? "新着記事を見る" : "記事一覧を見る"}
+                <RiArrowDownLine aria-hidden="true" />
               </a>
             )}
           </div>
@@ -103,9 +122,15 @@ export default async function BlogPage() {
               id="latest-heading"
               className="mb-4 scroll-mt-24 font-serif-jp text-xl font-semibold sm:text-2xl"
             >
-              新着記事
+              {page === 1 ? "新着記事" : `記事一覧（${page}ページ目）`}
             </h2>
             <BlogPostList posts={posts} titleAs="h3" />
+            <BlogPagination
+              path="/blog"
+              page={page}
+              totalPages={totalPages}
+              headingId="latest-heading"
+            />
           </section>
         ) : (
           <div className="mt-10 rounded-2xl border border-[#293630]/10 bg-[#eeece5] px-6 py-9 text-center sm:px-12 sm:py-12">
@@ -114,11 +139,13 @@ export default async function BlogPage() {
               aria-hidden="true"
             />
             <h2 className="mt-5 font-serif-jp text-xl font-medium">
-              記事を準備しています
+              {configured && error
+                ? "記事を取得できませんでした"
+                : "記事を準備しています"}
             </h2>
             <p className="mx-auto mt-3 max-w-130 text-sm leading-7 text-[#647069]">
-              {configured
-                ? "最初の記事を公開すると、この場所に表示されます。"
+              {configured && error
+                ? "時間をおいてお試しください。"
                 : "記事の公開準備を進めています。"}
             </p>
           </div>
