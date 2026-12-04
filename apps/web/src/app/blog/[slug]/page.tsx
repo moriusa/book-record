@@ -21,6 +21,7 @@ type Props = { params: Promise<{ slug: string }> };
 const formatDate = (date?: string) =>
   date
     ? new Intl.DateTimeFormat("ja-JP", {
+        timeZone: "Asia/Tokyo",
         year: "numeric",
         month: "long",
         day: "numeric",
