@@ -20,6 +20,22 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## ブログの人気記事
+
+「よく読まれている記事」は、GA4の直近30日間（昨日まで）の閲覧数をもとに、公開中の記事を最大3件表示します。集計結果は1時間キャッシュします。
+
+1. Google Cloudで [Google Analytics Data API](https://console.cloud.google.com/apis/library/analyticsdata.googleapis.com) を有効にし、サービスアカウントとJSONキーを作成します。
+2. GA4の「管理」→「プロパティのアクセス管理」で、サービスアカウントのメールアドレスに「閲覧者」権限を付与します。
+3. Vercelの環境変数に下記の値を設定して再デプロイします。ローカルで試す場合は `.env.local` に設定します。
+
+| 環境変数 | 設定する値 |
+| --- | --- |
+| `GA4_PROPERTY_ID` | GA4の「プロパティの詳細」にある数字のプロパティID |
+| `GA4_CLIENT_EMAIL` | JSONキーの `client_email` |
+| `GA4_PRIVATE_KEY` | JSONキーの `private_key`。改行は実際の改行と `\n` のどちらも使用できます。 |
+
+集計対象のホスト名は `NEXT_PUBLIC_SITE_URL` から取得します。未設定時は `tsumihon.com` が対象です。環境変数はサーバー側で読み取ります。認証情報が未設定の場合や集計結果が空の場合、人気記事欄は非表示になります。
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

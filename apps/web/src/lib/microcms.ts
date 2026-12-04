@@ -18,6 +18,8 @@ export type BlogPostSummary = Pick<
   "id" | "title" | "publishedAt" | "createdAt"
 >;
 
+export type BlogPostTitle = Pick<BlogPost, "id" | "title">;
+
 export type BlogListPost = BlogPostSummary &
   Pick<BlogPost, "description" | "category">;
 
@@ -43,6 +45,7 @@ const getEndpoint = (path: string) =>
 
 const fetchMicrocms = async <T>(
   path: string,
+  signal?: AbortSignal,
 ): Promise<MicrocmsFetchResult<T>> => {
   if (!serviceDomain || !apiKey) {
     return {
@@ -56,6 +59,7 @@ const fetchMicrocms = async <T>(
     const response = await fetch(getEndpoint(path), {
       headers: { "X-MICROCMS-API-KEY": apiKey },
       next: { revalidate: 3600, tags: ["blog"] },
+      signal,
     });
 
     if (!response.ok) {
@@ -143,7 +147,7 @@ export const getBlogPostIndex = async () => {
 export const getRelatedBlogPosts = async (post: BlogPost) => {
   if (!Array.isArray(post.category) || !post.category.length) return [];
 
-  const { data } = await fetchBlogPosts<Pick<BlogPost, "id" | "title">>({
+  const { data } = await fetchBlogPosts<BlogPostTitle>({
     limit: 5,
     fields: "id,title",
     filters: post.category
@@ -163,3 +167,21 @@ export const getRecentBlogPosts = async (limit = 3) => {
 
 export const getBlogPost = async (id: string) =>
   (await fetchMicrocms<BlogPost>(`blog/${id}`)).data;
+
+export const getBlogPostTitlesByIds = async (
+  ids: string[],
+  signal: AbortSignal,
+) => {
+  if (ids.length === 0) return [];
+
+  const query = new URLSearchParams({
+    ids: ids.join(","),
+    limit: String(ids.length),
+    fields: "id,title",
+  });
+  const { data, error } = await fetchMicrocms<
+    MicrocmsListResponse<BlogPostTitle>
+  >(`blog?${query}`, signal);
+  if (error) throw new Error("Could not resolve popular blog articles.");
+  return data?.contents ?? [];
+};

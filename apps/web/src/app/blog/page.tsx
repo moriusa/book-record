@@ -20,6 +20,7 @@ import {
   type BlogSearchParams,
 } from "@/lib/blogPagination";
 import { getBlogPostPage, isMicrocmsConfigured } from "@/lib/microcms";
+import { getPopularBlogPosts } from "@/lib/popularBlogPosts";
 
 type Props = { searchParams: BlogSearchParams };
 
@@ -48,7 +49,10 @@ export default async function BlogPage({ searchParams }: Props) {
   const page = getBlogPageNumber(value);
   const keyword = getBlogKeyword(q);
   if (!page || value === "1") redirect(getBlogPageHref("/blog", 1, keyword));
-  const { posts, totalPages, error } = await getBlogPostPage(page, { keyword });
+  const [{ posts, totalPages, error }, popularPosts] = await Promise.all([
+    getBlogPostPage(page, { keyword }),
+    page === 1 && !keyword ? getPopularBlogPosts() : [],
+  ]);
   if (!error && page > totalPages) notFound();
   const configured = isMicrocmsConfigured();
   const listTitle = page === 1 ? "新着記事" : "記事一覧";
@@ -181,6 +185,37 @@ export default async function BlogPage({ searchParams }: Props) {
             })}
           </ul>
         </section>
+        {popularPosts.length > 0 && (
+          <section
+            className="mt-8 sm:mt-11"
+            aria-labelledby="popular-blog-posts"
+          >
+            <h2
+              id="popular-blog-posts"
+              className="mb-4 font-serif-jp text-xl font-semibold sm:text-2xl"
+            >
+              よく読まれている記事
+            </h2>
+            <ol className="divide-y divide-[#344941]/12 rounded-xl bg-[#eeece4] px-4 sm:px-6">
+              {popularPosts.map(({ id, title }) => (
+                <li key={id}>
+                  <Link
+                    href={`/blog/${id}`}
+                    className="group flex min-h-11 items-center justify-between gap-3 py-3 text-sm leading-6 text-[#344941] sm:text-base"
+                  >
+                    <span className="min-w-0 wrap-anywhere underline-offset-4 group-hover:underline">
+                      {title}
+                    </span>
+                    <RiArrowRightSLine
+                      className="shrink-0 text-lg text-[#526158]"
+                      aria-hidden="true"
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
         {posts.length > 0 || keyword ? (
           <section className="mt-10 sm:mt-14" aria-labelledby="latest-heading">
             <h2
