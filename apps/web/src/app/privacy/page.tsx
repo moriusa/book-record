@@ -55,11 +55,27 @@ const sections: LegalSection[] = [
     ],
   },
   {
+    id: "advertising",
+    title: "ブログの広告配信",
+    paragraphs: [
+      "ブログでは、楽天アフィリエイトや Google AdSense を利用して広告を表示する場合があります。Google などの第三者配信事業者は、Cookie、ウェブビーコン、IP アドレスなどを使用して広告の配信や効果測定を行うことがあります。Google とそのパートナーは、広告 Cookie を使用し、本サービスや他のサイトへの過去のアクセスに基づいて広告を表示することがあります。",
+      <>
+        パーソナライズド広告は、
+        <a href="https://myadcenter.google.com/">Google の広告設定</a>
+        で無効にできます。詳しくは、
+        <a href="https://policies.google.com/technologies/partner-sites?hl=ja">
+          Google のサービスを使用するサイトやアプリから収集した情報の使用
+        </a>
+        をご確認ください。
+      </>,
+    ],
+  },
+  {
     id: "external-services",
     title: "外部サービスと第三者提供",
     paragraphs: [
       "本サービスの運営に必要な範囲で、認証、サーバー・データベースの運用、アクセス解析などの外部サービスを利用します。書籍検索では、入力されたタイトル・著者名・ISBN などの検索条件を楽天の書籍検索サービスに送信することがあります。お問い合わせフォームに入力して送信した内容は、Google フォーム上でも取り扱われます。",
-      "ブログには楽天アフィリエイトの広告が表示される場合があります。また、書籍詳細などから外部サイトに移動すると、移動先のプライバシーポリシーが適用されます。",
+      "書籍詳細などから外部サイトに移動すると、移動先のプライバシーポリシーが適用されます。",
       "運営者は、本人の同意がある場合や、法令に基づく場合など法令で認められる場合を除き、個人データを第三者に提供しません。",
     ],
   },
@@ -97,7 +113,7 @@ export default function PrivacyPage() {
       title="プライバシーポリシー"
       description="つみほんが取得する情報と、その利用・管理方法について説明します。"
     >
-      <LegalDocument sections={sections} updatedAt="2026-11-27" />
+      <LegalDocument sections={sections} updatedAt="2026-12-05" />
     </LegalPageLayout>
   );
 }

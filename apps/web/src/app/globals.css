@@ -183,6 +183,17 @@
   max-width: 100%;
 }
 
+.blog_footer_ad {
+  width: 250px;
+  height: 250px;
+}
+
+@media (min-width: 364px) {
+  .blog_footer_ad {
+    width: 300px;
+  }
+}
+
 .blog-content .blog-rakuten-embed-scroll {
   max-width: 100%;
   overflow-x: auto;

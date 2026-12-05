@@ -7,9 +7,11 @@ import {
   RiListCheck2,
   RiTimeLine,
 } from "react-icons/ri";
+import AdSenseBlogFooter from "@/components/blog/AdSenseBlogFooter";
 import BlogTableOfContents from "@/components/blog/BlogTableOfContents";
 import RakutenAffiliateWidget from "@/components/blog/RakutenAffiliateWidget";
 import RakutenProductEmbedSizing from "@/components/blog/RakutenProductEmbedSizing";
+import { adsenseBlogFooterSlot, adsensePublisherId } from "@/lib/adsense";
 import { renderRakutenProductEmbeds } from "@/lib/rakutenProductEmbeds";
 import {
   getBlogPost,
@@ -218,7 +220,15 @@ export default async function BlogPostPage({ params }: Props) {
               </div>
             </section>
           )}
-          <RakutenAffiliateWidget />
+          {adsensePublisherId && adsenseBlogFooterSlot ? (
+            <AdSenseBlogFooter
+              key={post.id}
+              publisherId={adsensePublisherId}
+              slot={adsenseBlogFooterSlot}
+            />
+          ) : (
+            <RakutenAffiliateWidget />
+          )}
           <nav aria-label="読書と本棚の関連ページ" className="mt-9 sm:mt-12">
             <div className="grid gap-3 sm:grid-cols-2">
               <Link
