@@ -9,6 +9,8 @@ import {
 } from "react-icons/ri";
 import BlogTableOfContents from "@/components/blog/BlogTableOfContents";
 import RakutenAffiliateWidget from "@/components/blog/RakutenAffiliateWidget";
+import RakutenProductEmbedSizing from "@/components/blog/RakutenProductEmbedSizing";
+import { renderRakutenProductEmbeds } from "@/lib/rakutenProductEmbeds";
 import {
   getBlogPost,
   getBlogPostIndex,
@@ -111,7 +113,8 @@ export default async function BlogPostPage({ params }: Props) {
   const post = await getBlogPost((await params).slug);
   if (!post) notFound();
 
-  const { html: articleBody, headings } = createArticleBody(post.body);
+  const { html, headings } = createArticleBody(post.body);
+  const articleBody = renderRakutenProductEmbeds(html);
   const hasTableOfContents = headings.some(({ level }) => level === 2);
   const publishedDate = post.publishedAt ?? post.createdAt;
   const categories = Array.isArray(post.category)
@@ -174,9 +177,13 @@ export default async function BlogPostPage({ params }: Props) {
           <BlogTableOfContents headings={headings} variant="mobile" />
         )}
         <div
+          id="blog-article-content"
           className="blog-content col-start-1 min-w-0 pt-8 sm:pt-10"
           dangerouslySetInnerHTML={{ __html: articleBody }}
         />
+        {articleBody !== html && (
+          <RakutenProductEmbedSizing key={`${post.id}:${post.updatedAt}`} />
+        )}
         {hasTableOfContents && (
           <BlogTableOfContents headings={headings} variant="desktop" />
         )}

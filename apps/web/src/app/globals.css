@@ -183,6 +183,91 @@
   max-width: 100%;
 }
 
+.blog-content .blog-rakuten-embed-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.blog-content .blog-rakuten-embed-scroll:focus-visible {
+  outline: 2px solid #60736a;
+  outline-offset: 3px;
+}
+
+.blog-content .blog-rakuten-embed iframe {
+  display: block;
+  border: 0;
+}
+
+.blog-content .blog-rakuten-embed iframe:not([width]) {
+  width: 100%;
+}
+
+.blog-content .blog-rakuten-embed--image {
+  container-type: inline-size;
+}
+
+@media (max-width: 23rem) {
+  .blog-content .blog-rakuten-embed--image {
+    margin-inline: -1.5rem;
+  }
+}
+
+.blog-content .blog-rakuten-embed-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.blog-content .blog-rakuten-embed-row .blog-rakuten-embed-scroll {
+  min-width: 0;
+}
+
+.blog-content .blog-rakuten-embed-row--wide {
+  display: none;
+}
+
+.blog-content a.blog-rakuten-embed-link {
+  display: inline-flex;
+  flex: none;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  background: #9e2731;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: none;
+}
+
+.blog-content a.blog-rakuten-embed-link:hover {
+  background: #7e1f27;
+}
+
+@container (min-width: 37rem) {
+  .blog-content .blog-rakuten-embed-row {
+    flex-direction: row;
+    gap: clamp(1rem, 4cqi, 1.75rem);
+  }
+
+  .blog-content .blog-rakuten-embed-row--wide {
+    display: flex;
+  }
+
+  .blog-content .blog-rakuten-embed-row--narrow {
+    display: none;
+  }
+
+  .blog-content a.blog-rakuten-embed-link {
+    min-height: 46px;
+    padding-inline: 1.125rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

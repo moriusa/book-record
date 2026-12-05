@@ -36,6 +36,12 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 
 集計対象のホスト名は `NEXT_PUBLIC_SITE_URL` から取得します。未設定時は `tsumihon.com` が対象です。環境変数はサーバー側で読み取ります。認証情報が未設定の場合や集計結果が空の場合、人気記事欄は非表示になります。
 
+## ブログで楽天の商品を紹介する
+
+楽天アフィリエイトで「画像のみ」を選び、発行されたHTMLをmicroCMSの記事本文の「コードブロック」にそのまま貼り付けます。PCでは画像の右に、スマートフォンでは画像の下に「楽天市場で見る」ボタンを表示します。
+
+PCに400×400、スマートフォンに300×300を表示する場合は、同じ商品のHTMLを各サイズで発行し、同じコードブロックに改行して貼り付けます。本文幅に応じて切り替わります。スマートフォン向けには240×240も使えます。HTMLを1つだけ貼った場合は、発行時のサイズで表示します。
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
