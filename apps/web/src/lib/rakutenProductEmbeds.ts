@@ -1,5 +1,10 @@
 const linkHost = "hb.afl.rakuten.co.jp";
-const imageHosts = ["hbb.afl.rakuten.co.jp", "thumbnail.image.rakuten.co.jp"];
+// Rakuten's affiliate image URL can redirect to either product image host.
+const imageHosts = [
+  "hbb.afl.rakuten.co.jp",
+  "thumbnail.image.rakuten.co.jp",
+  "image.rakuten.co.jp",
+];
 const linkAttributes = new Set(["href", "target", "rel", "style"]);
 const imageAttributes = new Set([
   "src",
