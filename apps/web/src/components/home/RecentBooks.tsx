@@ -19,6 +19,8 @@ type RecentBook = {
 type Recommendation = { books: RecentBook[]; personalized: boolean };
 
 const mobilePreviewCount = 4;
+const bookCardWidth = "mx-auto w-4/5 max-w-48";
+const skeletonBlock = "rounded-sm bg-[#e4e2db]";
 
 export default function RecentBooks() {
   const { user } = useAuth();
@@ -29,7 +31,11 @@ export default function RecentBooks() {
     if (isExpanded) firstExtraBook.current?.focus();
   }, [isExpanded]);
 
-  const { data: recommendation, isError } = useQuery({
+  const {
+    data: recommendation,
+    isError: isRecommendationError,
+    isLoading: isRecommendationLoading,
+  } = useQuery({
     queryKey: ["recent-books-recommended", user?.userId],
     queryFn: () =>
       authFetcher<Recommendation>("/recent-books/recommended", {
@@ -38,7 +44,8 @@ export default function RecentBooks() {
     enabled: Boolean(user),
     retry: false,
   });
-  const { data: general } = useQuery({
+  const showGeneral = !user || (isRecommendationError && !recommendation);
+  const { data: general, isLoading: isGeneralLoading } = useQuery({
     queryKey: ["recent-books"],
     queryFn: async (): Promise<RecentBook[]> => {
       const response = await fetch("/api/recent-books");
@@ -46,18 +53,14 @@ export default function RecentBooks() {
       const data: { all: RecentBook[] } | RecentBook[] = await response.json();
       return Array.isArray(data) ? data : data.all;
     },
-    enabled: !user || isError,
+    enabled: showGeneral,
     staleTime: 15 * 60 * 1000,
     retry: false,
   });
 
-  const books =
-    user && recommendation
-      ? recommendation.books
-      : !user || isError
-        ? general
-        : undefined;
-  if (!books?.length) return null;
+  const books = (showGeneral ? general : recommendation?.books) ?? [];
+  const isLoading = showGeneral ? isGeneralLoading : isRecommendationLoading;
+  if (!isLoading && !books.length) return null;
 
   const personalized = Boolean(user && recommendation?.personalized);
   const extraCount = books.length - mobilePreviewCount;
@@ -74,10 +77,29 @@ export default function RecentBooks() {
           ? "「読んでいる」「読みたい」や、お気に入り・評価をもとに選んだ本です。"
           : "直近30日の新刊を中心に、最大60日以内の本を紹介します。"}
       </p>
+      {isLoading && (
+        <p role="status" className="sr-only">
+          新刊を読み込み中
+        </p>
+      )}
       <ul
         id="new-releases-list"
+        aria-busy={isLoading}
         className="mt-5 grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-4"
       >
+        {isLoading &&
+          Array.from({ length: mobilePreviewCount }, (_, index) => (
+            <li
+              key={index}
+              aria-hidden="true"
+              className={`${bookCardWidth} motion-safe:animate-pulse`}
+            >
+              <div className={`${skeletonBlock} aspect-2/3`} />
+              <div className={`${skeletonBlock} mt-2 h-5 w-4/5`} />
+              <div className={`${skeletonBlock} mt-1 h-4 w-3/5`} />
+              <div className={`${skeletonBlock} mt-1 h-4 w-2/5`} />
+            </li>
+          ))}
         {books.map((book, index) => (
           <li
             key={book.isbn}
@@ -90,7 +112,7 @@ export default function RecentBooks() {
             <Link
               ref={index === mobilePreviewCount ? firstExtraBook : undefined}
               href={`/books/${book.isbn}`}
-              className="group mx-auto block w-4/5 max-w-48 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4"
+              className={`${bookCardWidth} group block rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4`}
             >
               <div className="relative aspect-2/3">
                 <Image
