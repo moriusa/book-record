@@ -4,14 +4,16 @@ import { notFound } from "next/navigation";
 import {
   RiArrowRightLine,
   RiBookOpenLine,
+  RiCalendarLine,
+  RiHistoryLine,
   RiListCheck2,
-  RiTimeLine,
 } from "react-icons/ri";
 import AdSenseBlogFooter from "@/components/blog/AdSenseBlogFooter";
 import BlogTableOfContents from "@/components/blog/BlogTableOfContents";
 import RakutenAffiliateWidget from "@/components/blog/RakutenAffiliateWidget";
 import RakutenProductEmbedSizing from "@/components/blog/RakutenProductEmbedSizing";
 import { adsenseBlogFooterSlot, adsensePublisherId } from "@/lib/adsense";
+import { getBlogPostDates } from "@/lib/blogPostDates";
 import { renderRakutenProductEmbeds } from "@/lib/rakutenProductEmbeds";
 import {
   getBlogPost,
@@ -21,16 +23,6 @@ import {
 import { blogCategories } from "@/data/blogCategories";
 
 type Props = { params: Promise<{ slug: string }> };
-
-const formatDate = (date?: string) =>
-  date
-    ? new Intl.DateTimeFormat("ja-JP", {
-        timeZone: "Asia/Tokyo",
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      }).format(new Date(date))
-    : null;
 
 type Heading = {
   id: string;
@@ -118,7 +110,7 @@ export default async function BlogPostPage({ params }: Props) {
   const { html, headings } = createArticleBody(post.body);
   const articleBody = renderRakutenProductEmbeds(html);
   const hasTableOfContents = headings.some(({ level }) => level === 2);
-  const publishedDate = post.publishedAt ?? post.createdAt;
+  const { published, revised } = getBlogPostDates(post);
   const categories = Array.isArray(post.category)
     ? post.category.flatMap((name) => {
         const category = blogCategories.find((item) => item.name === name);
@@ -162,9 +154,20 @@ export default async function BlogPostPage({ params }: Props) {
           )}
         </nav>
         <header className="col-start-1 mt-7 border-b border-[#293630]/12 pb-6 sm:mt-9 sm:pb-8">
-          <div className="flex items-center gap-1.5 text-xs text-[#526158]">
-            <RiTimeLine className="text-sm" aria-hidden="true" />
-            <time dateTime={publishedDate}>{formatDate(publishedDate)}</time>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#526158]">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <RiCalendarLine className="shrink-0 text-sm" aria-hidden="true" />
+              公開 <time dateTime={published.dateTime}>{published.label}</time>
+            </span>
+            {revised && (
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                <RiHistoryLine
+                  className="shrink-0 text-sm"
+                  aria-hidden="true"
+                />
+                更新 <time dateTime={revised.dateTime}>{revised.label}</time>
+              </span>
+            )}
           </div>
           <h1 className="mt-3 wrap-anywhere font-serif-jp text-[clamp(1.75rem,3.5vw,2.25rem)] font-bold leading-snug tracking-[-0.035em]">
             {post.title}

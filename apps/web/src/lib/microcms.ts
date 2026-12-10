@@ -21,7 +21,7 @@ export type BlogPostSummary = Pick<
 export type BlogPostTitle = Pick<BlogPost, "id" | "title">;
 
 export type BlogListPost = BlogPostSummary &
-  Pick<BlogPost, "description" | "category">;
+  Pick<BlogPost, "description" | "category" | "revisedAt">;
 
 type BlogIndexEntry = Pick<
   BlogPost,
@@ -112,7 +112,7 @@ export const getBlogPostPage = async (
   const { data, error } = await fetchBlogPosts<BlogListPost>({
     limit: BLOG_PAGE_SIZE,
     offset: (page - 1) * BLOG_PAGE_SIZE,
-    fields: "id,title,description,category,publishedAt,createdAt",
+    fields: "id,title,description,category,publishedAt,revisedAt,createdAt",
     filters: category ? `category[contains]${category}` : undefined,
     keyword,
   });
