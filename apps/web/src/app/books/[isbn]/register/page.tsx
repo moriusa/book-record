@@ -1,7 +1,6 @@
 import BookRecordHeader from "@/components/ui/BookRecordHeader";
 import BookRecordSummary from "@/components/ui/BookRecordSummary";
-import { getRakutenBookByIsbn } from "@/lib/getRakutenBookByIsbn";
-import { BookDetails, getStoredBookByIsbn } from "@/lib/getStoredBookByIsbn";
+import { getBookDetailsByIsbn } from "@/lib/getBookDetailsByIsbn";
 import { AddBookForm } from "./AddBookForm";
 
 type Props = {
@@ -10,9 +9,7 @@ type Props = {
 
 const Page = async ({ params }: Props) => {
   const { isbn } = await params;
-  const storedBook = await getStoredBookByIsbn(isbn);
-  const book: BookDetails | null =
-    storedBook ?? (await getRakutenBookByIsbn(isbn));
+  const book = await getBookDetailsByIsbn(isbn);
 
   if (!book) {
     return (

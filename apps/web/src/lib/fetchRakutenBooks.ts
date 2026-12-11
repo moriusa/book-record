@@ -60,15 +60,23 @@ const RAKUTEN_BOOKS_TOTAL_SEARCH_URL =
   "https://openapi.rakuten.co.jp/services/api/BooksTotal/Search/20170404";
 const REGISTERED_SITE_URL = "https://tsumihon.com";
 
-const fetchRakutenApi = (url: string, params: URLSearchParams) =>
-  fetcher<RakutenBooksResponse>(`${url}?${params}`, {
-    headers: {
-      Origin: REGISTERED_SITE_URL,
-      Referer: REGISTERED_SITE_URL,
-      "User-Agent":
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+const fetchRakutenApi = (
+  url: string,
+  params: URLSearchParams,
+  retryBookLookup: boolean,
+) =>
+  fetcher<RakutenBooksResponse>(
+    `${url}?${params}`,
+    {
+      headers: {
+        Origin: REGISTERED_SITE_URL,
+        Referer: REGISTERED_SITE_URL,
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+      },
     },
-  });
+    { retryBookLookup },
+  );
 
 export const fetchRakutenBooks = async ({
   title,
@@ -113,6 +121,7 @@ export const fetchRakutenBooks = async ({
   const res: RakutenBooksResponse = await fetchRakutenApi(
     RAKUTEN_BOOKS_BOOK_SEARCH_URL,
     params,
+    Boolean(isbn),
   );
 
   const fallbackKeyword = title ?? isbn ?? author;
@@ -137,5 +146,9 @@ export const fetchRakutenBooks = async ({
     fallbackParams.set("page", String(page));
   }
 
-  return fetchRakutenApi(RAKUTEN_BOOKS_TOTAL_SEARCH_URL, fallbackParams);
+  return fetchRakutenApi(
+    RAKUTEN_BOOKS_TOTAL_SEARCH_URL,
+    fallbackParams,
+    Boolean(isbn),
+  );
 };

@@ -1,4 +1,5 @@
 import { fetchAuthSession } from "aws-amplify/auth";
+import { fetchBookWithRetry } from "./fetchBookWithRetry";
 
 async function parseJsonBody<T>(res: Response): Promise<T | null> {
   const body = await res.text();
@@ -17,8 +18,10 @@ async function parseJsonBody<T>(res: Response): Promise<T | null> {
 export const fetcher = async <T>(
   url: string,
   options?: RequestInit,
+  { retryBookLookup = false } = {},
 ): Promise<T> => {
-  const res = await fetch(url, {
+  const request = retryBookLookup ? fetchBookWithRetry : fetch;
+  const res = await request(url, {
     ...options,
     next: { revalidate: 86400 }, // 1day
   });

@@ -9,24 +9,18 @@ import {
   getAmazonBookUrl,
   isAmazonAffiliateEnabled,
 } from "@/lib/getAmazonBookUrl";
-import { getRakutenBookByIsbn } from "@/lib/getRakutenBookByIsbn";
-import { BookDetails, getStoredBookByIsbn } from "@/lib/getStoredBookByIsbn";
+import { getBookDetailsByIsbn } from "@/lib/getBookDetailsByIsbn";
 import BookShelfStatus from "./BookShelfStatus";
 
 type Props = {
   params: Promise<{ isbn: string }>;
 };
 
-const getBook = async (isbn: string): Promise<BookDetails | null> => {
-  const storedBook = await getStoredBookByIsbn(isbn);
-  return storedBook ?? (await getRakutenBookByIsbn(isbn));
-};
-
 export const generateMetadata = async ({
   params,
 }: Props): Promise<Metadata> => {
   const { isbn } = await params;
-  const book = await getBook(isbn);
+  const book = await getBookDetailsByIsbn(isbn);
 
   if (!book) {
     return {
@@ -63,7 +57,7 @@ export const generateMetadata = async ({
 
 const Page = async ({ params }: Props) => {
   const { isbn } = await params;
-  const book = await getBook(isbn);
+  const book = await getBookDetailsByIsbn(isbn);
 
   if (!book) {
     notFound();
