@@ -3,13 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   RiArrowRightLine,
-  RiBookOpenLine,
   RiCalendarLine,
   RiHistoryLine,
   RiListCheck2,
 } from "react-icons/ri";
 import AdSenseBlogFooter from "@/components/blog/AdSenseBlogFooter";
 import BlogTableOfContents from "@/components/blog/BlogTableOfContents";
+import BlogTsumihonCard from "@/components/blog/BlogTsumihonCard";
 import RakutenAffiliateWidget from "@/components/blog/RakutenAffiliateWidget";
 import RakutenProductEmbedSizing from "@/components/blog/RakutenProductEmbedSizing";
 import { adsenseBlogFooterSlot, adsensePublisherId } from "@/lib/adsense";
@@ -193,9 +193,12 @@ export default async function BlogPostPage({ params }: Props) {
           <BlogTableOfContents headings={headings} variant="desktop" />
         )}
         <aside className="col-start-1 mt-12 border-t border-[#293630]/12 pt-7 sm:mt-16 sm:pt-9">
+          <BlogTsumihonCard
+            categorySlugs={categories.map(({ slug }) => slug)}
+          />
           {relatedPosts.length > 0 && (
             <section
-              className="mb-9 sm:mb-12"
+              className="mt-9 sm:mt-12"
               aria-labelledby="related-posts-heading"
             >
               <h2
@@ -233,30 +236,7 @@ export default async function BlogPostPage({ params }: Props) {
             <RakutenAffiliateWidget />
           )}
           <nav aria-label="読書と本棚の関連ページ" className="mt-9 sm:mt-12">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Link
-                href="/guides"
-                className="group flex items-center gap-3 rounded-lg border border-[#293630]/12 bg-[#eeece5] p-4 transition-colors hover:border-[#50665c]/40 hover:bg-[#e8ece1]"
-              >
-                <RiBookOpenLine
-                  className="shrink-0 text-xl text-[#50665c]"
-                  aria-hidden="true"
-                />
-                <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
-                  <span>
-                    <span className="block text-sm font-medium">
-                      つみほんの使い方
-                    </span>
-                    <span className="mt-1 block text-xs text-[#647069]">
-                      本棚づくりをはじめる
-                    </span>
-                  </span>
-                  <RiArrowRightLine
-                    className="shrink-0 text-lg transition-transform group-hover:translate-x-0.5"
-                    aria-hidden="true"
-                  />
-                </span>
-              </Link>
+            <div className="sm:max-w-80">
               <Link
                 href="/blog"
                 className="group flex items-center gap-3 rounded-lg border border-[#293630]/12 bg-[#eeece5] p-4 transition-colors hover:border-[#50665c]/40 hover:bg-[#e8ece1]"
