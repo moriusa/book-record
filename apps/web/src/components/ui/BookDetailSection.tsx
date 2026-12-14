@@ -46,7 +46,7 @@ export default function BookDetailSection({
 export function BookDetailInformation({
   rows,
 }: {
-  rows: ReadonlyArray<readonly [label: string, value: string]>;
+  rows: ReadonlyArray<readonly [label: string, value: ReactNode]>;
 }) {
   return (
     <BookDetailSection id="book-information" title="書籍情報">

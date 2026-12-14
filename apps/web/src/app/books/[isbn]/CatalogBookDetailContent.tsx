@@ -11,6 +11,7 @@ import BookReadingRecord from "@/components/ui/BookReadingRecord";
 import BookReadingRecordActions from "@/components/ui/BookReadingRecordActions";
 import ReadingListControls from "@/components/ui/ReadingListControls";
 import LoginButton from "@/components/ui/LoginButton";
+import { BookReadingRecordSkeleton } from "@/components/ui/LoadingSkeleton";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useGetBookByIsbn } from "@/app/bookshelf/hooks/useGetBookByIsbn";
 import { useDeleteBook } from "@/app/bookshelf/hooks/useDeleteBook";
@@ -45,9 +46,9 @@ const CatalogBookDetailContent = ({
     enabled: Boolean(user),
   });
   const deleteBookMutation = useDeleteBook();
-  const hasRecord = Boolean(
-    user && book && !isAuthLoading && !isBookLoading && !isBookError,
-  );
+  const isRecordLoading = isAuthLoading || (Boolean(user) && isBookLoading);
+  const hasRecord = Boolean(user && book && !isRecordLoading && !isBookError);
+  const showAddLink = !isRecordLoading && !hasRecord && (!user || !isBookError);
 
   const record = (
     <BookDetailSection
@@ -55,26 +56,8 @@ const CatalogBookDetailContent = ({
       title="自分の記録"
       tone="record"
     >
-      {isAuthLoading || (user && isBookLoading) ? (
-        <div
-          role="status"
-          aria-label="読書記録を読み込み中"
-          className="mt-4 space-y-4 border-t border-[#344941]/15 pt-4"
-        >
-          <span className="sr-only">読み込み中</span>
-          <div
-            aria-hidden="true"
-            className="h-3 w-24 animate-pulse rounded-sm bg-[#d9dcd6] motion-reduce:animate-none"
-          />
-          <div
-            aria-hidden="true"
-            className="h-6 w-32 animate-pulse rounded-sm bg-[#d9dcd6] motion-reduce:animate-none"
-          />
-          <div
-            aria-hidden="true"
-            className="h-10 w-full animate-pulse rounded-sm bg-[#d9dcd6] motion-reduce:animate-none"
-          />
-        </div>
+      {isRecordLoading ? (
+        <BookReadingRecordSkeleton />
       ) : user && isBookError ? (
         <p className="mt-4 border-t border-[#344941]/15 pt-4 text-sm text-[#526158]">
           読書記録を取得できませんでした。
@@ -152,7 +135,7 @@ const CatalogBookDetailContent = ({
       <BookDetailHeader
         title={title}
         imageUrl={imageUrl}
-        recordLinkLabel={hasRecord ? undefined : "本棚・記録へ"}
+        recordLinkLabel={showAddLink ? "本棚に追加" : undefined}
       >
         {authorLink}
       </BookDetailHeader>
@@ -160,7 +143,7 @@ const CatalogBookDetailContent = ({
         details={details}
         record={record}
         actions={actions}
-        recordFirst={hasRecord}
+        recordFirst={isRecordLoading || hasRecord}
       />
     </>
   );

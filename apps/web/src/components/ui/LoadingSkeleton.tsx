@@ -1,3 +1,10 @@
+import BookDetailHeader from "./BookDetailHeader";
+import BookDetailLayout from "./BookDetailLayout";
+import BookDetailSection, {
+  BOOK_READING_RECORD_ID,
+  BookDetailInformation,
+} from "./BookDetailSection";
+
 const block =
   "animate-pulse rounded-sm bg-[#e4e2db] motion-reduce:animate-none";
 
@@ -55,32 +62,155 @@ export function BookshelfSkeleton() {
   );
 }
 
-export function BookDetailSkeleton() {
+function BookReadingRecordPlaceholder() {
+  return (
+    <div aria-hidden="true">
+      <div className="mt-3 divide-y divide-[#344941]/12 border-y border-[#344941]/12">
+        {[
+          ["w-24", "w-20"],
+          ["w-20", "w-24"],
+        ].map(([label, value]) => (
+          <div
+            key={label}
+            className="flex min-h-11 items-center justify-between gap-3 py-2"
+          >
+            <div className={`${block} h-3 max-w-[45%] ${label}`} />
+            <div className={`${block} h-4 max-w-[45%] ${value}`} />
+          </div>
+        ))}
+        <div className="space-y-2 py-3">
+          <div className={`${block} h-3 w-16`} />
+          <div className={`${block} h-3 w-4/5`} />
+        </div>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className={`${block} h-11 rounded-md`} />
+        <div className={`${block} h-11 rounded-md`} />
+      </div>
+    </div>
+  );
+}
+
+export function BookReadingRecordSkeleton() {
+  return (
+    <div role="status" aria-label="読書記録を読み込み中">
+      <BookReadingRecordPlaceholder />
+    </div>
+  );
+}
+
+export function BookDetailSkeleton({
+  source = "manual",
+}: {
+  source?: "manual" | "catalog";
+}) {
+  const isManual = source === "manual";
+
   return (
     <main
       role="status"
       aria-label="本の情報を読み込み中"
-      className="mx-auto max-w-270 px-5 pb-20 pt-7 sm:px-8 sm:pt-10"
+      className="mx-auto max-w-270 px-5 pb-16 pt-7 text-[#293630] sm:px-8 sm:pb-24 sm:pt-10"
     >
       <span className="sr-only">読み込み中</span>
       <div aria-hidden="true">
-        <div className={`${block} mb-3 h-11 w-24`} />
-        <div className="border-b border-[#344941]/12 pb-2 lg:pb-6">
-          <div className="grid items-start gap-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-8 lg:gap-12">
-            <div
-              className={`${block} mx-auto aspect-2/3 w-24 sm:mx-0 sm:w-28 lg:w-32`}
-            />
-            <div className="space-y-3">
-              <div className={`${block} h-6 w-4/5 sm:h-10`} />
-              <div className={`${block} h-4 w-2/5`} />
-            </div>
+        {isManual && (
+          <div className="mb-3 flex h-11 items-center">
+            <div className={`${block} h-3 w-24`} />
           </div>
-          <div className={`${block} mt-1 mb-3 ml-auto h-5 w-24 lg:hidden`} />
-        </div>
-        <div className="mt-4 grid gap-8 sm:mt-6 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10">
-          <div className={`${block} h-28 w-full`} />
-          <div className={`${block} h-44 w-full`} />
-        </div>
+        )}
+        <BookDetailHeader
+          isCoverLoading={!isManual}
+          title={
+            <span className="flex h-[1.375em] items-center">
+              <span className={`${block} h-[1em] w-4/5 max-w-96`} />
+            </span>
+          }
+        >
+          <div className="mt-2 flex h-6 items-center sm:mt-4">
+            <div className={`${block} h-3 w-2/5 max-w-48`} />
+          </div>
+        </BookDetailHeader>
+        <BookDetailLayout
+          recordFirst
+          record={
+            <BookDetailSection
+              id={BOOK_READING_RECORD_ID}
+              title="自分の記録"
+              tone="record"
+            >
+              <BookReadingRecordPlaceholder />
+            </BookDetailSection>
+          }
+          details={
+            isManual ? (
+              <BookDetailInformation
+                rows={[
+                  [
+                    "出版社・頒布元",
+                    <span
+                      key="publisher-placeholder"
+                      className="flex min-h-6 items-center"
+                    >
+                      <span className={`${block} h-3 w-24 max-w-full`} />
+                    </span>,
+                  ],
+                  ["登録方法", "手動登録"],
+                ]}
+              />
+            ) : (
+              <div className="min-w-0 space-y-8 sm:space-y-10">
+                <BookDetailSection id="book-description" title="作品紹介">
+                  <div className="mt-4 space-y-3">
+                    <div className={`${block} h-3 w-full`} />
+                    <div className={`${block} h-3 w-11/12`} />
+                    <div className={`${block} h-3 w-2/3`} />
+                  </div>
+                </BookDetailSection>
+                <BookDetailInformation
+                  rows={["出版社", "発売日", "シリーズ", "形式", "ISBN"].map(
+                    (label) => [
+                      label,
+                      <span key={label} className="flex min-h-6 items-center">
+                        <span className={`${block} h-3 w-24 max-w-full`} />
+                      </span>,
+                    ],
+                  )}
+                />
+              </div>
+            )
+          }
+          actions={
+            isManual ? (
+              <>
+                <BookDetailSection
+                  id="book-reading-lists"
+                  title="お気に入り・リスト"
+                  tone="paper"
+                >
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <div className={`${block} h-11 rounded-lg`} />
+                    <div className={`${block} h-11 rounded-lg`} />
+                  </div>
+                </BookDetailSection>
+                <BookDetailSection
+                  id="book-ten"
+                  title="名刺代わりの本10選"
+                  tone="paper"
+                >
+                  <div className={`${block} mt-3 h-11 rounded-md`} />
+                  <div className="flex h-11 items-center justify-end">
+                    <div className={`${block} h-3 w-16`} />
+                  </div>
+                </BookDetailSection>
+              </>
+            ) : (
+              <BookDetailSection id="book-amazon" title="購入先" tone="paper">
+                <div className={`${block} mt-3 h-11 rounded-lg`} />
+              </BookDetailSection>
+            )
+          }
+        />
       </div>
     </main>
   );
