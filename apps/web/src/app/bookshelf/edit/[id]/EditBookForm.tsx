@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { authFetcher } from "@/lib/fetcher";
+import { getBookHref } from "@/lib/getBookHref";
 import { useQuery } from "@tanstack/react-query";
 import BookFormFields, { BookFormValues } from "@/components/ui/BookFormFields";
 import BookRecordSummary from "@/components/ui/BookRecordSummary";
@@ -61,8 +62,8 @@ const EditBookForm = ({ id }: Props) => {
         ...data,
       },
       {
-        onSuccess: () => {
-          router.push("/bookshelf");
+        onSuccess: (updatedBook) => {
+          router.replace(getBookHref(updatedBook));
         },
         onError: (error) => {
           setErrorMessage(error.message);
