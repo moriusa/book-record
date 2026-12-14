@@ -6,12 +6,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RiArrowLeftLine } from "react-icons/ri";
 import BookTenToggleButton from "@/app/books/[isbn]/BookTenToggleButton";
 import BookDetailHeader from "@/components/ui/BookDetailHeader";
-import BookDetailDeleteControl from "@/components/ui/BookDetailDeleteControl";
+import BookDetailLayout from "@/components/ui/BookDetailLayout";
 import BookDetailSection, {
   BOOK_READING_RECORD_ID,
   BookDetailInformation,
 } from "@/components/ui/BookDetailSection";
 import BookReadingRecord from "@/components/ui/BookReadingRecord";
+import BookReadingRecordActions from "@/components/ui/BookReadingRecordActions";
 import ReadingListControls from "@/components/ui/ReadingListControls";
 import { BookDetailSkeleton } from "@/components/ui/LoadingSkeleton";
 import { authFetcher } from "@/lib/fetcher";
@@ -66,42 +67,47 @@ export default function ManualBookDetail({ id }: Props) {
         <RiArrowLeftLine aria-hidden="true" />
         本棚へ戻る
       </Link>
-      <BookDetailHeader title={book.title} recordLinkLabel="自分の記録へ">
+      <BookDetailHeader title={book.title}>
         <p className="mt-2 wrap-anywhere text-sm leading-6 text-[#526158] sm:mt-4 sm:text-base">
           {author}
         </p>
       </BookDetailHeader>
 
-      <div className="mt-4 grid items-start gap-8 sm:mt-6 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10">
-        <BookDetailInformation
-          rows={[
-            ["出版社・頒布元", getBookPublisherLabel(book.publisher)],
-            ["登録方法", "手動登録"],
-          ]}
-        />
-
-        <div className="min-w-0 space-y-4">
+      <BookDetailLayout
+        recordFirst
+        details={
+          <BookDetailInformation
+            rows={[
+              ["出版社・頒布元", getBookPublisherLabel(book.publisher)],
+              ["登録方法", "手動登録"],
+            ]}
+          />
+        }
+        record={
           <BookDetailSection
             id={BOOK_READING_RECORD_ID}
             title="自分の記録"
             tone="record"
           >
             <BookReadingRecord book={book} />
-            <BookDetailDeleteControl
+            <BookReadingRecordActions
+              bookId={book.id}
               onDelete={() => deleteBookMutation.mutate()}
               isDeleting={deleteBookMutation.isPending}
               hasError={Boolean(deleteBookMutation.error)}
             />
           </BookDetailSection>
-
-          <ReadingListControls
-            userBookId={book.id}
-            isFavorite={book.isFavorite}
-          />
-
-          <BookTenToggleButton userBookId={book.id} />
-        </div>
-      </div>
+        }
+        actions={
+          <>
+            <ReadingListControls
+              userBookId={book.id}
+              isFavorite={book.isFavorite}
+            />
+            <BookTenToggleButton userBookId={book.id} />
+          </>
+        }
+      />
     </main>
   );
 }

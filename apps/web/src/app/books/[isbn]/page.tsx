@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import BookDetailHeader from "@/components/ui/BookDetailHeader";
 import BookDetailSection, {
   BookDetailInformation,
 } from "@/components/ui/BookDetailSection";
@@ -10,7 +9,7 @@ import {
   isAmazonAffiliateEnabled,
 } from "@/lib/getAmazonBookUrl";
 import { getBookDetailsByIsbn } from "@/lib/getBookDetailsByIsbn";
-import BookShelfStatus from "./BookShelfStatus";
+import CatalogBookDetailContent from "./CatalogBookDetailContent";
 
 type Props = {
   params: Promise<{ isbn: string }>;
@@ -91,45 +90,41 @@ const Page = async ({ params }: Props) => {
         }}
       />
       <main className="mx-auto max-w-270 px-5 pb-16 pt-7 text-[#293630] sm:px-8 sm:pb-24 sm:pt-10">
-        <BookDetailHeader
+        <CatalogBookDetailContent
+          isbn={book.isbn}
           title={book.title}
           imageUrl={book.largeImageUrl}
-          recordLinkLabel="本棚・記録へ"
-        >
-          {book.author && (
-            <Link
-              href={`/books/search?q=${encodeURIComponent(book.author)}&type=author`}
-              className="mt-2 inline-block wrap-anywhere text-sm leading-6 text-[#526158] underline decoration-[#526158]/50 underline-offset-4 hover:text-[#344941] hover:decoration-current sm:mt-4 sm:text-base"
-            >
-              {book.author}
-            </Link>
-          )}
-        </BookDetailHeader>
-
-        <div className="mt-4 grid items-start gap-8 sm:mt-6 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10">
-          <div className="min-w-0 space-y-8 sm:space-y-10">
-            <BookDetailSection id="book-description" title="作品紹介">
-              <p className="mt-4 whitespace-pre-wrap wrap-anywhere text-sm leading-7 text-[#526158] sm:text-base sm:leading-8">
-                {book.itemCaption || "作品紹介はありません。"}
-              </p>
-            </BookDetailSection>
-            <BookDetailInformation
-              rows={[
-                ["出版社", book.publisherName || "–"],
-                ["発売日", book.salesDate || "–"],
-                ["シリーズ", book.seriesName || "–"],
-                ["形式", book.size || "–"],
-                ["ISBN", book.isbn],
-              ]}
-            />
-          </div>
-
-          <BookShelfStatus
-            bookData={book}
-            amazonBookUrl={amazonBookUrl}
-            isAmazonAffiliate={isAmazonAffiliate}
-          />
-        </div>
+          amazonBookUrl={amazonBookUrl}
+          isAmazonAffiliate={isAmazonAffiliate}
+          authorLink={
+            book.author && (
+              <Link
+                href={`/books/search?q=${encodeURIComponent(book.author)}&type=author`}
+                className="mt-2 inline-block wrap-anywhere text-sm leading-6 text-[#526158] underline decoration-[#526158]/50 underline-offset-4 hover:text-[#344941] hover:decoration-current sm:mt-4 sm:text-base"
+              >
+                {book.author}
+              </Link>
+            )
+          }
+          details={
+            <div className="min-w-0 space-y-8 sm:space-y-10">
+              <BookDetailSection id="book-description" title="作品紹介">
+                <p className="mt-4 whitespace-pre-wrap wrap-anywhere text-sm leading-7 text-[#526158] sm:text-base sm:leading-8">
+                  {book.itemCaption || "作品紹介はありません。"}
+                </p>
+              </BookDetailSection>
+              <BookDetailInformation
+                rows={[
+                  ["出版社", book.publisherName || "–"],
+                  ["発売日", book.salesDate || "–"],
+                  ["シリーズ", book.seriesName || "–"],
+                  ["形式", book.size || "–"],
+                  ["ISBN", book.isbn],
+                ]}
+              />
+            </div>
+          }
+        />
       </main>
     </>
   );

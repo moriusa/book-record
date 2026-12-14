@@ -13,7 +13,8 @@ type Props = {
 const sectionStyles = {
   plain: "min-w-0",
   paper: "rounded-xl border border-[#344941]/12 bg-[#faf9f5] p-4 sm:p-5",
-  record: "rounded-xl border border-[#344941]/12 bg-[#e8ece1] p-4 sm:p-5",
+  record:
+    "min-w-0 rounded-xl border border-[#344941]/12 bg-[#faf9f5] p-4 sm:p-5",
 };
 
 export default function BookDetailSection({
@@ -31,7 +32,7 @@ export default function BookDetailSection({
         <h2
           id={id}
           tabIndex={tone === "record" ? -1 : undefined}
-          className="scroll-mt-24 font-serif-jp text-lg font-semibold leading-snug sm:text-xl"
+          className="min-w-0 scroll-mt-24 font-serif-jp text-lg font-semibold leading-snug sm:text-xl"
         >
           {title}
         </h2>

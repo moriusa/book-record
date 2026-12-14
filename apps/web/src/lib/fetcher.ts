@@ -1,17 +1,17 @@
 import { fetchAuthSession } from "aws-amplify/auth";
 import { fetchBookWithRetry } from "./fetchBookWithRetry";
 
-async function parseJsonBody<T>(res: Response): Promise<T | null> {
+async function parseJsonBody<T>(res: Response): Promise<T | undefined> {
   const body = await res.text();
 
   if (!body) {
-    return null;
+    return undefined;
   }
 
   try {
     return JSON.parse(body) as T;
   } catch {
-    return null;
+    return undefined;
   }
 }
 
@@ -35,7 +35,7 @@ export const fetcher = async <T>(
 
   const body = await parseJsonBody<T>(res);
 
-  if (body === null) {
+  if (body === undefined || body === null) {
     throw new Error("サーバーからの応答を読み取れませんでした。");
   }
 
@@ -45,6 +45,7 @@ export const fetcher = async <T>(
 export async function authFetcher<T>(
   path: string,
   options?: RequestInit,
+  { allowNull = false }: { allowNull?: boolean } = {},
 ): Promise<T> {
   const session = await fetchAuthSession();
 
@@ -73,7 +74,7 @@ export async function authFetcher<T>(
     throw new Error(`${res.status}: ${message}`);
   }
 
-  if (body === null) {
+  if (body === undefined || (body === null && !allowNull)) {
     throw new Error("サーバーからの応答を読み取れませんでした。");
   }
 

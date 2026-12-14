@@ -7,7 +7,7 @@ type Props = {
   title: string;
   imageUrl?: string | null;
   children?: ReactNode;
-  recordLinkLabel: string;
+  recordLinkLabel?: string;
 };
 
 export default function BookDetailHeader({
@@ -17,7 +17,7 @@ export default function BookDetailHeader({
   recordLinkLabel,
 }: Props) {
   return (
-    <header className="border-b border-[#344941]/12 pb-2 lg:pb-6">
+    <header className="border-b border-[#344941]/12 pb-5 lg:pb-7">
       <div className="grid items-start gap-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-8 lg:gap-12">
         <div
           className={`relative mx-auto grid aspect-2/3 place-items-center overflow-hidden rounded-r-sm rounded-l-xs border-l-[3px] border-black/10 bg-[#e1dccf] shadow-[7px_10px_22px_rgb(38_48_43/16%)] sm:mx-0 ${imageUrl ? "w-36 sm:w-44 lg:w-58" : "w-24 sm:w-28 lg:w-32"}`}
@@ -44,15 +44,17 @@ export default function BookDetailHeader({
           {children}
         </div>
       </div>
-      <div className="mt-1 flex justify-end lg:hidden">
-        <a
-          href={`#${BOOK_READING_RECORD_ID}`}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-sm text-sm font-medium text-[#43584e] underline decoration-[#43584e]/45 underline-offset-4 transition-colors hover:text-[#293630] hover:decoration-current"
-        >
-          {recordLinkLabel}
-          <RiArrowDownLine className="shrink-0" aria-hidden="true" />
-        </a>
-      </div>
+      {recordLinkLabel && (
+        <div className="mt-1 flex justify-end lg:hidden">
+          <a
+            href={`#${BOOK_READING_RECORD_ID}`}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-sm text-sm font-medium text-[#43584e] underline decoration-[#43584e]/45 underline-offset-4 transition-colors hover:text-[#293630] hover:decoration-current"
+          >
+            {recordLinkLabel}
+            <RiArrowDownLine className="shrink-0" aria-hidden="true" />
+          </a>
+        </div>
+      )}
     </header>
   );
 }
