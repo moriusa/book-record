@@ -21,7 +21,7 @@ import {
 
 type Props = {
   filterStatus: FilterStatus;
-  statusCounts: Record<FilterStatus, number>;
+  statusCounts?: Record<FilterStatus, number>;
   searchQuery: string;
   sortOption: SortOption;
   sortDirection: SortDirection;
@@ -155,7 +155,9 @@ const BookshelfToolbar = ({
                     <span
                       className={`ml-1 tabular-nums ${isActive ? "text-white/85" : "text-[#65736c]"}`}
                     >
-                      {statusCounts[option.value]}
+                      {statusCounts?.[option.value] ?? (
+                        <span aria-hidden="true">–</span>
+                      )}
                     </span>
                   </button>
                 );

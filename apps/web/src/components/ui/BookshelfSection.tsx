@@ -2,6 +2,9 @@ import { Book, ViewMode } from "@/types/book";
 import BookCard from "./BookCard";
 import BookListItem from "./BookListItem";
 
+export const bookshelfGridClassName =
+  "mt-5 grid grid-cols-2 gap-x-5 gap-y-8 sm:mt-7 sm:grid-cols-3 sm:gap-x-8 sm:gap-y-10 lg:grid-cols-5";
+
 type Props = {
   title: string;
   books: Book[];
@@ -37,7 +40,7 @@ const BookshelfSection = ({
       </h2>
 
       {viewMode === "GRID" ? (
-        <div className="mt-5 grid grid-cols-2 gap-x-5 gap-y-8 sm:mt-7 sm:grid-cols-3 sm:gap-x-8 sm:gap-y-10 lg:grid-cols-5">
+        <div className={bookshelfGridClassName}>
           {books.map((book) => (
             <BookCard
               key={book.id}

@@ -1,9 +1,11 @@
 import BookDetailHeader from "./BookDetailHeader";
+import type { ViewMode } from "@/types/book";
 import BookDetailLayout from "./BookDetailLayout";
 import BookDetailSection, {
   BOOK_READING_RECORD_ID,
   BookDetailInformation,
 } from "./BookDetailSection";
+import { bookshelfGridClassName } from "./BookshelfSection";
 
 const block =
   "animate-pulse rounded-sm bg-[#e4e2db] motion-reduce:animate-none";
@@ -34,31 +36,49 @@ export function BookRowsSkeleton({ count = 3 }: { count?: number }) {
   );
 }
 
-export function BookshelfSkeleton() {
+export function BookshelfSkeleton({
+  viewMode = "GRID",
+}: {
+  viewMode?: ViewMode;
+}) {
   return (
-    <main
+    <section
       role="status"
       aria-label="本棚を読み込み中"
-      className="mx-auto max-w-295 px-5 pb-24 pt-10 sm:px-8 sm:pt-14"
+      className="mt-7 sm:mt-10"
     >
       <span className="sr-only">読み込み中</span>
       <div aria-hidden="true">
-        <div className={`${block} h-3 w-28`} />
-        <div className={`${block} mt-4 h-10 w-48`} />
-        <div className={`${block} mt-4 h-4 w-60 max-w-full`} />
-        <div className="mt-10 flex gap-4 overflow-hidden border-b border-[#293630]/10 pb-5">
-          {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className={`${block} h-9 w-24 shrink-0`} />
-          ))}
+        <div className="flex h-10 items-start border-b border-[#293630]/10 sm:h-11">
+          <div className={`${block} mt-1 h-5 w-20`} />
         </div>
-        <div className={`${block} mt-6 h-11 w-full`} />
-        <div className="mt-10 grid grid-cols-3 gap-4 sm:grid-cols-4 lg:grid-cols-6">
-          {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className={`${block} aspect-2/3 w-full`} />
-          ))}
-        </div>
+        {viewMode === "GRID" ? (
+          <div className={bookshelfGridClassName}>
+            {Array.from({ length: 5 }, (_, index) => (
+              <div
+                key={index}
+                className={`${block} mx-auto aspect-2/3 w-[82%]`}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="mt-1">
+            {Array.from({ length: 3 }, (_, index) => (
+              <div
+                key={index}
+                className="flex gap-5 border-b border-[#293630]/10 py-6 sm:items-center sm:gap-7"
+              >
+                <div className={`${block} h-24 w-17 shrink-0`} />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className={`${block} h-5 w-4/5 max-w-80`} />
+                  <div className={`${block} h-3 w-2/5 max-w-40`} />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
-    </main>
+    </section>
   );
 }
 
