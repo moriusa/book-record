@@ -10,8 +10,6 @@ import {
 } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import LoginButton from "@/components/ui/LoginButton";
-import { useAuth } from "@/components/providers/AuthProvider";
 import BookFormFields, {
   BookFieldBadge,
   type BookFormValues,
@@ -37,7 +35,6 @@ const getToday = () => {
 };
 
 export default function ManualBookForm() {
-  const { user, isLoading: isAuthLoading } = useAuth();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -89,24 +86,6 @@ export default function ManualBookForm() {
       onError: (error) => setErrorMessage(error.message),
     });
   };
-
-  if (isAuthLoading) return null;
-
-  if (!user) {
-    return (
-      <div className="text-center">
-        <p className="text-sm leading-6 text-[#526158]">
-          本棚へ登録するにはログインが必要です。
-        </p>
-        <div className="mt-4">
-          <LoginButton
-            label="Googleでログイン"
-            className="min-h-11 rounded-lg bg-[#344941] px-5 text-sm font-medium text-white transition-colors hover:bg-[#263a33]"
-          />
-        </div>
-      </div>
-    );
-  }
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>

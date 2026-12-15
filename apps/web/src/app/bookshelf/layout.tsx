@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import RequireLogin from "@/components/ui/RequireLogin";
 
 export const metadata: Metadata = {
   robots: {
@@ -16,5 +17,9 @@ export const metadata: Metadata = {
 export default function BookshelfLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  return children;
+  return (
+    <RequireLogin description="本棚やリスト、読書記録を使うには、Googleアカウントでログインしてください。">
+      {children}
+    </RequireLogin>
+  );
 }
