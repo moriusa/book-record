@@ -4,7 +4,12 @@ import { Suspense, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { RiAddLine, RiBookmark3Line, RiListCheck2 } from "react-icons/ri";
+import {
+  RiAddLine,
+  RiBarChartLine,
+  RiBookmark3Line,
+  RiListCheck2,
+} from "react-icons/ri";
 import { useGetBooks } from "./hooks/useGetBooks";
 import BookshelfList from "@/components/ui/BookShelfList";
 import BookshelfToolbar from "@/components/ui/BookshelfToolbar";
@@ -148,7 +153,7 @@ const Page = () => (
         />
       </div>
 
-      <div className="flex w-full flex-nowrap gap-2 sm:flex-wrap sm:gap-3 md:w-auto md:justify-end">
+      <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3 md:w-auto md:justify-end">
         <Link
           href="/bookshelf/lists"
           className="inline-flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#344941]/15 bg-[#faf9f5] px-2.5 py-2 text-xs font-medium text-[#43584e] transition-colors hover:border-[#344941]/35 hover:bg-white sm:min-h-0 sm:w-fit sm:flex-none sm:gap-2 sm:px-5 sm:py-3 sm:text-sm"
@@ -162,6 +167,13 @@ const Page = () => (
         >
           <RiBookmark3Line className="text-lg" aria-hidden="true" />
           本10選
+        </Link>
+        <Link
+          href="/bookshelf/stats"
+          className="inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-[#344941]/15 bg-[#faf9f5] px-2.5 py-2 text-xs font-medium text-[#43584e] transition-colors hover:border-[#344941]/35 hover:bg-white sm:w-fit sm:gap-2 sm:px-5 sm:py-3 sm:text-sm"
+        >
+          <RiBarChartLine className="shrink-0 text-lg" aria-hidden="true" />
+          読書の振り返り
         </Link>
         <Link
           href="/books/search"
