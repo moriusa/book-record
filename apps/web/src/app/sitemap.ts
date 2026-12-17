@@ -4,9 +4,6 @@ import { getBlogPostIndex } from "@/lib/microcms";
 import { blogCategories } from "@/data/blogCategories";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-
-type CatalogBook = { isbn: string };
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseEntries: MetadataRoute.Sitemap = [
@@ -69,32 +66,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  if (!apiUrl) {
-    return [...baseEntries, ...categoryEntries, ...blogEntries];
-  }
-
-  try {
-    const response = await fetch(`${apiUrl}/books/catalog`, {
-      next: { revalidate: 86_400 },
-    });
-
-    if (!response.ok) {
-      return [...baseEntries, ...categoryEntries, ...blogEntries];
-    }
-
-    const books: CatalogBook[] = await response.json();
-
-    return [
-      ...baseEntries,
-      ...categoryEntries,
-      ...books.map(({ isbn }) => ({
-        url: new URL(`/books/${encodeURIComponent(isbn)}`, siteUrl).toString(),
-        changeFrequency: "monthly" as const,
-        priority: 0.7,
-      })),
-      ...blogEntries,
-    ];
-  } catch {
-    return [...baseEntries, ...categoryEntries, ...blogEntries];
-  }
+  return [...baseEntries, ...categoryEntries, ...blogEntries];
 }

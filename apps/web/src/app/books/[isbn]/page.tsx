@@ -35,6 +35,7 @@ export const generateMetadata = async ({
   return {
     title: book.title,
     description,
+    robots: { index: false },
     alternates: { canonical: `/books/${isbn}` },
     openGraph: {
       type: "book",
