@@ -169,6 +169,38 @@ export default function GuestHome() {
       </section>
 
       <section className="mx-auto max-w-225 px-5 py-12 sm:px-8 sm:py-16">
+        <Link
+          href="/reading-quiz"
+          aria-labelledby="guest-reading-quiz"
+          aria-describedby="guest-reading-quiz-description"
+          className="group mb-9 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-[#dedacf] bg-[#f7f3e8] px-4 py-5 transition-colors hover:border-[#aab9a9] hover:bg-[#f0ebdf] sm:gap-6 sm:px-7 sm:py-6"
+        >
+          <div>
+            <h2
+              id="guest-reading-quiz"
+              className="font-serif-jp text-xl leading-snug font-semibold sm:text-2xl"
+            >
+              読書タイプ診断
+            </h2>
+            <p
+              id="guest-reading-quiz-description"
+              className="mt-2 text-sm leading-7 text-[#526158]"
+            >
+              本の選び方や読み方から、自分に近い読書タイプを見つけてみませんか。
+            </p>
+            <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-[#344941] underline decoration-[#85988a] underline-offset-4 group-hover:decoration-current">
+              診断をはじめる
+              <RiArrowRightLine className="shrink-0" aria-hidden="true" />
+            </span>
+          </div>
+          <Image
+            src="/loose-checklist.png"
+            alt=""
+            width={112}
+            height={112}
+            className="size-18 object-contain min-[380px]:size-22 sm:size-28"
+          />
+        </Link>
         <RecentBooks />
         <HomeNews className="text-left" />
       </section>

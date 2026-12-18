@@ -47,6 +47,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 0.8,
     },
+    {
+      url: new URL("/reading-quiz", siteUrl).toString(),
+      changeFrequency: "monthly",
+      priority: 0.7,
+    },
   ];
 
   const blogPosts = await getBlogPostIndex();

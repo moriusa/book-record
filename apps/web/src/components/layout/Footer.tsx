@@ -3,6 +3,7 @@ import Link from "next/link";
 
 const discoverLinks = [
   { href: "/blog", label: "ブログ" },
+  { href: "/reading-quiz", label: "読書タイプ診断" },
   { href: "/guides", label: "つみほんの使い方" },
   { href: "/updates", label: "更新履歴" },
 ];
