@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450">
+  <defs>
+    <path id="star" d="M0-8Q1-1 6 0 1 1 0 8-1 1-6 0-1-1 0-8"/>
+    <g id="sprig" fill="#cbb27a">
+      <path fill="none" stroke="#cbb27a" d="M16 91Q17 19 95 16"/>
+      <path d="M19 70Q10 58 16 48q6 10 3 22m5-17q1-13 13-15-3 10-13 15m6-13Q19 31 23 20q9 5 7 20m13-10q6-13 18-14-5 9-18 14m-3 3q12-6 19-2-8 7-19 2m24-12q9-5 18 0-9 4-18 0"/>
+      <circle cx="40" cy="19" r="2.5"/>
+    </g>
+  </defs>
+  <path fill="#123a37" d="M0 0h600v450H0z"/>
+  <!-- Brass tooling -->
+  <path fill="none" stroke="#bfaa75" stroke-opacity=".8" d="M13 385V101M101 13H499M587 101V385"/>
+  <use href="#sprig"/>
+  <use href="#sprig" transform="translate(600) scale(-1 1)"/>
+  <g fill="#f0d49a">
+    <path d="M99 77a26 26 0 1 0 23 39 30 30 0 0 1-23-39Z"/>
+    <use href="#star" x="54" y="162"/>
+    <use href="#star" x="520" y="84"/>
+    <use href="#star" transform="translate(144 64) scale(.65)"/>
+    <circle cx="146" cy="147" r="1.7"/>
+    <circle cx="80" cy="201" r="1.4"/>
+    <circle cx="457" cy="65" r="1.4"/>
+    <circle cx="536" cy="189" r="1.6"/>
+    <circle cx="562" cy="128" r="1.2"/>
+    <path d="M482 158q20-19 62-25-43 9-62 25"/>
+  </g>
+  <!-- Lake -->
+  <path fill="#40675e" d="M0 212q49 3 113 43t97 20h181q51-14 108-40t101-34v118H0Z"/>
+  <path fill="#29534e" d="M0 287q77-48 215-65h192q137 24 193 65v111H0Z"/>
+  <path fill="#103b37" d="M0 254q48 3 121 39L0 294zm600-22q-88 43-145 60l145 2z"/>
+  <path fill="none" stroke="#a1b5a0" stroke-opacity=".42" d="M12 284q48-30 156-51m264 1q70 8 156 48"/>
+  <g fill="none" stroke="#dcc088" stroke-linecap="round">
+    <path opacity=".5" d="M68 300h40m-22 7h44m-73 7h41m-16 10h24m-42 9h18m11 7h8M25 356h57m37-40h22m313-10h42m54 26h21M25 370h23m74-5h31m280-23h21"/>
+    <path d="M81 300h16m-1 7h13m-33 7h8m4 10h8M118 354h26"/>
+  </g>
+  <path fill="#e4c68c" d="M130 327v19h-12zm2 6 8 13h-8zm-17 15h29l-5 4h-18Z"/>
+  <!-- Shelf -->
+  <path fill="#0a2d29" d="M0 384h600v66H0z"/>
+  <path fill="#52695a" d="M0 384h600v18H0z"/>
+  <path stroke="#c7ac73" d="M0 402h600M0 407h600"/>
+  <path stroke="#b0945d" opacity=".6" d="M14 438h572"/>
+  <use href="#star" transform="translate(300 422) scale(.7)" fill="#d4b578"/>
+  <path stroke="#b0945d" d="M260 422h28m24 0h28"/>
+  <ellipse cx="512" cy="396" rx="50" ry="4" fill="#0e2926" opacity=".6"/>
+</svg>

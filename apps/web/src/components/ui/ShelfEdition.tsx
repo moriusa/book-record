@@ -1,3 +1,4 @@
+import BookshopCat from "./BookshopCat";
 import type { ReactNode } from "react";
 import type { Book, FilterStatus, ViewMode } from "@/types/book";
 
@@ -56,6 +57,7 @@ export default function ShelfEdition({
   return (
     <div className="shelf-edition" data-view={viewMode}>
       <div className="shelf-frontispiece">
+        <BookshopCat pose="reach" />
         <Constellation books={books ?? []} />
         <p>{headings[filterStatus]}</p>
         <span className="shelf-count" aria-live="polite" aria-atomic="true">

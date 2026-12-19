@@ -82,27 +82,19 @@ export function BookshelfSkeleton({
 function BookReadingRecordPlaceholder() {
   return (
     <div aria-hidden="true">
-      <div className="mt-3 divide-y divide-[#344941]/12 border-y border-[#344941]/12">
-        {[
-          ["w-24", "w-20"],
-          ["w-20", "w-24"],
-        ].map(([label, value]) => (
-          <div
-            key={label}
-            className="flex min-h-11 items-center justify-between gap-3 py-2"
-          >
-            <div className={`${block} h-3 max-w-[45%] ${label}`} />
-            <div className={`${block} h-4 max-w-[45%] ${value}`} />
-          </div>
-        ))}
-        <div className="space-y-2 py-3">
-          <div className={`${block} h-3 w-16`} />
-          <div className={`${block} h-3 w-4/5`} />
-        </div>
+      <div className={`${block} journal-seal`} />
+      <div className="journal-rating">
+        <div className={`${block} h-4 w-20`} />
+        <div className={`${block} mt-2 h-5 w-28`} />
       </div>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <div className={`${block} h-11 rounded-md`} />
-        <div className={`${block} h-11 rounded-md`} />
+      <div className="journal-note space-y-4">
+        <div className={`${block} h-4 w-20`} />
+        <div className={`${block} h-4 w-full`} />
+        <div className={`${block} h-4 w-3/4`} />
+      </div>
+      <div className="journal-buttons">
+        <div className={`${block} h-11`} />
+        <div className={`${block} h-11 w-16`} />
       </div>
     </div>
   );
@@ -127,7 +119,7 @@ export function BookDetailSkeleton({
     <main
       role="status"
       aria-label="本の情報を読み込み中"
-      className="mx-auto max-w-270 px-5 pb-16 pt-7 text-[#293630] sm:px-8 sm:pb-24 sm:pt-10"
+      className="book-detail"
     >
       <span className="sr-only">読み込み中</span>
       <div aria-hidden="true">
@@ -137,7 +129,7 @@ export function BookDetailSkeleton({
           </div>
         )}
         <BookDetailHeader
-          isCoverLoading={!isManual}
+          isCoverLoading
           title={
             <span className="flex h-[1.375em] items-center">
               <span className={`${block} h-[1em] w-4/5 max-w-96`} />

@@ -4,8 +4,8 @@ import { useId, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  RiAddLine,
-  RiArrowRightLine,
+  RiSettings3Line,
+  RiArrowDownSLine,
   RiHeartFill,
   RiHeartLine,
   RiListCheck2,
@@ -16,9 +16,6 @@ import type { ReadingList } from "@/types/readingList";
 import BookDetailSection from "./BookDetailSection";
 
 type Props = { userBookId: string; isFavorite: boolean };
-
-const actionClassName =
-  "flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-center text-xs font-medium transition-colors";
 
 export default function ReadingListControls({ userBookId, isFavorite }: Props) {
   const queryClient = useQueryClient();
@@ -90,22 +87,18 @@ export default function ReadingListControls({ userBookId, isFavorite }: Props) {
       title="お気に入り・リスト"
       tone="paper"
     >
-      <div className="mt-3 grid grid-cols-2 gap-2">
+      <div className="library-tools">
         <button
           type="button"
           onClick={() => favoriteMutation.mutate()}
           disabled={favoriteMutation.isPending}
           aria-pressed={isFavorite}
-          className={`${actionClassName} disabled:opacity-60 ${
-            isFavorite
-              ? "border-[#a87669]/35 bg-[#fbf1ed] text-[#9a5c50]"
-              : "border-[#293630]/15 bg-[#fffdf7] text-[#40584e] hover:border-[#a87669]/45"
-          }`}
+          className="library-tool"
         >
           {isFavorite ? (
-            <RiHeartFill className="shrink-0 text-sm" aria-hidden="true" />
+            <RiHeartFill className="shrink-0 text-xl" aria-hidden="true" />
           ) : (
-            <RiHeartLine className="shrink-0 text-sm" aria-hidden="true" />
+            <RiHeartLine className="shrink-0 text-xl" aria-hidden="true" />
           )}
           <span>お気に入り</span>
         </button>
@@ -114,10 +107,11 @@ export default function ReadingListControls({ userBookId, isFavorite }: Props) {
           onClick={() => setIsOpen((current) => !current)}
           aria-expanded={isOpen}
           aria-controls={listPanelId}
-          className={`${actionClassName} border-[#293630]/15 text-[#40584e] hover:border-[#60736a] ${isOpen ? "bg-[#dfe8da]" : "bg-[#fffdf7]"}`}
+          className="library-tool"
         >
-          <RiListCheck2 className="shrink-0 text-sm" aria-hidden="true" />
+          <RiListCheck2 className="shrink-0 text-xl" aria-hidden="true" />
           <span>リスト</span>
+          <RiArrowDownSLine className="list-chevron" aria-hidden="true" />
         </button>
       </div>
       {favoriteMutation.isError && (
@@ -127,7 +121,20 @@ export default function ReadingListControls({ userBookId, isFavorite }: Props) {
       )}
       <div id={listPanelId} hidden={!isOpen}>
         {isOpen && (
-          <div className="mt-3 rounded-lg border border-[#293630]/12 bg-[#fffdf7] p-3">
+          <div className="library-panel">
+            <div className="list-index">
+              <span>この本を入れるリスト</span>
+              {!isLoadingLists && !hasListError && lists.length > 0 && (
+                <span aria-live="polite">
+                  {
+                    lists.filter((list) =>
+                      list.items.some((item) => item.id === userBookId),
+                    ).length
+                  }{" "}
+                  件選択中
+                </span>
+              )}
+            </div>
             {isLoadingLists ? (
               <p role="status" className="text-xs leading-6 text-[#526159]">
                 リストを読み込み中…
@@ -137,16 +144,13 @@ export default function ReadingListControls({ userBookId, isFavorite }: Props) {
                 リストを取得できませんでした。
               </p>
             ) : lists.length > 0 ? (
-              <div className="space-y-1">
+              <div className="list-entries">
                 {lists.map((list) => {
                   const isIncluded = list.items.some(
                     (item) => item.id === userBookId,
                   );
                   return (
-                    <label
-                      key={list.id}
-                      className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 text-xs text-[#526159] hover:bg-[#e5e7e1]"
-                    >
+                    <label key={list.id} className="list-entry">
                       <input
                         type="checkbox"
                         checked={isIncluded}
@@ -154,11 +158,12 @@ export default function ReadingListControls({ userBookId, isFavorite }: Props) {
                           itemMutation.mutate({ listId: list.id, isIncluded })
                         }
                         disabled={itemMutation.isPending}
-                        className="size-4 shrink-0 accent-[#40584e]"
+                        className="list-check"
                       />
                       <span className="min-w-0 wrap-anywhere">
                         {list.title}
                       </span>
+                      <span className="list-size">{list.items.length}冊</span>
                     </label>
                   );
                 })}
@@ -168,12 +173,17 @@ export default function ReadingListControls({ userBookId, isFavorite }: Props) {
                 まだリストはありません。
               </p>
             )}
+            {itemMutation.isError && (
+              <p role="alert" className="text-sm text-[#a04438]">
+                リストを更新できませんでした。
+              </p>
+            )}
             <form
               onSubmit={(event) => {
                 event.preventDefault();
                 if (title.trim()) createMutation.mutate();
               }}
-              className="mt-3 flex gap-2"
+              className="list-create"
             >
               <input
                 value={title}
@@ -181,23 +191,23 @@ export default function ReadingListControls({ userBookId, isFavorite }: Props) {
                 maxLength={80}
                 aria-label="新しいリスト名"
                 placeholder="新しいリスト名"
-                className="min-w-0 flex-1 rounded-md border border-[#293630]/12 bg-white px-3 text-base focus:border-[#60736a] sm:text-sm"
               />
               <button
                 type="submit"
                 disabled={createMutation.isPending || !title.trim()}
-                className="inline-flex size-11 shrink-0 items-center justify-center rounded-md bg-[#40584e] text-white disabled:opacity-45"
                 aria-label="リストを作成"
               >
-                <RiAddLine className="text-lg" aria-hidden="true" />
+                作成
               </button>
             </form>
-            <Link
-              href="/bookshelf/lists"
-              className="mt-3 flex min-h-11 items-center justify-between border-t border-[#293630]/10 text-xs text-[#526159] transition-colors hover:text-[#344941]"
-            >
+            {createMutation.isError && (
+              <p role="alert" className="text-sm text-[#a04438]">
+                リストを作成できませんでした。
+              </p>
+            )}
+            <Link href="/bookshelf/lists" className="list-manage">
+              <RiSettings3Line aria-hidden="true" />
               リストを管理する
-              <RiArrowRightLine aria-hidden="true" />
             </Link>
           </div>
         )}

@@ -64,6 +64,7 @@ const Page = async ({ params }: Props) => {
     notFound();
   }
 
+  const paragraphs = book.itemCaption?.trim().split(/\r?\n(?:[ \t]*\r?\n)+/);
   const amazonBookUrl = getAmazonBookUrl(book.isbn);
   const isAmazonAffiliate = isAmazonAffiliateEnabled();
 
@@ -91,10 +92,13 @@ const Page = async ({ params }: Props) => {
           __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
         }}
       />
-      <main className="mx-auto max-w-270 px-5 pb-16 pt-7 text-[#293630] sm:px-8 sm:pb-24 sm:pt-10">
+      <div className="book-detail">
         <CatalogBookDetailContent
           isbn={book.isbn}
           title={book.title}
+          imprint={[book.publisherName, book.salesDate]
+            .filter(Boolean)
+            .join("　·　")}
           imageUrl={book.largeImageUrl}
           amazonBookUrl={amazonBookUrl}
           isAmazonAffiliate={isAmazonAffiliate}
@@ -102,32 +106,38 @@ const Page = async ({ params }: Props) => {
             book.author && (
               <Link
                 href={`/books/search?q=${encodeURIComponent(book.author)}&type=author`}
-                className="mt-2 inline-block wrap-anywhere text-sm leading-6 text-[#526158] underline decoration-[#526158]/50 underline-offset-4 hover:text-[#344941] hover:decoration-current sm:mt-4 sm:text-base"
+                className="book-author"
               >
                 {book.author}
               </Link>
             )
           }
           details={
-            <div className="min-w-0 space-y-8 sm:space-y-10">
-              <BookDetailSection id="book-description" title="作品紹介">
-                <p className="mt-4 whitespace-pre-wrap wrap-anywhere text-sm leading-7 text-[#526158] sm:text-base sm:leading-8">
-                  {book.itemCaption || "作品紹介はありません。"}
-                </p>
-              </BookDetailSection>
-              <BookDetailInformation
-                rows={[
-                  ["出版社", book.publisherName || "–"],
-                  ["発売日", book.salesDate || "–"],
-                  ["シリーズ", book.seriesName || "–"],
-                  ["形式", book.size || "–"],
-                  ["ISBN", book.isbn],
-                ]}
-              />
-            </div>
+            <BookDetailSection id="book-description" title="作品紹介">
+              {paragraphs?.[0] ? (
+                <div className="book-caption">
+                  {paragraphs.map((paragraph, index) => (
+                    <p key={index}>{paragraph}</p>
+                  ))}
+                </div>
+              ) : (
+                <p className="book-caption-empty">作品紹介はありません。</p>
+              )}
+            </BookDetailSection>
+          }
+          information={
+            <BookDetailInformation
+              rows={[
+                ["出版社", book.publisherName || "–"],
+                ["発売日", book.salesDate || "–"],
+                ["シリーズ", book.seriesName || "–"],
+                ["形式", book.size || "–"],
+                ["ISBN", book.isbn],
+              ]}
+            />
           }
         />
-      </main>
+      </div>
     </>
   );
 };

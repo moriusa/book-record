@@ -1,7 +1,11 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useState, type ReactNode } from "react";
 import Image from "next/image";
-import { RiArrowDownLine, RiBook3Line } from "react-icons/ri";
+import { RiArrowDownLine, RiBookOpenLine } from "react-icons/ri";
 import { BOOK_READING_RECORD_ID } from "./BookDetailSection";
+import BookshopCat from "./BookshopCat";
+import "./book-detail.css";
 
 type Props = {
   title: ReactNode;
@@ -9,6 +13,7 @@ type Props = {
   isCoverLoading?: boolean;
   children?: ReactNode;
   recordLinkLabel?: string;
+  action?: ReactNode;
 };
 
 export default function BookDetailHeader({
@@ -17,46 +22,84 @@ export default function BookDetailHeader({
   isCoverLoading = false,
   children,
   recordLinkLabel,
+  action,
 }: Props) {
+  const [failedCover, setFailedCover] = useState<string>();
+  const cover = imageUrl?.trim();
+  // Request a larger thumbnail only for size-limited Rakuten covers.
+  const largeCover = cover?.startsWith("https://thumbnail.image.rakuten.co.jp/")
+    ? cover.replace(/([?&]_ex=)(\d+)x(\d+)(?=&|$)/, (match, prefix, w, h) =>
+        w === h && Number(w) < 480 ? prefix + "480x480" : match,
+      )
+    : cover;
+  const source = failedCover === largeCover ? cover : largeCover;
+  const showCover =
+    source &&
+    cover &&
+    cover !== failedCover &&
+    !/\/noimage(?:_\d+)?\.(?:gif|jpe?g|png)(?:[?#]|$)/i.test(cover);
+
   return (
-    <header className="border-b border-[#344941]/12 pb-5 lg:pb-7">
-      <div className="grid items-start gap-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-8 lg:gap-12">
-        <div
-          className={`relative mx-auto grid aspect-2/3 place-items-center overflow-hidden rounded-r-sm rounded-l-xs border-l-[3px] border-black/10 bg-[#e1dccf] shadow-[7px_10px_22px_rgb(38_48_43/16%)] sm:mx-0 ${imageUrl || isCoverLoading ? "w-36 sm:w-44 lg:w-58" : "w-24 sm:w-28 lg:w-32"} ${isCoverLoading ? "animate-pulse motion-reduce:animate-none" : ""}`}
-        >
-          {imageUrl ? (
+    <header
+      className="book-spread"
+      data-long-title={
+        (typeof title === "string" && title.length > 20) || undefined
+      }
+    >
+      <div className="book-window">
+        <BookshopCat pose="gaze" />
+        <span className="window-star" aria-hidden="true" />
+        <div className="window-cover">
+          {showCover ? (
             <Image
-              src={imageUrl}
+              key={source}
+              src={source}
               alt=""
-              fill
-              sizes="(min-width: 1024px) 232px, (min-width: 640px) 176px, 144px"
-              className="object-contain"
+              width={256}
+              height={384}
+              priority
+              onError={() => setFailedCover(source)}
+              className="h-full w-auto max-w-full rounded-xs object-contain"
             />
-          ) : !isCoverLoading ? (
-            <RiBook3Line
-              className="text-3xl text-[#526158] sm:text-4xl"
-              aria-hidden="true"
-            />
-          ) : null}
-        </div>
-        <div className="min-w-0">
-          <h1 className="wrap-anywhere font-serif-jp text-[clamp(1.375rem,6vw,1.75rem)] font-medium leading-snug tracking-[-0.035em] sm:text-3xl lg:text-[40px]">
-            {title}
-          </h1>
-          {children}
+          ) : (
+            <div className="window-binding" aria-hidden="true">
+              {!isCoverLoading && (
+                <>
+                  <RiBookOpenLine />
+                  <span className="line-clamp-4 wrap-anywhere">{title}</span>
+                  <span>✦</span>
+                </>
+              )}
+            </div>
+          )}
         </div>
       </div>
-      {recordLinkLabel && (
-        <div className="mt-1 flex justify-end lg:hidden">
-          <a
-            href={`#${BOOK_READING_RECORD_ID}`}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-sm text-sm font-medium text-[#43584e] underline decoration-[#43584e]/45 underline-offset-4 transition-colors hover:text-[#293630] hover:decoration-current"
-          >
+      <div className="title-leaf">
+        <span className="leaf-ribbon" aria-hidden="true">
+          ✦
+        </span>
+        <svg
+          className="leaf-ornament"
+          viewBox="0 0 132 24"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M66 0Q67 11 75 12Q67 13 66 24Q65 13 57 12Q65 11 66 0M48 7l3 5-3 5-3-5zM84 7l3 5-3 5-3-5z" />
+          <path d="M2 12h38m52 0h38" stroke="currentColor" />
+          <circle cx="2" cy="12" r="1.5" />
+          <circle cx="130" cy="12" r="1.5" />
+        </svg>
+        <h1>{title}</h1>
+        {children}
+        {recordLinkLabel ? (
+          <a href={`#${BOOK_READING_RECORD_ID}`} className="book-primary">
             {recordLinkLabel}
-            <RiArrowDownLine className="shrink-0" aria-hidden="true" />
+            <RiArrowDownLine aria-hidden="true" />
           </a>
-        </div>
-      )}
+        ) : (
+          action
+        )}
+      </div>
     </header>
   );
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { RiAddLine, RiSubtractLine } from "react-icons/ri";
+import { RiAddLine, RiArrowRightLine, RiSubtractLine } from "react-icons/ri";
 import { useGetCollections } from "@/app/bookshelf/collections/hooks/useGetCollections";
 import BookDetailSection from "@/components/ui/BookDetailSection";
 import { authFetcher } from "@/lib/fetcher";
@@ -60,29 +60,39 @@ export default function BookTenToggleButton({ userBookId }: Props) {
       headingAside={
         !isLoading &&
         !error && (
-          <span className="shrink-0 text-sm tabular-nums text-[#526158]">
-            {selectedCount}/10
+          <span className="ten-count">
+            <strong>{selectedCount}</strong> / 10
           </span>
         )
       }
     >
       {error && (
-        <p role="alert" className="mt-3 text-xs text-[#a04438]">
+        <p role="alert" className="mt-3 text-xs text-[#ffdfcb]">
           10選の状態を取得できませんでした。
         </p>
       )}
 
-      <div className="mt-3 flex flex-col">
+      {!error && (
+        <div className="ten-shelf" aria-hidden="true">
+          {Array.from({ length: 10 }, (_, index) => (
+            <span
+              key={index}
+              data-filled={index < selectedCount || undefined}
+              data-current={
+                collection?.items[index]?.id === userBookId || undefined
+              }
+            />
+          ))}
+        </div>
+      )}
+      <div className="ten-actions">
         {!error && (
           <button
             type="button"
             onClick={() => toggleMutation.mutate()}
             disabled={isActionDisabled}
-            className={`flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md border px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-              isSelected
-                ? "border-[#a56b62]/40 bg-[#fffaf7] text-[#8a5148] enabled:hover:bg-[#f7ece8]"
-                : "border-transparent bg-[#344941] text-white enabled:hover:bg-[#263a33]"
-            }`}
+            className="ten-toggle"
+            data-selected={isSelected || undefined}
           >
             {!isActionDisabled && (
               <ActionIcon className="shrink-0 text-base" aria-hidden="true" />
@@ -90,16 +100,13 @@ export default function BookTenToggleButton({ userBookId }: Props) {
             {actionLabel}
           </button>
         )}
-        <Link
-          href="/bookshelf/collections"
-          className="inline-flex min-h-11 items-center self-end text-xs text-[#526158] underline decoration-[#526158]/45 underline-offset-4 transition-colors hover:text-[#293630] hover:decoration-current"
-        >
-          10選を見る
+        <Link href="/bookshelf/collections" className="ten-link">
+          10選を見る <RiArrowRightLine aria-hidden="true" />
         </Link>
       </div>
 
       {toggleMutation.error && (
-        <p role="alert" className="mt-3 text-xs text-[#a04438]">
+        <p role="alert" className="mt-3 text-xs text-[#ffdfcb]">
           {toggleMutation.error.message}
         </p>
       )}

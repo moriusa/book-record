@@ -59,7 +59,7 @@ export default function ManualBookDetail({ id }: Props) {
   const author = getBookAuthorLabel(book.author);
 
   return (
-    <main className="mx-auto max-w-270 px-5 pb-16 pt-7 text-[#293630] sm:px-8 sm:pb-24 sm:pt-10">
+    <div className="book-detail">
       <Link
         href="/bookshelf"
         className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm text-[#43584e] underline decoration-[#43584e]/45 underline-offset-4 hover:decoration-current"
@@ -67,10 +67,8 @@ export default function ManualBookDetail({ id }: Props) {
         <RiArrowLeftLine aria-hidden="true" />
         本棚へ戻る
       </Link>
-      <BookDetailHeader title={book.title}>
-        <p className="mt-2 wrap-anywhere text-sm leading-6 text-[#526158] sm:mt-4 sm:text-base">
-          {author}
-        </p>
+      <BookDetailHeader title={book.title} recordLinkLabel="自分の記録へ">
+        <p className="book-author">{author}</p>
       </BookDetailHeader>
 
       <BookDetailLayout
@@ -92,6 +90,7 @@ export default function ManualBookDetail({ id }: Props) {
             <BookReadingRecord book={book} />
             <BookReadingRecordActions
               bookId={book.id}
+              hasReview={Boolean(book.review?.trim())}
               onDelete={() => deleteBookMutation.mutate()}
               isDeleting={deleteBookMutation.isPending}
               hasError={Boolean(deleteBookMutation.error)}
@@ -108,6 +107,6 @@ export default function ManualBookDetail({ id }: Props) {
           </>
         }
       />
-    </main>
+    </div>
   );
 }

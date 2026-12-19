@@ -7,7 +7,7 @@ import {
   SortOption,
   ViewMode,
 } from "@/types/book";
-import Image from "next/image";
+import BookshopCat from "./BookshopCat";
 import ShelfEdition from "./ShelfEdition";
 import Link from "next/link";
 import BookshelfSection from "./BookshelfSection";
@@ -122,13 +122,7 @@ const BookshelfList = ({
     if (books.length === 0) {
       return (
         <section className="mt-6 bg-linen/60 wrap-anywhere px-6 py-12 text-center sm:px-10 sm:py-16">
-          <Image
-            src="/shelf-cat.webp"
-            width={720}
-            height={240}
-            alt=""
-            className="mx-auto mb-6 w-60 max-w-full"
-          />
+          <BookshopCat pose="peek" />
           <p className="font-serif-jp text-xl font-medium text-[#34443d]">
             最初の一冊を、本棚へ。
           </p>

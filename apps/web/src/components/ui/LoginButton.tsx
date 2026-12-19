@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { signInWithRedirect } from "aws-amplify/auth";
 import Image from "next/image";
 import { createPortal } from "react-dom";
 
 type Props = {
-  label?: string;
+  label?: ReactNode;
   className?: string;
 };
 

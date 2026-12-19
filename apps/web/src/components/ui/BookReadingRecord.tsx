@@ -1,66 +1,81 @@
-import { FaRegStar, FaStar } from "react-icons/fa";
+import { RiStarFill, RiStarLine } from "react-icons/ri";
+import { filterOptions, StatusStamp } from "./StatusStamp";
 import type { Book } from "@/types/book";
 
-const statusLabels = {
-  WANT_TO_READ: "読みたい",
-  READING: "読んでいる",
-  COMPLETED: "読み終わった",
-  ON_HOLD: "積読",
+const writingPrompts = {
+  WANT_TO_READ: "この本のどこに惹かれましたか？",
+  READING: "ここまでで、心に残った一節は？",
+  COMPLETED: "本を閉じた今、どんな余韻が残っていますか？",
+  ON_HOLD: "どんなときに、この本を開きたいですか？",
 };
 
 type Props = {
-  book: Pick<Book, "status" | "rating" | "review">;
+  book: Pick<Book, "status" | "rating" | "review" | "completedAt">;
 };
 
 export default function BookReadingRecord({ book }: Props) {
-  const rating = book.rating;
-  const hasRating = rating !== null && rating > 0;
+  const { status, rating, completedAt, review } = book;
+  const option = filterOptions.find(({ value }) => value === status);
+  const hasReview = Boolean(review?.trim());
 
   return (
-    <dl className="mt-3 divide-y divide-[#344941]/12 border-y border-[#344941]/12">
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-2 gap-y-1 py-2">
-        <dt className="text-xs text-[#526158]">読書ステータス</dt>
-        <dd className="text-sm font-medium text-[#293630]">
-          {statusLabels[book.status]}
+    <dl className="journal">
+      <div className="journal-seal" data-status={status}>
+        <dt className="sr-only">読書ステータス</dt>
+        <dd>
+          <StatusStamp status={status} />
+          <span className="sr-only">{option?.label}</span>
+          <span aria-hidden="true">{option?.compact ?? option?.label}</span>
         </dd>
       </div>
-      {hasRating && (
-        <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-2 gap-y-1 py-2">
-          <dt className="text-xs text-[#526158]">この本の評価</dt>
-          <dd className="flex min-h-6 items-center gap-2">
-            <span className="sr-only">5点満点中{rating}点</span>
-            <span
-              aria-hidden="true"
-              className="flex items-center gap-0.5 text-xs text-[#79612f]"
-            >
-              {Array.from({ length: 5 }, (_, index) =>
-                index < rating ? (
-                  <FaStar key={index} />
-                ) : (
-                  <FaRegStar key={index} />
-                ),
-              )}
-            </span>
-            <span
-              aria-hidden="true"
-              className="text-sm font-semibold tabular-nums text-[#293630]"
-            >
-              {rating}
-              <span className="ml-0.5 text-xs font-normal text-[#526158]">
-                / 5
+      <div className="journal-rating">
+        <dt>この本の評価</dt>
+        <dd>
+          {rating !== null && rating > 0 ? (
+            <>
+              <span className="sr-only">5点満点中{rating}点</span>
+              <span className="journal-stars" aria-hidden="true">
+                {Array.from({ length: 5 }, (_, index) =>
+                  index < rating ? (
+                    <RiStarFill key={index} />
+                  ) : (
+                    <RiStarLine key={index} />
+                  ),
+                )}
               </span>
-            </span>
+              <span aria-hidden="true">{rating} / 5</span>
+            </>
+          ) : (
+            "未評価"
+          )}
+        </dd>
+      </div>
+      {status === "COMPLETED" && completedAt && (
+        <div className="journal-date">
+          <dt>読了日</dt>
+          <dd>
+            <time dateTime={completedAt}>
+              {completedAt.replaceAll("-", ".")}
+            </time>
           </dd>
         </div>
       )}
-      {book.review && (
-        <div className="py-3">
-          <dt className="text-xs text-[#526158]">感想・メモ</dt>
-          <dd className="mt-1.5 text-sm leading-7 whitespace-pre-wrap wrap-anywhere text-[#293630]">
-            {book.review}
-          </dd>
-        </div>
-      )}
+      <div className="journal-note">
+        <dt>
+          感想・メモ
+          {!hasReview && <span className="journal-empty">未記入</span>}
+        </dt>
+        <dd className={hasReview ? undefined : "journal-prompt"}>
+          {hasReview ? (
+            review
+          ) : (
+            <>
+              <span className="sr-only">書き出しのヒント。 </span>
+              {writingPrompts[status]}
+            </>
+          )}
+        </dd>
+      </div>
     </dl>
   );
 }

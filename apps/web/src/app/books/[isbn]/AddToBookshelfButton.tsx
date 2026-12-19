@@ -1,16 +1,21 @@
 "use client";
 
 import Link from "next/link";
+import { LuBookPlus } from "react-icons/lu";
+
+export const AddBookLabel = () => (
+  <>
+    <LuBookPlus className="text-xl text-[#f8d68f]" aria-hidden="true" />
+    本棚に追加
+  </>
+);
 
 type Props = {
   isbn: string;
 };
 
 export const AddToBookshelfButton = ({ isbn }: Props) => (
-  <Link
-    href={`/books/${isbn}/register`}
-    className="flex min-h-11 items-center justify-center rounded-lg bg-[#344941] px-4 text-sm font-medium text-white transition-colors hover:bg-[#263a33]"
-  >
-    本棚に追加
+  <Link href={`/books/${isbn}/register`} className="book-primary">
+    <AddBookLabel />
   </Link>
 );

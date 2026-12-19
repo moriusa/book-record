@@ -1,0 +1,233 @@
+const ink = "#102829";
+const cream = "#f5e6bf";
+const gold = "#efc77d";
+const ribbon = "#c65739";
+
+// Keep the portrait in the original 600 × 450 book-window coordinates.
+// Poses move the whole head, including the white blaze, cheek and collar.
+function Head({ asleep = false }: { asleep?: boolean }) {
+  return (
+    <g>
+      <path
+        fill={ink}
+        stroke="#e6cf9f"
+        strokeWidth="1.4"
+        d="M476 269l2-22 16 14q7-1 12 2l20-15-3 30q5 16-10 26l-26 2q-21-3-23-23l9-4Z"
+      />
+      <path fill="#b9785b" d="M480 254l8 9-8 2zm31 12 11-10-2 17Z" />
+      <path
+        fill={cream}
+        d="M465 285l9-4q7-5 9-14 2 15 12 19l13 5-12 1 6 4-11 6 11 5-14-1q-20-3-23-21Z"
+      />
+      <path fill="#e4a29a" d="M463 282l7-2-3 6Z" />
+      {asleep ? (
+        <path
+          stroke={gold}
+          strokeWidth="2.5"
+          fill="none"
+          d="M488 277q5 6 12 2"
+        />
+      ) : (
+        <>
+          <path fill={gold} d="M487 277q8-7 14 3-10 3-14-3Z" />
+          <ellipse cx="491" cy="277" rx="1.6" ry="3.4" fill={ink} />
+        </>
+      )}
+      <path
+        fill="none"
+        stroke="#bd9358"
+        d="M489 288Q503 285 515 288M488 292Q502 292 512 298"
+      />
+      <path fill={ribbon} d="M485 307q18 3 30-7l3 7q-14 10-35 7Z" />
+      <circle cx="488" cy="317" r="4" fill={gold} />
+    </g>
+  );
+}
+
+function Tail({ d }: { d: string }) {
+  return (
+    <g fill="none">
+      <path d={d} stroke="#dbc596" strokeWidth="16" />
+      <path d={d} stroke={ink} strokeWidth="14" />
+      <path
+        d={d}
+        pathLength="100"
+        stroke={cream}
+        strokeWidth="14"
+        strokeDasharray="16 100"
+        strokeDashoffset="-84"
+      />
+    </g>
+  );
+}
+
+function Bib() {
+  return (
+    <path
+      fill={cream}
+      d="M488 302l14 5q-1 14-9 26l-4 11-1-5-6 19q-9-11-1-29Z"
+    />
+  );
+}
+
+function Paw() {
+  return <path fill={cream} d="M0 0Q0-9 11-9H16L18 0Z" />;
+}
+
+function SittingCat({ reaching = false }: { reaching?: boolean }) {
+  return (
+    <>
+      <Tail
+        d={
+          reaching
+            ? "M534 388c37 5 23-55 48-55 14 0 14 17 5 21"
+            : "M529 390c31-2 42 11 28 29-10 13-24 7-20-2"
+        }
+      />
+      {reaching && (
+        <g>
+          <path
+            fill={ink}
+            stroke={cream}
+            strokeWidth="1.5"
+            d="M490 321q-23 16-46-20l-12 9q18 47 58 34Z"
+          />
+          <path fill={cream} d="M431 311c-12-18 3-25 14-10l3 5-14 10Z" />
+        </g>
+      )}
+      <path
+        fill={ink}
+        stroke="#e6cf9f"
+        strokeWidth="1.4"
+        d="M513 304c4 14 36 34 36 63q0 23-15 29h-59q-3-7 7-9l-2-28q-7-14 0-29l7-24Z"
+      />
+      <Bib />
+      <path fill="none" stroke="#e9ce95" d="M525 358q-20 5-17 26m-17-30 2 34" />
+      <g transform="translate(475 396)">
+        <Paw />
+      </g>
+      <path fill={cream} d="M495 396q1-7 11-7l7 7Z" />
+      <Head />
+    </>
+  );
+}
+
+// A closed book seen from the foot. The boards overhang the page block.
+function Volume({ color }: { color: string }) {
+  return (
+    <g>
+      <path fill={color} d="M10 0H152V3H149V15H152V18H10A9 9 0 0 1 10 0Z" />
+      <path fill={cream} d="M13 3H149V15H13Q6 9 13 3Z" />
+      <path stroke="#c4a577" d="M14 9H148" />
+      <path stroke={gold} fill="none" d="M8 3Q2 9 8 15" />
+    </g>
+  );
+}
+
+function Reach() {
+  return (
+    <>
+      <g transform="translate(421 396)">
+        <Volume color="#b45c40" />
+      </g>
+      <g transform="translate(411 414)">
+        <Volume color="#487064" />
+      </g>
+      <SittingCat reaching />
+      <path
+        className="cat-star"
+        fill={gold}
+        d="M421 250q2 17 15 19-13 2-15 19-2-17-15-19 13-2 15-19"
+      />
+      <path
+        fill={gold}
+        d="M555 250l2 8 6 2-6 2-2 8-2-8-6-2 6-2ZM575 285l1 5 4 1-4 1-1 5-1-5-4-1 4-1Z"
+      />
+    </>
+  );
+}
+
+function Nap() {
+  return (
+    <>
+      <path fill={ink} d="M33 78Q38 22 103 22c40 0 61 38 36 56Z" />
+      <path fill={cream} stroke="#bd9b65" d="M19 78q-1-10 14-10h25l8 10Z" />
+      <Tail d="M145 58q5 17-24 17H87" />
+      <g transform="translate(43 45) rotate(-34) translate(-493 -282)">
+        <Head asleep />
+      </g>
+    </>
+  );
+}
+
+function FrontSide() {
+  return (
+    <g>
+      <path fill="#b9785b" d="M24 13l-11 12 12 4Z" />
+      <path fill={gold} d="M6 39q6-10 15-5-4 10-15 5Z" />
+      <ellipse cx="13" cy="36" rx="2.4" ry="4.1" fill={ink} />
+      <path fill="none" stroke="#bd9358" d="M12 47q14-4 27-3M12 51q15 0 24 4" />
+      <path fill="none" stroke={ink} strokeWidth="1.3" d="M0 51q2 5 7 2" />
+      <path
+        fill={cream}
+        stroke="#b99963"
+        d="M10 94c0-15 21-15 21 0q0 5-10 5t-11-5Z"
+      />
+      <path stroke="#b99963" d="M17 98v-4m7 4v-4" />
+    </g>
+  );
+}
+
+function Peek() {
+  return (
+    <>
+      <Tail d="M121 102q36-3 34-35c-2-33 30-29 23-9" />
+      <g transform="translate(19 96)">
+        <Volume color="#275349" />
+      </g>
+      <g transform="translate(95 0)">
+        <path fill={ink} d="M-37 96Q-37 52 0 52T37 96Z" />
+        <path fill={cream} d="M-14 64h28L9 85l-3-4-6 13-6-13-3 4Z" />
+        <path fill={ribbon} d="M-21 58q21 10 42 0v7q-21 10-42 0Z" />
+        <circle cy="72" r="4.5" fill={gold} stroke="#aa7233" />
+        <path
+          fill={ink}
+          d="M-30 38l2-34 17 16q11-3 22 0L28 4l2 34C37 73-37 73-30 38Z"
+        />
+        <path
+          fill={cream}
+          d="M0 25Q3 42 24 46l-7 2 6 4-5 1 2 3Q0 69-20 56l2-3-5-1 6-4-7-2Q-3 42 0 25Z"
+        />
+        <path fill="#cf8071" d="M-4 46h8l-4 5Z" />
+        <FrontSide />
+        <g transform="scale(-1 1)">
+          <FrontSide />
+        </g>
+      </g>
+    </>
+  );
+}
+
+const views = {
+  gaze: "0 0 600 450",
+  reach: "394 226 214 218",
+  nap: "0 0 161 84",
+  peek: "0 0 190 120",
+};
+
+export default function BookshopCat({ pose }: { pose: keyof typeof views }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={`bookshop-cat cat-${pose}`}
+      viewBox={views[pose]}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {pose === "gaze" && <SittingCat />}
+      {pose === "reach" && <Reach />}
+      {pose === "nap" && <Nap />}
+      {pose === "peek" && <Peek />}
+    </svg>
+  );
+}

@@ -1,3 +1,14 @@
+import BookshopCat from "./BookshopCat";
+import {
+  RiBookOpenLine,
+  RiQuillPenLine,
+  RiFilePaper2Line,
+  RiBarcodeLine,
+  RiShoppingBagLine,
+  RiPriceTag3Line,
+  RiAwardLine,
+} from "react-icons/ri";
+import type { IconType } from "react-icons";
 import type { ReactNode } from "react";
 
 export const BOOK_READING_RECORD_ID = "book-reading-record";
@@ -5,16 +16,18 @@ export const BOOK_READING_RECORD_ID = "book-reading-record";
 type Props = {
   id: string;
   title: string;
-  tone?: "plain" | "paper" | "record";
+  tone?: "plain" | "paper" | "record" | "colophon";
   headingAside?: ReactNode;
   children: ReactNode;
 };
 
-const sectionStyles = {
-  plain: "min-w-0",
-  paper: "rounded-xl border border-[#344941]/12 bg-[#faf9f5] p-4 sm:p-5",
-  record:
-    "min-w-0 rounded-xl border border-[#344941]/12 bg-[#faf9f5] p-4 sm:p-5",
+const sectionIcons: Record<string, IconType> = {
+  "book-description": RiBookOpenLine,
+  "book-information": RiFilePaper2Line,
+  [BOOK_READING_RECORD_ID]: RiQuillPenLine,
+  "book-amazon": RiShoppingBagLine,
+  "book-reading-lists": RiPriceTag3Line,
+  "book-ten": RiAwardLine,
 };
 
 export default function BookDetailSection({
@@ -24,16 +37,16 @@ export default function BookDetailSection({
   headingAside,
   children,
 }: Props) {
+  const Icon = sectionIcons[id];
   return (
-    <section aria-labelledby={id} className={sectionStyles[tone]}>
-      <div
-        className={`flex items-baseline justify-between gap-2 ${tone === "plain" ? "border-b border-[#344941]/15 pb-3" : ""}`}
-      >
+    <section aria-labelledby={id} className={`book-part book-part-${tone}`}>
+      <div className="book-part-heading">
         <h2
           id={id}
           tabIndex={tone === "record" ? -1 : undefined}
           className="min-w-0 scroll-mt-24 font-serif-jp text-lg font-semibold leading-snug sm:text-xl"
         >
+          {Icon && <Icon aria-hidden="true" />}
           {title}
         </h2>
         {headingAside}
@@ -49,15 +62,23 @@ export function BookDetailInformation({
   rows: ReadonlyArray<readonly [label: string, value: ReactNode]>;
 }) {
   return (
-    <BookDetailSection id="book-information" title="書籍情報">
-      <dl className="divide-y divide-[#344941]/12 border-b border-[#344941]/15">
+    <BookDetailSection
+      id="book-information"
+      tone="colophon"
+      title="書籍情報"
+      headingAside={<BookshopCat pose="nap" />}
+    >
+      <dl className="colophon-rows">
         {rows.map(([label, value]) => (
           <div
             key={label}
-            className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3 py-3 text-sm leading-6 sm:grid-cols-[7rem_minmax(0,1fr)]"
+            className={label === "ISBN" ? "colophon-isbn" : undefined}
           >
-            <dt className="text-[#526158]">{label}</dt>
-            <dd className="wrap-anywhere text-[#293630]">{value}</dd>
+            <dt>{label}</dt>
+            <dd>
+              {label === "ISBN" && <RiBarcodeLine aria-hidden="true" />}
+              <span>{value}</span>
+            </dd>
           </div>
         ))}
       </dl>
