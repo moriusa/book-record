@@ -1,7 +1,7 @@
 import { Book, ViewMode } from "@/types/book";
 import "./shelves.css";
 import BookCard from "./BookCard";
-import BookListItem from "./BookListItem";
+import ShelfEntry from "./ShelfEntry";
 
 export const bookshelfGridClassName = "shelf-grid";
 
@@ -25,7 +25,7 @@ const BookshelfSection = ({
   }
 
   return (
-    <section className={viewMode === "GRID" ? "shelf-section" : "mt-4 sm:mt-7"}>
+    <section className="shelf-section">
       <h2
         className={
           hideTitle
@@ -63,11 +63,13 @@ const BookshelfSection = ({
           ))}
         </div>
       ) : (
-        <div className="mt-1">
+        <ul className="shelf-catalogue">
           {books.map((book) => (
-            <BookListItem key={book.id} book={book} />
+            <li key={book.id}>
+              <ShelfEntry book={book} />
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </section>
   );

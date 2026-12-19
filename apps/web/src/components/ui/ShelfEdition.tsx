@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Book, FilterStatus } from "@/types/book";
+import type { Book, FilterStatus, ViewMode } from "@/types/book";
 
 const headings: Record<FilterStatus, string> = {
   ALL: "わたしの本棚",
@@ -45,14 +45,16 @@ function Constellation({ books }: { books: Book[] }) {
 export default function ShelfEdition({
   books,
   filterStatus,
+  viewMode = "GRID",
   children,
 }: {
   books?: Book[];
   filterStatus: FilterStatus;
+  viewMode?: ViewMode;
   children: ReactNode;
 }) {
   return (
-    <div className="shelf-edition">
+    <div className="shelf-edition" data-view={viewMode}>
       <div className="shelf-frontispiece">
         <Constellation books={books ?? []} />
         <p>{headings[filterStatus]}</p>

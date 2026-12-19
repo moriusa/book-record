@@ -8,6 +8,7 @@ import {
   SortOption,
   ViewMode,
 } from "@/types/book";
+import { filterOptions, StatusStamp } from "./StatusStamp";
 import type { IconType } from "react-icons";
 import {
   RiArrowDownSLine,
@@ -43,14 +44,6 @@ type Props = {
   onGroupChange: (option: GroupOption) => void;
   onViewModeChange: (mode: ViewMode) => void;
 };
-
-const filterOptions = [
-  { value: "ALL", label: "すべて" },
-  { value: "WANT_TO_READ", label: "読みたい" },
-  { value: "READING", label: "読んでいる", compact: "読書中" },
-  { value: "COMPLETED", label: "読み終わった", compact: "読了" },
-  { value: "ON_HOLD", label: "積読" },
-] satisfies { value: FilterStatus; label: string; compact?: string }[];
 
 type Choice<T extends string> = {
   value: T;
@@ -163,20 +156,14 @@ const BookshelfToolbar = ({
         role="group"
         aria-label="読書ステータスで絞り込む"
       >
-        {filterOptions.map(({ value, label, compact }, index) => (
+        {filterOptions.map(({ value, label, compact }) => (
           <button
             key={value}
             type="button"
             onClick={() => onFilterChange(value)}
             aria-pressed={filterStatus === value}
           >
-            <span
-              className="shelf-stamp"
-              aria-hidden="true"
-              style={{
-                maskPosition: `${(index * 100) / (filterOptions.length - 1)}% center`,
-              }}
-            />
+            <StatusStamp status={value} />
             <span className="sm:hidden">{compact ?? label}</span>
             <span className="hidden sm:inline">{label}</span>
             <span className="shelf-tally">

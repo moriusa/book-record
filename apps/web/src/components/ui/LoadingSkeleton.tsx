@@ -43,15 +43,11 @@ export function BookshelfSkeleton({
   viewMode?: ViewMode;
 }) {
   return (
-    <section
-      role="status"
-      aria-label="本棚を読み込み中"
-      className={viewMode === "LIST" ? "mt-5 sm:mt-8" : undefined}
-    >
+    <section role="status" aria-label="本棚を読み込み中">
       <span className="sr-only">読み込み中</span>
       <div aria-hidden="true">
-        {viewMode === "GRID" ? (
-          <ShelfEdition filterStatus="ALL">
+        <ShelfEdition filterStatus="ALL" viewMode={viewMode}>
+          {viewMode === "GRID" ? (
             <div className={bookshelfGridClassName}>
               {Array.from({ length: 6 }, (_, index) => (
                 <div key={index} className="shelf-book">
@@ -61,23 +57,23 @@ export function BookshelfSkeleton({
                 </div>
               ))}
             </div>
-          </ShelfEdition>
-        ) : (
-          <div className="mt-1">
-            {Array.from({ length: 3 }, (_, index) => (
-              <div
-                key={index}
-                className="flex gap-5 border-b border-[#293630]/10 py-6 sm:items-center sm:gap-7"
-              >
-                <div className={`${block} h-24 w-17 shrink-0`} />
-                <div className="min-w-0 flex-1 space-y-2">
-                  <div className={`${block} h-5 w-4/5 max-w-80`} />
-                  <div className={`${block} h-3 w-2/5 max-w-40`} />
+          ) : (
+            <div className="mt-1">
+              {Array.from({ length: 3 }, (_, index) => (
+                <div
+                  key={index}
+                  className="flex gap-5 border-b border-[#293630]/10 py-6 sm:items-center sm:gap-7"
+                >
+                  <div className={`${block} h-24 w-17 shrink-0`} />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className={`${block} h-5 w-4/5 max-w-80`} />
+                    <div className={`${block} h-3 w-2/5 max-w-40`} />
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
+              ))}
+            </div>
+          )}
+        </ShelfEdition>
       </div>
     </section>
   );

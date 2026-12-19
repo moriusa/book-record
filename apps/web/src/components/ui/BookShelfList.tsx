@@ -230,23 +230,12 @@ const BookshelfList = ({
     );
   };
 
-  if (viewMode === "LIST") {
-    return (
-      <>
-        <p className="mt-4 flex items-center gap-2 font-literary text-xl font-semibold">
-          <span className="ribbon text-sm" aria-hidden="true" />
-          わたしの本棚
-          <span className="ml-1 text-sm text-muted">
-            {sortedBooks.length} 冊
-          </span>
-        </p>
-        {sections()}
-      </>
-    );
-  }
-
   return (
-    <ShelfEdition books={sortedBooks} filterStatus={filterStatus}>
+    <ShelfEdition
+      viewMode={viewMode}
+      books={sortedBooks}
+      filterStatus={filterStatus}
+    >
       {sections()}
     </ShelfEdition>
   );
