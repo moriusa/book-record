@@ -1,6 +1,6 @@
 import { sign } from "node:crypto";
 import { unstable_cache } from "next/cache";
-import { getBlogPostTitlesByIds, type BlogPostTitle } from "./microcms";
+import { getBlogPostPreviewsByIds, type BlogPostPreview } from "./microcms";
 
 const tokenUrl = "https://oauth2.googleapis.com/token";
 const articlePath = /^\/blog\/([a-zA-Z0-9_-]+)$/;
@@ -55,7 +55,7 @@ const getCachedPopularBlogPosts = unstable_cache(
   async (propertyId: string, hostname: string) => {
     const signal = AbortSignal.timeout(4000);
     const token = await getAnalyticsAccessToken(signal);
-    const posts: BlogPostTitle[] = [];
+    const posts: BlogPostPreview[] = [];
     let offset = 0;
     let rowCount = 0;
 
@@ -120,7 +120,7 @@ const getCachedPopularBlogPosts = unstable_cache(
         const id = articlePath.exec(dimensionValues?.[0]?.value ?? "")?.[1];
         return id ? [id] : [];
       });
-      const publishedPosts = await getBlogPostTitlesByIds(ids, signal);
+      const publishedPosts = await getBlogPostPreviewsByIds(ids, signal);
       const byId = new Map(publishedPosts.map((post) => [post.id, post]));
       for (const id of ids) {
         const post = byId.get(id);

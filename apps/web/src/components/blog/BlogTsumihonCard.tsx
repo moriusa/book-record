@@ -39,6 +39,7 @@ export default function BlogTsumihonCard({
   categorySlugs = [],
   placement = "blog",
 }: Props) {
+  const isBlog = placement === "blog";
   let copy = cardCopy.default;
   if (placement === "reading-quiz") {
     copy = cardCopy["reading-quiz"];
@@ -48,29 +49,53 @@ export default function BlogTsumihonCard({
     copy = cardCopy.bookshelf;
   }
   const headingId = `${placement}-tsumihon-title`;
+  const secondaryLinkClass = `inline-flex min-h-11 items-center text-sm font-medium text-[#40584e] underline decoration-[#839688] underline-offset-4 hover:text-[#263b31] ${
+    isBlog ? "max-w-full leading-6" : ""
+  }`;
 
   return (
     <section
       aria-labelledby={headingId}
-      className="rounded-xl border border-[#cfd8ce] border-s-[3px] border-s-[#75887c] bg-[#f1f4ee] px-5 py-6 @container sm:px-7 sm:py-7"
+      className={`@container ${
+        isBlog
+          ? "border-t-2 border-[#b56d48] bg-[#e9e3d7] px-4 py-6 sm:px-8 sm:py-8"
+          : "rounded-xl border border-[#cfd8ce] border-s-[3px] border-s-[#75887c] bg-[#f1f4ee] px-5 py-6 sm:px-7 sm:py-7"
+      }`}
     >
       <div className="@lg:grid @lg:grid-cols-[minmax(0,1fr)_6rem] @lg:items-center @lg:gap-6">
         <div>
           <p className="flex items-center gap-2 text-xs leading-5 font-medium text-[#526158]">
-            <RiBookOpenLine className="shrink-0 text-base" aria-hidden="true" />
+            {!isBlog && (
+              <RiBookOpenLine
+                className="shrink-0 text-base"
+                aria-hidden="true"
+              />
+            )}
             読書記録アプリ・つみほん
           </p>
           <h2
             id={headingId}
-            className="mt-3 font-serif-jp text-xl leading-relaxed font-semibold text-balance text-[#293630] sm:text-2xl sm:leading-snug"
+            className={`mt-3 font-serif-jp text-xl font-semibold text-balance sm:text-2xl ${
+              isBlog
+                ? "leading-[1.55] text-[#20372f]"
+                : "leading-relaxed text-[#293630] sm:leading-snug"
+            }`}
           >
             {copy.title}
           </h2>
-          <p className="mt-3 text-sm leading-7 text-[#43524a] sm:max-w-100">
+          <p
+            className={`mt-3 text-sm leading-7 text-[#43524a] sm:max-w-100 ${isBlog ? "sm:text-base sm:leading-8" : ""}`}
+          >
             {copy.description}
           </p>
         </div>
-        <div className="hidden justify-center rounded-lg border border-[#cfd8ce] bg-[#e8ede5] px-2 py-3 @lg:flex">
+        <div
+          className={`hidden justify-center @lg:flex ${
+            isBlog
+              ? "border-s border-[#849487]/40 ps-4"
+              : "rounded-lg border border-[#cfd8ce] bg-[#e8ede5] px-2 py-3"
+          }`}
+        >
           <Image
             src="/bookshelf_sp.png"
             alt=""
@@ -81,10 +106,20 @@ export default function BlogTsumihonCard({
           />
         </div>
       </div>
-      <div className="mt-5 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t border-[#cfd8ce] pt-4 @lg:gap-x-4">
+      <div
+        className={`flex flex-wrap items-center justify-end border-t pt-4 ${
+          isBlog
+            ? "mt-5 gap-x-2 gap-y-1 border-[#849487]/45 sm:mt-6 sm:gap-x-4"
+            : "mt-5 gap-x-3 gap-y-2 border-[#cfd8ce] @lg:gap-x-4"
+        }`}
+      >
         <Link
           href={copy.href}
-          className="group flex min-h-11 max-w-full items-center justify-center gap-2 rounded-lg bg-[#344f41] px-4 py-2 text-center text-sm font-medium text-white transition-colors hover:bg-[#263b31]"
+          className={`group flex min-h-11 max-w-full items-center justify-center gap-2 py-2 text-center text-sm font-medium transition-colors ${
+            isBlog
+              ? "rounded-xs bg-[#20372f] px-3 text-[#f8f5ee] hover:bg-[#344f41] sm:px-4"
+              : "rounded-lg bg-[#344f41] px-4 text-white hover:bg-[#263b31]"
+          }`}
         >
           {copy.action}
           <RiArrowRightLine
@@ -92,17 +127,11 @@ export default function BlogTsumihonCard({
             className="shrink-0 text-base motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
           />
         </Link>
-        <Link
-          href="/guides"
-          className="inline-flex min-h-11 items-center text-sm font-medium text-[#40584e] underline decoration-[#839688] underline-offset-4 hover:text-[#263b31]"
-        >
+        <Link href="/guides" className={secondaryLinkClass}>
           つみほんの使い方
         </Link>
-        {placement === "blog" && (
-          <Link
-            href="/reading-quiz"
-            className="inline-flex min-h-11 items-center text-sm font-medium text-[#40584e] underline decoration-[#839688] underline-offset-4 hover:text-[#263b31]"
-          >
+        {isBlog && (
+          <Link href="/reading-quiz" className={secondaryLinkClass}>
             読書タイプ診断
           </Link>
         )}

@@ -3,7 +3,6 @@
 
 @layer base {
   body {
-    min-width: 320px;
     background: #f5f3ed;
     color: #293630;
     font-family: "Noto Sans JP", "Yu Gothic", sans-serif;
@@ -39,31 +38,35 @@
 }
 
 .blog-content {
-  color: #526159;
+  color: #394740;
   font-size: 1rem;
-  line-height: 2;
+  line-height: 1.9;
   overflow-wrap: anywhere;
 }
 
 .blog-content > * + * {
-  margin-top: 2rem;
+  margin-top: 1.5rem;
 }
 
 .blog-content h2,
 .blog-content h3,
 .blog-content h4 {
-  color: #293630;
+  color: #20372f;
   font-family: "Noto Serif JP", "Yu Mincho", serif;
-  font-weight: 700;
-  line-height: 1.6;
+  font-weight: 600;
+  line-height: 1.55;
+}
+
+.blog-content :is(h2, h3, h4, h5, h6) {
   scroll-margin-top: 5.5rem;
 }
 
 .blog-content h2 {
   position: relative;
-  margin-top: 4rem;
-  padding-left: 1.58rem;
-  font-size: 1.5rem;
+  margin-top: 3.25rem;
+  border-top: 1px solid #bfc8be;
+  padding-top: 0.875rem;
+  font-size: clamp(1.3125rem, 3vw, 1.625rem);
 }
 
 .blog-content > :is(h2, h3, h4):first-child {
@@ -72,41 +75,34 @@
 
 .blog-content h2::before {
   position: absolute;
-  top: 0.2em;
+  top: -1px;
   left: 0;
-  width: 0.9rem;
-  height: 1.45em;
-  background: #758b7f;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  width: 2.25rem;
+  height: 2px;
+  background: #b56d48;
   content: "";
 }
 
 .blog-content h3 {
-  margin-top: 3rem;
-  border-bottom: 1px solid #c9d2cb;
-  padding-bottom: 0.5rem;
-  font-size: 1.45rem;
-}
-
-@media (min-width: 1024px) {
-  .blog-content h3 {
-    font-size: 1.25rem;
-  }
+  margin-top: 2.25rem;
+  border-bottom: 1px solid #c5cec3;
+  padding-bottom: 0.375rem;
+  font-size: clamp(1.1875rem, 2.5vw, 1.375rem);
 }
 
 .blog-content h4 {
-  margin-top: 2.25rem;
-  border-inline-start: 2px solid #9eafa4;
-  padding-inline-start: 0.65rem;
-  font-size: 1.125rem;
-  font-weight: 600;
+  margin-top: 1.75rem;
+  border-inline-start: 2px solid #849487;
+  padding-inline-start: 0.625rem;
+  font-size: clamp(1rem, 2vw, 1.125rem);
 }
 
+.blog-content h2 + :is(h3, h4),
 .blog-content h3 + h4 {
-  margin-top: 1.25rem;
+  margin-top: 1rem;
 }
 
-.blog-content > h4 + :is(p, ul, ol) {
+.blog-content > :is(h2, h3, h4) + :is(p, ul, ol) {
   margin-top: 0.75rem;
 }
 
@@ -232,12 +228,6 @@
 
 .blog-content .blog-rakuten-embed--image {
   container-type: inline-size;
-}
-
-@media (max-width: 23rem) {
-  .blog-content .blog-rakuten-embed--image {
-    margin-inline: -1.5rem;
-  }
 }
 
 .blog-content .blog-rakuten-embed-row {

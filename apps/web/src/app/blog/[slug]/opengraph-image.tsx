@@ -6,105 +6,119 @@ import { getBlogPost } from "@/lib/microcms";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
+const titleSegmenter = new Intl.Segmenter("ja");
+
+function getTitleFontSize(title: string) {
+  let fullWidthLength = 0;
+  for (const { segment } of titleSegmenter.segment(title)) {
+    fullWidthLength += /^[\x20-\x7e]$/.test(segment) ? 0.65 : 1;
+  }
+  return Math.max(44, Math.min(72, Math.floor(84 - fullWidthLength * 0.42)));
+}
+
 export default async function OpenGraphImage({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const post = await getBlogPost(slug);
-  const font = await readFile(
-    join(process.cwd(), "src/app/blog/NotoSansJP.ttf"),
-  );
-  const title = post?.title ?? "つみほんブログ";
-  const displayTitle = title.length > 80 ? `${title.slice(0, 79)}…` : title;
+  const [post, font] = await Promise.all([
+    getBlogPost(slug),
+    readFile(join(process.cwd(), "src/app/blog/NotoSerifJP-SemiBold.otf")),
+  ]);
+  const title = post?.title.trim() || "つみほんブログ";
   const category = Array.isArray(post?.category) ? post.category[0] : undefined;
+
   return new ImageResponse(
     <div
+      lang="ja-JP"
       style={{
         display: "flex",
-        width: "100%",
-        height: "100%",
-        background: "#f7f5f0",
-        padding: 34,
-        color: "#293630",
-        fontFamily: "Noto Sans JP",
+        width: size.width,
+        height: size.height,
+        padding: 28,
+        background: "#f8f5ee",
+        color: "#f8f5ee",
+        fontFamily: "Noto Serif JP",
+        fontWeight: 600,
       }}
     >
       <div
         style={{
           display: "flex",
           flexDirection: "column",
-          justifyContent: "space-between",
           width: "100%",
           height: "100%",
-          border: "1px solid #d9dcd6",
-          padding: "62px 72px",
-          background: "#f7f5f0",
+          padding: "40px 58px 36px",
+          background: "#20372f",
+          borderBottom: "3px solid #b56d48",
         }}
       >
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          <div
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 16,
+            height: 34,
+            flexShrink: 0,
+            color: "#e9e3d7",
+            fontSize: 23,
+            letterSpacing: 1,
+          }}
+        >
+          <span
             style={{
               display: "flex",
-              alignItems: "center",
-              gap: 16,
-              color: "#718078",
-              fontSize: 20,
-              letterSpacing: 2,
+              width: 40,
+              height: 3,
+              background: "#b56d48",
             }}
-          >
-            <span
-              style={{
-                display: "flex",
-                width: 36,
-                height: 2,
-                background: "#8e9b94",
-              }}
-            />
-            TSUMIHON BLOG{category ? `  /  ${category}` : ""}
-          </div>
+          />
+          {category && <span>{category}</span>}
+        </div>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
+            flex: 1,
+            minHeight: 0,
+            padding: "22px 0",
+          }}
+        >
           <div
             style={{
-              display: "flex",
-              marginTop: 50,
-              fontSize: displayTitle.length > 48 ? 40 : 48,
-              lineHeight: 1.5,
-              fontWeight: 500,
+              display: "block",
+              width: "100%",
+              fontSize: getTitleFontSize(title),
+              lineHeight: 1.34,
               overflowWrap: "anywhere",
+              lineClamp: 5,
             }}
           >
-            {displayTitle}
+            {title}
           </div>
         </div>
         <div
           style={{
             display: "flex",
-            alignItems: "baseline",
-            borderTop: "1px solid #d9dcd6",
-            paddingTop: 28,
-            fontSize: 28,
-            letterSpacing: 3,
+            alignItems: "center",
+            flexShrink: 0,
+            borderTop: "1px solid #849487",
+            paddingTop: 16,
+            color: "#e9e3d7",
+            fontSize: 25,
+            letterSpacing: 1,
           }}
         >
-          つみほん{" "}
-          <span
-            style={{
-              marginLeft: 18,
-              fontSize: 14,
-              letterSpacing: 3,
-              color: "#849089",
-            }}
-          >
-            TSUMIHON
-          </span>
+          つみほんブログ
         </div>
       </div>
     </div>,
     {
       ...size,
       fonts: [
-        { name: "Noto Sans JP", data: font, weight: 400, style: "normal" },
+        { name: "Noto Serif JP", data: font, weight: 600, style: "normal" },
       ],
     },
   );

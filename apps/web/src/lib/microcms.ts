@@ -18,7 +18,7 @@ export type BlogPostSummary = Pick<
   "id" | "title" | "publishedAt" | "createdAt"
 >;
 
-export type BlogPostTitle = Pick<BlogPost, "id" | "title">;
+export type BlogPostPreview = Pick<BlogPost, "id" | "title" | "description">;
 
 export type BlogListPost = BlogPostSummary &
   Pick<BlogPost, "description" | "category" | "revisedAt">;
@@ -118,6 +118,7 @@ export const getBlogPostPage = async (
   });
   return {
     posts: data?.contents ?? [],
+    totalCount: data?.totalCount ?? 0,
     totalPages: Math.max(
       1,
       Math.ceil((data?.totalCount ?? 0) / BLOG_PAGE_SIZE),
@@ -147,9 +148,9 @@ export const getBlogPostIndex = async () => {
 export const getRelatedBlogPosts = async (post: BlogPost) => {
   if (!Array.isArray(post.category) || !post.category.length) return [];
 
-  const { data } = await fetchBlogPosts<BlogPostTitle>({
+  const { data } = await fetchBlogPosts<BlogPostPreview>({
     limit: 5,
-    fields: "id,title",
+    fields: "id,title,description",
     filters: post.category
       .map((category) => `category[contains]${category}`)
       .join("[or]"),
@@ -168,7 +169,7 @@ export const getRecentBlogPosts = async (limit = 3) => {
 export const getBlogPost = async (id: string) =>
   (await fetchMicrocms<BlogPost>(`blog/${id}`)).data;
 
-export const getBlogPostTitlesByIds = async (
+export const getBlogPostPreviewsByIds = async (
   ids: string[],
   signal: AbortSignal,
 ) => {
@@ -177,10 +178,10 @@ export const getBlogPostTitlesByIds = async (
   const query = new URLSearchParams({
     ids: ids.join(","),
     limit: String(ids.length),
-    fields: "id,title",
+    fields: "id,title,description",
   });
   const { data, error } = await fetchMicrocms<
-    MicrocmsListResponse<BlogPostTitle>
+    MicrocmsListResponse<BlogPostPreview>
   >(`blog?${query}`, signal);
   if (error) throw new Error("Could not resolve popular blog articles.");
   return data?.contents ?? [];

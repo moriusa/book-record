@@ -5,7 +5,6 @@ import { notFound, redirect } from "next/navigation";
 import { RiArrowLeftLine, RiArrowRightSLine } from "react-icons/ri";
 import BlogPagination from "@/components/blog/BlogPagination";
 import BlogPostList from "@/components/blog/BlogPostList";
-import { categoryIcons } from "@/components/blog/categoryIcons";
 import { blogCategories } from "@/data/blogCategories";
 import {
   getBlogPageHref,
@@ -58,9 +57,8 @@ export default async function BlogCategoryPage({
     category: category.name,
   });
   if (!error && page > totalPages) notFound();
-  const Icon = categoryIcons[category.icon];
   return (
-    <main className="bg-[#f7f5f0] text-[#293630]">
+    <div className="bg-[#f8f5ee] text-[#293630]">
       <div className="mx-auto max-w-265 px-5 pb-20 pt-5 sm:px-8 sm:pb-28 sm:pt-8">
         <Link
           href="/blog"
@@ -69,42 +67,40 @@ export default async function BlogCategoryPage({
           <RiArrowLeftLine aria-hidden="true" />
           ブログ一覧
         </Link>
-        <header className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-[#344941]/10 bg-[#ede9dc] px-4 py-5 sm:gap-8 sm:px-9 sm:py-6">
-          <div>
-            <h1 className="flex items-center gap-2 font-serif-jp text-[clamp(1.25rem,5.4vw,2rem)] font-medium leading-snug tracking-[-0.035em] sm:gap-3 sm:text-[42px]">
-              <Icon
-                className="shrink-0 text-[0.75em] text-[#526158]"
-                aria-hidden="true"
-              />
-              <span>{category.name}</span>
-            </h1>
-            <p className="mt-2 text-sm leading-6 text-[#526158] sm:text-base">
-              {category.description}
-            </p>
-          </div>
+        <header className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b-2 border-[#b56d48] bg-[#20372f] px-4 py-5 text-[#f8f5ee] sm:gap-x-10 sm:px-9 sm:py-7">
+          <h1 className="col-span-2 wrap-anywhere font-serif-jp text-[clamp(1.5rem,6.5vw,2.625rem)] leading-[1.4] font-semibold sm:col-span-1 sm:self-end">
+            {category.name}
+          </h1>
+          <p className="col-start-1 row-start-2 wrap-anywhere text-sm leading-7 text-[#e9e3d7] sm:self-start sm:text-base">
+            {category.description}
+          </p>
           <Image
             src={category.illustration}
             alt=""
-            width={168}
-            height={168}
-            sizes="(min-width: 1024px) 168px, (min-width: 640px) 144px, 24vw"
-            className="size-[clamp(68px,24vw,112px)] object-contain sm:size-36 lg:size-42"
+            width={128}
+            height={128}
+            sizes="(min-width: 640px) 112px, 56px"
+            className="col-start-2 row-start-2 size-14 bg-[#f8f5ee] object-contain p-1 sm:row-span-2 sm:row-start-1 sm:size-28 sm:p-2"
           />
         </header>
         <section className="mt-8 sm:mt-11" aria-labelledby="category-articles">
           <h2
             id="category-articles"
-            className="mb-4 scroll-mt-24 font-serif-jp text-xl font-medium sm:text-2xl"
+            className="mb-3 scroll-mt-24 font-serif-jp text-xl font-semibold text-[#20372f] sm:mb-4 sm:text-2xl"
           >
             {page === 1 ? "記事一覧" : `記事一覧（${page}ページ目）`}
           </h2>
           {error ? (
-            <p className="rounded-xl bg-[#eeece5] px-5 py-7 text-sm leading-6 text-[#526158]">
+            <p className="border-y border-[#849487]/35 py-5 text-sm leading-6 text-[#526158]">
               記事を取得できませんでした。時間をおいてお試しください。
             </p>
           ) : posts.length ? (
             <>
-              <BlogPostList posts={posts} titleAs="h3" />
+              <BlogPostList
+                posts={posts}
+                titleAs="h3"
+                currentCategory={category.name}
+              />
               <BlogPagination
                 path={path}
                 page={page}
@@ -113,48 +109,44 @@ export default async function BlogCategoryPage({
               />
             </>
           ) : (
-            <p className="rounded-xl bg-[#eeece5] px-5 py-7 text-sm leading-6 text-[#526158]">
+            <p className="border-y border-[#849487]/35 py-5 text-sm leading-6 text-[#526158]">
               このジャンルの記事は準備中です。
             </p>
           )}
         </section>
         <nav
-          className="mt-10 rounded-2xl bg-[#e8ece1] px-4 py-5 sm:mt-14 sm:p-6"
+          className="relative mt-12 border-t border-[#849487]/55 pt-4 before:absolute before:-top-px before:left-0 before:h-0.5 before:w-9 before:bg-[#b56d48] sm:mt-16 sm:pt-5"
           aria-labelledby="other-blog-categories"
         >
           <h2
             id="other-blog-categories"
-            className="font-serif-jp text-lg font-medium sm:text-xl"
+            className="font-serif-jp text-lg font-semibold text-[#20372f] sm:text-xl"
           >
             他のジャンルを読む
           </h2>
-          <ul className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
+          <ul className="mt-3 grid grid-cols-2 gap-x-4 sm:gap-x-8 lg:grid-cols-4">
             {blogCategories
               .filter((item) => item.slug !== category.slug)
-              .map((item) => {
-                const TopicIcon = categoryIcons[item.icon];
-                return (
-                  <li key={item.slug}>
-                    <Link
-                      href={`/blog/category/${item.slug}`}
-                      className="group flex h-full min-h-11 items-center gap-1.5 rounded-lg border border-[#344941]/10 bg-[#faf9f5] px-2.5 py-2 text-xs leading-5 hover:border-[#344941]/35 hover:bg-white sm:gap-2 sm:px-3 sm:text-sm"
-                    >
-                      <TopicIcon
-                        className="shrink-0 text-sm text-[#526158]"
-                        aria-hidden="true"
-                      />
-                      <span className="group-hover:underline">{item.name}</span>
-                      <RiArrowRightSLine
-                        className="ml-auto shrink-0 text-sm text-[#526158]"
-                        aria-hidden="true"
-                      />
-                    </Link>
-                  </li>
-                );
-              })}
+              .map((item) => (
+                <li
+                  key={item.slug}
+                  className="min-w-0 border-b border-[#849487]/30"
+                >
+                  <Link
+                    href={`/blog/category/${item.slug}`}
+                    className="flex h-full min-h-11 items-center justify-between gap-1.5 py-2 text-sm leading-6 text-[#20372f] underline-offset-4 hover:underline sm:gap-2"
+                  >
+                    <span className="min-w-0 wrap-anywhere">{item.name}</span>
+                    <RiArrowRightSLine
+                      className="shrink-0 text-base text-[#526158]"
+                      aria-hidden="true"
+                    />
+                  </Link>
+                </li>
+              ))}
           </ul>
         </nav>
       </div>
-    </main>
+    </div>
   );
 }

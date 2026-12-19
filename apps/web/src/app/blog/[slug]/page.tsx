@@ -1,13 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  RiArrowRightLine,
-  RiCalendarLine,
-  RiHistoryLine,
-  RiListCheck2,
-} from "react-icons/ri";
 import AdSenseBlogFooter from "@/components/blog/AdSenseBlogFooter";
+import BlogPostPreviewList from "@/components/blog/BlogPostPreviewList";
 import BlogTableOfContents from "@/components/blog/BlogTableOfContents";
 import BlogTsumihonCard from "@/components/blog/BlogTsumihonCard";
 import RakutenAffiliateWidget from "@/components/blog/RakutenAffiliateWidget";
@@ -30,6 +25,16 @@ type Heading = {
   text: string;
 };
 
+const breadcrumbLinkClass =
+  "inline-flex min-h-11 min-w-11 items-center px-1 underline decoration-[#9eafa4] underline-offset-4 transition-colors hover:text-[#293630] sm:min-h-0 sm:min-w-0 sm:px-0";
+
+const headingPattern =
+  /<h([2-6])\b((?:[^"'<>]|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/h\1\s*>/gi;
+const openingTagPattern =
+  /<!--[^]*?-->|<([a-z][\w:-]*)\b((?:[^"'<>]|"[^"]*"|'[^']*')*)>/gi;
+const idAttributePattern =
+  /"[^"]*"|'[^']*'|(\s+id\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>]+)))/gi;
+
 const decodeHtml = (text: string) =>
   text
     .replace(/&nbsp;/g, " ")
@@ -39,22 +44,72 @@ const decodeHtml = (text: string) =>
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'");
 
+function readId(attributes: string) {
+  for (const [
+    ,
+    attribute,
+    doubleQuoted,
+    singleQuoted,
+    unquoted,
+  ] of attributes.matchAll(idAttributePattern)) {
+    if (attribute) return doubleQuoted ?? singleQuoted ?? unquoted;
+  }
+}
+
 const createArticleBody = (body: string) => {
   const headings: Heading[] = [];
-  let index = 0;
+  const reservedIds = new Set<string>();
+  const usedIds = new Set<string>();
+  let sectionIndex = 0;
+  let subheadingIndex = 0;
+
+  for (const [, tag, attributes] of body.matchAll(openingTagPattern)) {
+    if (!tag) continue;
+    const id = readId(attributes);
+    if (!id) continue;
+    reservedIds.add(decodeHtml(id));
+    if (!/^h[2-6]$/i.test(tag)) usedIds.add(decodeHtml(id));
+  }
+
+  // Reserve the existing H2 and H3 fragment sequence before assigning any smaller headings.
+  let sectionCount = 0;
+  for (const [, level] of body.matchAll(headingPattern)) {
+    if (level === "2" || level === "3")
+      usedIds.add(`section-${++sectionCount}`);
+  }
 
   const html = body.replace(
-    /<h([23])([^>]*)>([\s\S]*?)<\/h\1>/gi,
-    (_match, level: string, attributes: string, content: string) => {
-      index += 1;
-      const id = `section-${index}`;
-      const text = decodeHtml(content.replace(/<[^>]+>/g, "").trim());
-      headings.push({ id, level: Number(level) as 2 | 3, text });
+    headingPattern,
+    (match, level: string, attributes: string, content: string) => {
+      let id: string;
+      if (level === "2" || level === "3") {
+        id = `section-${++sectionIndex}`;
+        const text = decodeHtml(content.replace(/<[^>]+>/g, "").trim());
+        headings.push({ id, level: level === "2" ? 2 : 3, text });
+      } else {
+        subheadingIndex += 1;
+        const originalId = readId(attributes);
+        const originalKey = originalId ? decodeHtml(originalId) : "";
+        if (originalKey && !usedIds.has(originalKey)) {
+          usedIds.add(originalKey);
+          return match;
+        }
+
+        const base = originalId || `section-h${level}-${subheadingIndex}`;
+        id = base;
+        let suffix = 2;
+        while (usedIds.has(decodeHtml(id)) || reservedIds.has(decodeHtml(id))) {
+          id = `${base}-${suffix++}`;
+        }
+        usedIds.add(decodeHtml(id));
+      }
+
       const attributesWithoutId = attributes.replace(
-        /\s+id=(?:"[^"]*"|'[^']*'|[^\s>]+)/gi,
-        "",
+        idAttributePattern,
+        (token, attribute) => (attribute ? "" : token),
       );
-      return `<h${level}${attributesWithoutId} id="${id}">${content}</h${level}>`;
+      const escapedId = id.replace(/"/g, "&quot;").replace(/</g, "&lt;");
+      return `<h${level}${attributesWithoutId} id="${escapedId}">${content}</h${level}>`;
     },
   );
 
@@ -120,18 +175,15 @@ export default async function BlogPostPage({ params }: Props) {
   const relatedPosts = await getRelatedBlogPosts(post);
 
   return (
-    <main className="mx-auto max-w-280 bg-[#f7f5f0] text-[#293630]">
+    <div className="mx-auto max-w-280 bg-[#f8f5ee] text-[#293630]">
       <article
-        className={`mx-auto max-w-200 px-5 pb-20 pt-7 sm:px-8 sm:pb-28 sm:pt-10 ${hasTableOfContents ? "lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1fr)_17.5rem] lg:gap-x-8 xl:gap-x-10" : ""}`}
+        className={`mx-auto max-w-200 px-5 pb-20 pt-5 sm:px-8 sm:pb-28 sm:pt-10 ${hasTableOfContents ? "lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1fr)_17.5rem] lg:gap-x-8 xl:gap-x-10" : ""}`}
       >
         <nav
           aria-label="ブログのナビゲーション"
-          className="col-start-1 flex flex-wrap items-center gap-x-2 gap-y-2 text-xs text-[#526158]"
+          className="col-start-1 flex flex-wrap items-center gap-x-2 text-sm text-[#526158] sm:gap-y-2 sm:text-xs"
         >
-          <Link
-            href="/blog"
-            className="underline decoration-[#9eafa4] underline-offset-4 transition-colors hover:text-[#293630]"
-          >
+          <Link href="/blog" className={breadcrumbLinkClass}>
             ブログ一覧
           </Link>
           {categories.length > 0 && (
@@ -139,12 +191,12 @@ export default async function BlogPostPage({ params }: Props) {
               <span aria-hidden="true" className="text-[#a0aaa3]">
                 /
               </span>
-              <span className="flex flex-wrap gap-x-3 gap-y-2">
+              <span className="flex min-w-0 flex-wrap gap-x-2 sm:gap-x-3 sm:gap-y-2">
                 {categories.map((category) => (
                   <Link
                     key={category.slug}
                     href={`/blog/category/${category.slug}`}
-                    className="underline decoration-[#9eafa4] underline-offset-4 transition-colors hover:text-[#293630]"
+                    className={breadcrumbLinkClass}
                   >
                     {category.name}
                   </Link>
@@ -153,30 +205,25 @@ export default async function BlogPostPage({ params }: Props) {
             </>
           )}
         </nav>
-        <header className="col-start-1 mt-7 border-b border-[#293630]/12 pb-6 sm:mt-9 sm:pb-8">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#526158]">
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-              <RiCalendarLine className="shrink-0 text-sm" aria-hidden="true" />
+        <header className="col-start-1 mt-2 min-w-0 border-b border-[#b56d48] bg-[#20372f] px-4 py-6 text-[#f8f5ee] sm:mt-7 sm:px-7 sm:py-8">
+          <h1 className="wrap-break-word font-serif-jp text-[clamp(1.375rem,5.8vw,2.125rem)] leading-normal font-semibold sm:leading-[1.45]">
+            {post.title}
+          </h1>
+          {post.description && (
+            <p className="mt-3 wrap-anywhere text-sm leading-7 text-[#e9e3d7] sm:mt-4 sm:text-base sm:leading-8">
+              {post.description}
+            </p>
+          )}
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[#f8f5ee]/25 pt-3 text-xs leading-5 text-[#e9e3d7] sm:mt-5">
+            <span className="whitespace-nowrap">
               公開 <time dateTime={published.dateTime}>{published.label}</time>
             </span>
             {revised && (
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                <RiHistoryLine
-                  className="shrink-0 text-sm"
-                  aria-hidden="true"
-                />
+              <span className="whitespace-nowrap">
                 更新 <time dateTime={revised.dateTime}>{revised.label}</time>
               </span>
             )}
           </div>
-          <h1 className="mt-3 wrap-anywhere font-serif-jp text-[clamp(1.75rem,3.5vw,2.25rem)] font-bold leading-snug tracking-[-0.035em]">
-            {post.title}
-          </h1>
-          {post.description && (
-            <p className="mt-4 text-sm leading-7 text-[#526159] sm:mt-5 sm:text-base sm:leading-8">
-              {post.description}
-            </p>
-          )}
         </header>
         {hasTableOfContents && (
           <BlogTableOfContents headings={headings} variant="mobile" />
@@ -196,36 +243,11 @@ export default async function BlogPostPage({ params }: Props) {
           <BlogTsumihonCard
             categorySlugs={categories.map(({ slug }) => slug)}
           />
-          {relatedPosts.length > 0 && (
-            <section
-              className="mt-9 sm:mt-12"
-              aria-labelledby="related-posts-heading"
-            >
-              <h2
-                id="related-posts-heading"
-                className="font-serif-jp text-xl font-medium text-[#293630]"
-              >
-                あわせて読みたい
-              </h2>
-              <div className="mt-4 divide-y divide-[#293630]/12 border-y border-[#293630]/12">
-                {relatedPosts.map((relatedPost) => (
-                  <Link
-                    key={relatedPost.id}
-                    href={`/blog/${relatedPost.id}`}
-                    className="group flex items-center justify-between gap-4 py-3.5 text-sm leading-6 text-[#344941] underline-offset-4 hover:underline"
-                  >
-                    <span className="min-w-0 wrap-anywhere">
-                      {relatedPost.title}
-                    </span>
-                    <RiArrowRightLine
-                      className="shrink-0 text-lg transition-transform group-hover:translate-x-1"
-                      aria-hidden="true"
-                    />
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
+          <BlogPostPreviewList
+            headingId="related-posts-heading"
+            heading="あわせて読みたい"
+            posts={relatedPosts}
+          />
           {adsensePublisherId && adsenseBlogFooterSlot ? (
             <AdSenseBlogFooter
               key={post.id}
@@ -235,35 +257,14 @@ export default async function BlogPostPage({ params }: Props) {
           ) : (
             <RakutenAffiliateWidget />
           )}
-          <nav aria-label="読書と本棚の関連ページ" className="mt-9 sm:mt-12">
-            <div className="sm:max-w-80">
-              <Link
-                href="/blog"
-                className="group flex items-center gap-3 rounded-lg border border-[#293630]/12 bg-[#eeece5] p-4 transition-colors hover:border-[#50665c]/40 hover:bg-[#e8ece1]"
-              >
-                <RiListCheck2
-                  className="shrink-0 text-xl text-[#50665c]"
-                  aria-hidden="true"
-                />
-                <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
-                  <span>
-                    <span className="block text-sm font-medium">
-                      ほかの記事を読む
-                    </span>
-                    <span className="mt-1 block text-xs text-[#647069]">
-                      読書と本棚のヒント
-                    </span>
-                  </span>
-                  <RiArrowRightLine
-                    className="shrink-0 text-lg transition-transform group-hover:translate-x-0.5"
-                    aria-hidden="true"
-                  />
-                </span>
-              </Link>
-            </div>
-          </nav>
+          <Link
+            href="/blog"
+            className="mt-8 inline-flex min-h-11 items-center text-sm font-medium text-[#40584e] underline decoration-[#849487] underline-offset-4 hover:text-[#20372f] sm:mt-10"
+          >
+            ブログ一覧へ戻る
+          </Link>
         </aside>
       </article>
-    </main>
+    </div>
   );
 }
