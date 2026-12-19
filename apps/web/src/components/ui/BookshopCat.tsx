@@ -44,10 +44,10 @@ function Head({ asleep = false }: { asleep?: boolean }) {
   );
 }
 
-function Tail({ d }: { d: string }) {
+function Tail({ d, rim = 16 }: { d: string; rim?: number }) {
   return (
     <g fill="none">
-      <path d={d} stroke="#dbc596" strokeWidth="16" />
+      <path d={d} stroke="#dbc596" strokeWidth={rim} />
       <path d={d} stroke={ink} strokeWidth="14" />
       <path
         d={d}
@@ -160,7 +160,7 @@ function Nap() {
   );
 }
 
-function FrontSide() {
+function FrontSide({ lifted = false }: { lifted?: boolean }) {
   return (
     <g>
       <path fill="#b9785b" d="M24 13l-11 12 12 4Z" />
@@ -168,41 +168,96 @@ function FrontSide() {
       <ellipse cx="13" cy="36" rx="2.4" ry="4.1" fill={ink} />
       <path fill="none" stroke="#bd9358" d="M12 47q14-4 27-3M12 51q15 0 24 4" />
       <path fill="none" stroke={ink} strokeWidth="1.3" d="M0 51q2 5 7 2" />
-      <path
-        fill={cream}
-        stroke="#b99963"
-        d="M10 94c0-15 21-15 21 0q0 5-10 5t-11-5Z"
-      />
-      <path stroke="#b99963" d="M17 98v-4m7 4v-4" />
+      {!lifted && (
+        <>
+          <path
+            fill={cream}
+            stroke="#b99963"
+            d="M10 94c0-15 21-15 21 0q0 5-10 5t-11-5Z"
+          />
+          <path stroke="#b99963" d="M17 98v-4m7 4v-4" />
+        </>
+      )}
     </g>
   );
 }
 
-function Peek() {
+function Peek({ searching = false }: { searching?: boolean }) {
   return (
     <>
-      <Tail d="M121 102q36-3 34-35c-2-33 30-29 23-9" />
-      <g transform="translate(19 96)">
-        <Volume color="#275349" />
-      </g>
+      <Tail
+        rim={searching ? 17 : 16}
+        d={
+          searching
+            ? "M121 88Q148 88 153 58C158 26 181 30 179 48"
+            : "M121 102q36-3 34-35c-2-33 30-29 23-9"
+        }
+      />
+      {!searching && (
+        <g transform="translate(19 96)">
+          <Volume color="#275349" />
+        </g>
+      )}
       <g transform="translate(95 0)">
-        <path fill={ink} d="M-37 96Q-37 52 0 52T37 96Z" />
+        <path
+          fill={ink}
+          stroke={searching ? "#e6cf9f" : undefined}
+          strokeWidth={searching ? 2.5 : 1}
+          d={
+            searching
+              ? "M-37 97Q-37 53 0 53Q20 53 28 73Q31 72 33 62L45 66Q46 89 30 97Z"
+              : "M-37 96Q-37 52 0 52T37 96Z"
+          }
+        />
         <path fill={cream} d="M-14 64h28L9 85l-3-4-6 13-6-13-3 4Z" />
         <path fill={ribbon} d="M-21 58q21 10 42 0v7q-21 10-42 0Z" />
         <circle cy="72" r="4.5" fill={gold} stroke="#aa7233" />
         <path
           fill={ink}
-          d="M-30 38l2-34 17 16q11-3 22 0L28 4l2 34C37 73-37 73-30 38Z"
+          stroke={searching ? "#e6cf9f" : undefined}
+          strokeWidth={searching ? 2.5 : 1}
+          d={
+            searching
+              ? "M-30 38Q-31 20-28 6Q-27 3-24 6L-11 19Q0 16 11 19L24 6Q27 3 28 6Q31 20 30 38C34 72-34 72-30 38Z"
+              : "M-30 38l2-34 17 16q11-3 22 0L28 4l2 34C37 73-37 73-30 38Z"
+          }
         />
         <path
           fill={cream}
           d="M0 25Q3 42 24 46l-7 2 6 4-5 1 2 3Q0 69-20 56l2-3-5-1 6-4-7-2Q-3 42 0 25Z"
         />
         <path fill="#cf8071" d="M-4 46h8l-4 5Z" />
-        <FrontSide />
+        <FrontSide lifted={searching} />
         <g transform="scale(-1 1)">
           <FrontSide />
         </g>
+        {searching && (
+          <g className="cat-lens">
+            <path d="M25 48L54 79" stroke="#9b542f" strokeWidth="9" />
+            <path d="M25 48L54 79" stroke={gold} strokeWidth="4" />
+            <circle
+              cx="13"
+              cy="36"
+              r="17"
+              fill="#8edac6"
+              fillOpacity=".23"
+              stroke={gold}
+              strokeWidth="3"
+            />
+            <path
+              className="lens-glint"
+              d="M3 30q2-4 7-6"
+              fill="none"
+              stroke={cream}
+              strokeWidth="2"
+            />
+            <path
+              fill={cream}
+              stroke="#b99963"
+              d="M30 66c-7-6 6-20 13-12l4 6-11 10Z"
+            />
+          </g>
+        )}
       </g>
     </>
   );
@@ -213,6 +268,7 @@ const views = {
   reach: "394 226 214 218",
   nap: "0 0 161 84",
   peek: "0 0 190 120",
+  search: "46 0 144 96",
 };
 
 export default function BookshopCat({ pose }: { pose: keyof typeof views }) {
@@ -227,7 +283,9 @@ export default function BookshopCat({ pose }: { pose: keyof typeof views }) {
       {pose === "gaze" && <SittingCat />}
       {pose === "reach" && <Reach />}
       {pose === "nap" && <Nap />}
-      {pose === "peek" && <Peek />}
+      {(pose === "peek" || pose === "search") && (
+        <Peek searching={pose === "search"} />
+      )}
     </svg>
   );
 }

@@ -3,13 +3,19 @@
 import type { IScannerControls } from "@zxing/browser";
 import { BarcodeFormat, DecodeHintType } from "@zxing/library";
 import { useEffect, useRef, useState } from "react";
-import { RiArrowRightLine, RiBarcodeLine, RiCloseLine } from "react-icons/ri";
+import {
+  RiArrowRightLine,
+  RiBarcodeLine,
+  RiCameraOffLine,
+} from "react-icons/ri";
+import { SCAN_LIMIT, ScanDialog } from "./ScanDialog";
 
 type Props = {
   onClose: () => void;
   onDetected: (isbn: string) => void;
   onComplete: () => void;
   scannedCount: number;
+  latestIsbn?: string;
 };
 
 const getScannerErrorMessage = (error: unknown) => {
@@ -29,6 +35,7 @@ export const BarcodeScannerDialog = ({
   onDetected,
   onComplete,
   scannedCount,
+  latestIsbn,
 }: Props) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const controlsRef = useRef<IScannerControls | null>(null);
@@ -113,99 +120,81 @@ export const BarcodeScannerDialog = ({
     };
   }, [onDetected]);
 
+  const full = scannedCount >= SCAN_LIMIT;
   return (
-    <div
-      className="fixed inset-0 z-50 grid place-items-center bg-[#1e2b26]/45 p-3 backdrop-blur-[3px] sm:p-5"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="barcode-scanner-title"
+    <ScanDialog
+      title="バーコードで追加"
+      closeLabel="スキャナーを閉じる"
+      onClose={onClose}
     >
-      <div className="max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#344941]/12 bg-[#faf9f5] shadow-[0_24px_60px_rgb(43_56_50/20%)] sm:max-h-[calc(100dvh-2.5rem)]">
-        <div className="flex items-start gap-3 border-b border-[#344941]/12 bg-[#ede9dc] p-4 sm:p-5">
-          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#faf9f5] text-xl text-[#43584e]">
-            <RiBarcodeLine aria-hidden="true" />
-          </span>
-          <div>
-            <h2
-              id="barcode-scanner-title"
-              className="font-serif-jp text-lg font-semibold leading-snug text-[#293630] sm:text-xl"
-            >
-              本のバーコードを読み取る
-            </h2>
-            <p className="mt-1 text-xs leading-5 text-[#526158]">
-              本の裏表紙のISBNバーコードを枠に合わせてください。
-            </p>
+      <div className="scan-body">
+        {errorMessage ? (
+          <div className="scan-error" role="alert">
+            <RiCameraOffLine aria-hidden="true" />
+            <p>{errorMessage}</p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="ml-auto inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-[#43584e] hover:bg-[#faf9f5]"
-            aria-label="スキャナーを閉じる"
-          >
-            <RiCloseLine className="text-xl" aria-hidden="true" />
-          </button>
-        </div>
-
-        <div
-          className={`relative mx-4 mt-4 aspect-4/3 max-h-[45dvh] overflow-hidden rounded-xl bg-[#293630] sm:mx-5 ${errorMessage ? "hidden" : ""}`}
-        >
-          <video
-            ref={videoRef}
-            className="size-full object-cover"
-            muted
-            playsInline
-          />
-          {!isStarting && (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-[12%] top-1/2 h-[38%] -translate-y-1/2 rounded-lg border-2 border-[#f4df86] shadow-[0_0_0_9999px_rgb(0_0_0/35%)]"
-            />
-          )}
-          {isStarting && !errorMessage && (
-            <p
-              role="status"
-              className="absolute inset-0 flex items-center justify-center gap-2 bg-[#1e2b26]/65 px-3 text-center text-sm text-white"
-            >
+        ) : (
+          <p className="scan-guide">
+            裏表紙の<strong>978</strong> または <strong>979</strong>{" "}
+            で始まるバーコードを枠に合わせてください。
+          </p>
+        )}
+        <div className="scan-camera" hidden={!!errorMessage}>
+          <video ref={videoRef} muted playsInline />
+          {isStarting ? (
+            <p role="status">
               <RiBarcodeLine aria-hidden="true" />
               カメラを起動しています…
             </p>
-          )}
-        </div>
-
-        <div className="p-4 sm:p-5">
-          {errorMessage ? (
-            <p
-              role="alert"
-              className="rounded-lg bg-rose-50 p-3 text-sm leading-6 text-rose-800"
-            >
-              {errorMessage}
-            </p>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#e8ece1] px-3 py-2">
-              <p className="text-xs text-[#526158]">
-                続けて複数冊を読み取れます
-              </p>
-              <p
-                className="text-sm font-medium tabular-nums text-[#344941]"
-                aria-live="polite"
-              >
-                読み取り済み {scannedCount}冊
-              </p>
+            <div className="scan-target" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
             </div>
           )}
+        </div>
+        {(!errorMessage || scannedCount > 0) && (
+          <div className="scan-progress" role="status" aria-atomic="true">
+            <div className="scan-counter">
+              読み取り済み
+              <span>
+                <strong>{scannedCount}</strong> / {SCAN_LIMIT} 冊
+              </span>
+            </div>
+            <div className="scan-shelf" aria-hidden="true">
+              {Array.from({ length: scannedCount }, (_, index) => (
+                <i key={index} />
+              ))}
+            </div>
+            <p>
+              {full
+                ? "30冊に達しました。登録へ進んでください。"
+                : latestIsbn
+                  ? `直前の読み取り　ISBN ${latestIsbn}`
+                  : "続けて複数冊を読み取れます"}
+            </p>
+          </div>
+        )}
+        {errorMessage && !scannedCount ? (
+          <button type="button" className="scan-primary" onClick={onClose}>
+            検索画面に戻る
+          </button>
+        ) : (
           <button
             type="button"
+            className="scan-primary"
             onClick={onComplete}
-            disabled={scannedCount === 0}
-            className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#344941] px-3 text-sm font-medium text-white transition-colors hover:bg-[#263a33] disabled:cursor-not-allowed disabled:bg-[#e2e5de] disabled:text-[#526158]"
+            disabled={!scannedCount}
           >
             {scannedCount > 0
               ? `${scannedCount}冊の登録へ進む`
-              : "本を読み取ってください"}
+              : "バーコードの読み取り待ち"}
             {scannedCount > 0 && <RiArrowRightLine aria-hidden="true" />}
           </button>
-        </div>
+        )}
       </div>
-    </div>
+    </ScanDialog>
   );
 };

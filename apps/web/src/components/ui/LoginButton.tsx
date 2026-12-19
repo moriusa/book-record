@@ -11,7 +11,8 @@ type Props = {
 };
 
 export default function LoginButton({ label = "ログイン", className }: Props) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [portal, setPortal] = useState<HTMLElement | null>(null);
+  const isOpen = Boolean(portal);
   const dialogOverlayRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -60,7 +61,9 @@ export default function LoginButton({ label = "ログイン", className }: Props
     <>
       <button
         type="button"
-        onClick={() => setIsOpen(true)}
+        onClick={(event) =>
+          setPortal(event.currentTarget.closest("dialog") ?? document.body)
+        }
         className={
           className ??
           "rounded-md bg-[#344941] px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-[#263a33] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60736a] focus-visible:ring-offset-2"
@@ -69,8 +72,7 @@ export default function LoginButton({ label = "ログイン", className }: Props
         {label}
       </button>
 
-      {isOpen &&
-        typeof document !== "undefined" &&
+      {portal &&
         createPortal(
           <div
             ref={dialogOverlayRef}
@@ -80,9 +82,12 @@ export default function LoginButton({ label = "ログイン", className }: Props
             aria-modal="true"
             aria-label="本棚をはじめる"
             onKeyDown={(event) => {
-              if (event.key === "Escape") setIsOpen(false);
+              if (event.key === "Escape") {
+                event.preventDefault();
+                setPortal(null);
+              }
             }}
-            onClick={() => setIsOpen(false)}
+            onClick={() => setPortal(null)}
           >
             <div
               className="w-full max-w-102.5 border border-[#293630]/10 bg-[#f7f5ef] p-7 shadow-[0_24px_60px_rgb(43_56_50/20%)] sm:p-9"
@@ -107,14 +112,14 @@ export default function LoginButton({ label = "ログイン", className }: Props
 
               <button
                 type="button"
-                onClick={() => setIsOpen(false)}
+                onClick={() => setPortal(null)}
                 className="mt-3 w-full rounded-md px-4 py-2.5 text-xs text-[#748078] transition hover:bg-[#eeece5] hover:text-[#293630]"
               >
                 閉じる
               </button>
             </div>
           </div>,
-          document.body,
+          portal,
         )}
     </>
   );

@@ -1,8 +1,6 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  fetchRakutenBooks,
-} from "@/lib/fetchRakutenBooks";
+import { fetchRakutenBooks } from "@/lib/fetchRakutenBooks";
 import { BookSearchField, rankBookSearchResults } from "@/lib/bookSearch";
 
 const SEARCH_CACHE_TIME = 30 * 60 * 1_000;
@@ -37,7 +35,8 @@ export const useBookSearch = () => {
 
   const searchQuery = useInfiniteQuery({
     queryKey: ["book-search", searchField, keyword],
-    queryFn: ({ pageParam }) => fetchRakutenBooks(createSearchParams(pageParam)),
+    queryFn: ({ pageParam }) =>
+      fetchRakutenBooks(createSearchParams(pageParam)),
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>
       lastPage.page < lastPage.pageCount ? lastPage.page + 1 : undefined,
@@ -52,7 +51,10 @@ export const useBookSearch = () => {
     searchField,
   );
 
-  const handleSearch = ({ keyword: inputKeyword, searchField }: BookSearchInput) => {
+  const handleSearch = ({
+    keyword: inputKeyword,
+    searchField,
+  }: BookSearchInput) => {
     const nextKeyword = inputKeyword.trim();
 
     if (!nextKeyword) {
@@ -70,6 +72,10 @@ export const useBookSearch = () => {
     searchField,
     hasSearched: Boolean(keyword),
     hasMore: searchQuery.hasNextPage,
+    isError: searchQuery.isError,
+    retry: searchQuery.isFetchNextPageError
+      ? searchQuery.fetchNextPage
+      : searchQuery.refetch,
     isLoading:
       Boolean(keyword) &&
       (searchQuery.isPending || searchQuery.isFetchingNextPage),

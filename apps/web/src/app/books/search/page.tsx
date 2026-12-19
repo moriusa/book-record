@@ -5,11 +5,13 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
 import { useBookSearch } from "./hooks/useBookSearch";
 import { BookCard } from "./BookCard";
+import { SCAN_LIMIT, ScanDialog } from "./ScanDialog";
 import { BarcodeScannerDialog } from "./BarcodeScannerDialog";
 import {
   fetchRakutenBooks,
@@ -24,15 +26,13 @@ import { useGetBooks } from "@/app/bookshelf/hooks/useGetBooks";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { BookRowsSkeleton } from "@/components/ui/LoadingSkeleton";
 import LoginButton from "@/components/ui/LoginButton";
-import Image from "next/image";
+import BookshopCat from "@/components/ui/BookshopCat";
+import { StatusStamp } from "@/components/ui/StatusStamp";
+import { ShelfCover } from "@/components/ui/BookCard";
+import "@/components/ui/shelves.css";
+import "./search.css";
 import Link from "next/link";
-import {
-  RiArrowRightLine,
-  RiBarcodeLine,
-  RiBookOpenLine,
-  RiCloseLine,
-  RiEditLine,
-} from "react-icons/ri";
+import { RiArrowRightLine, RiBarcodeLine, RiEditLine } from "react-icons/ri";
 
 const bookStatusOptions: { value: BookStatus; label: string }[] = [
   { value: "WANT_TO_READ", label: "読みたい" },
@@ -55,6 +55,8 @@ const SearchPage = () => {
     searchField,
     hasSearched,
     hasMore,
+    isError,
+    retry,
     handleSearch: executeSearch,
     isLoading,
     loadMore,
@@ -72,6 +74,19 @@ const SearchPage = () => {
   const [bookToRegister, setBookToRegister] = useState<RakutenBookItem | null>(
     null,
   );
+  const statusDialog = useRef<HTMLDialogElement>(null);
+  const registrationTrigger = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (bookToRegister) {
+      statusDialog.current?.showModal();
+    } else if (registrationTrigger.current) {
+      const trigger = registrationTrigger.current;
+      const details = trigger.closest("article")?.querySelector("a");
+      (trigger.disabled ? details : trigger)?.focus({ preventScroll: true });
+      registrationTrigger.current = null;
+    }
+  }, [bookToRegister]);
+
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [scannedBooks, setScannedBooks] = useState<ScannedBook[]>([]);
   const [isScannedBooksDialogOpen, setIsScannedBooksDialogOpen] =
@@ -87,7 +102,7 @@ const SearchPage = () => {
   useEffect(() => {
     const target = loadMoreTargetRef.current;
 
-    if (!target || !hasMore || isLoading) {
+    if (!target || !hasMore || isLoading || isError) {
       return;
     }
 
@@ -102,11 +117,7 @@ const SearchPage = () => {
 
     observer.observe(target);
     return () => observer.disconnect();
-  }, [hasMore, isLoading, loadMore]);
-
-  const handleSearch = (params: Parameters<typeof executeSearch>[0]) => {
-    executeSearch(params);
-  };
+  }, [hasMore, isLoading, isError, loadMore]);
 
   const registerBook = async (book: RakutenBookItem, status: BookStatus) => {
     try {
@@ -129,7 +140,10 @@ const SearchPage = () => {
 
   const handleBarcodeDetected = useCallback((isbn: string) => {
     setScannedBooks((current) => {
-      if (current.some((book) => book.isbn === isbn) || current.length >= 30) {
+      if (
+        current.some((book) => book.isbn === isbn) ||
+        current.length >= SCAN_LIMIT
+      ) {
         return current;
       }
 
@@ -221,36 +235,24 @@ const SearchPage = () => {
   };
 
   return (
-    <main className="mx-auto max-w-265 px-5 pb-24 pt-7 text-[#293630] sm:px-8 sm:pt-12">
-      <header className="flex items-center gap-3 sm:gap-4">
-        <div className="min-w-0">
-          <h1
-            id="book-search-heading"
-            className="font-serif-jp text-3xl font-semibold tracking-[-0.04em] sm:text-[42px]"
-          >
+    <main className="book-finder" data-results={hasSearched || undefined}>
+      <section className="finder-desk" aria-labelledby="book-search-heading">
+        <header className="finder-title">
+          <h1 id="book-search-heading">
+            <svg className="finder-sky" viewBox="0 0 128 24" aria-hidden="true">
+              <path stroke="currentColor" d="M2 12h33m58 0h33" />
+              <path
+                fill="currentColor"
+                d="M67 2a10 10 0 1 0 7 16A12 12 0 0 1 67 2ZM45 6q1 5 5 6-4 1-5 6-1-5-5-6 4-1 5-6M83 6q1 5 5 6-4 1-5 6-1-5-5-6 4-1 5-6"
+              />
+            </svg>
             本を探す
           </h1>
-          <p className="mt-2 text-xs leading-6 text-[#526158] sm:text-sm">
-            タイトル・著者名・ISBNから検索できます。
-          </p>
-        </div>
-        <Image
-          src="/loose-research.png"
-          alt=""
-          width={128}
-          height={128}
-          sizes="(min-width: 1024px) 128px, (min-width: 640px) 112px, 96px"
-          className="size-24 shrink-0 object-contain sm:size-28 lg:size-32"
-        />
-      </header>
-
-      <section
-        className="mt-4 rounded-xl border border-[#344941]/12 bg-[#eeece5] px-4 pt-4 sm:mt-6 sm:px-6 sm:pt-6"
-        aria-labelledby="book-search-heading"
-      >
+          <BookshopCat pose="search" />
+        </header>
         <SearchBox
           key={`${searchField}-${searchKeyword}`}
-          onSearch={handleSearch}
+          onSearch={executeSearch}
           isLoading={isLoading}
           initialKeyword={searchKeyword}
           initialSearchField={searchField}
@@ -258,52 +260,29 @@ const SearchPage = () => {
         <div
           role="group"
           aria-label="本を登録するその他の方法"
-          className="mt-4 grid divide-y divide-[#344941]/12 border-t border-[#344941]/12 sm:grid-cols-2 sm:divide-x sm:divide-y-0"
+          className="finder-methods"
         >
           <button
             type="button"
             onClick={startBarcodeScanner}
-            className="group flex min-h-18 items-center gap-3 py-4 text-left sm:min-h-20 sm:py-5 sm:pr-4"
+            aria-haspopup="dialog"
           >
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#faf9f5] text-[#344941] transition-colors group-hover:bg-white">
-              <RiBarcodeLine className="text-lg" aria-hidden="true" />
-            </span>
+            <RiBarcodeLine aria-hidden="true" />
             <span>
-              <span className="block text-sm font-medium text-[#344941] underline-offset-4 group-hover:underline">
-                バーコードで追加
-              </span>
-              <span className="block text-xs leading-5 text-[#526158]">
-                手元の本をまとめて読み取る
-              </span>
+              バーコードで追加<small>手元の本をまとめて読み取る</small>
             </span>
-            <RiArrowRightLine
-              className="ml-auto shrink-0 text-sm text-[#526158] transition-transform group-hover:translate-x-0.5"
-              aria-hidden="true"
-            />
+            <RiArrowRightLine aria-hidden="true" />
           </button>
-          <Link
-            href="/books/manual/register"
-            className="group flex min-h-18 items-center gap-3 py-4 text-left sm:min-h-20 sm:py-5 sm:pl-4"
-          >
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#faf9f5] text-[#344941] transition-colors group-hover:bg-white">
-              <RiEditLine className="text-lg" aria-hidden="true" />
-            </span>
+          <Link href="/books/manual/register">
+            <RiEditLine aria-hidden="true" />
             <span>
-              <span className="block text-sm font-medium text-[#344941] underline-offset-4 group-hover:underline">
-                手動で追加
-              </span>
-              <span className="block text-xs leading-5 text-[#526158]">
-                同人誌など検索にない本を登録
-              </span>
+              手動で追加<small>検索にない本や同人誌を登録</small>
             </span>
-            <RiArrowRightLine
-              className="ml-auto shrink-0 text-sm text-[#526158] transition-transform group-hover:translate-x-0.5"
-              aria-hidden="true"
-            />
+            <RiArrowRightLine aria-hidden="true" />
           </Link>
         </div>
         {barcodeMessage && (
-          <p className="mt-3 text-xs leading-6 text-[#526159]" role="status">
+          <p className="finder-message" role="status">
             {barcodeMessage}
           </p>
         )}
@@ -311,23 +290,35 @@ const SearchPage = () => {
 
       {hasSearched && (
         <section
-          className="mt-8 sm:mt-10"
+          className="finder-results"
           aria-labelledby="book-search-results"
         >
-          <div className="border-b border-[#293630]/15 pb-3">
-            <h2
-              id="book-search-results"
-              className="wrap-anywhere font-serif-jp text-xl font-semibold text-[#293630] sm:text-2xl"
-            >
-              「{searchKeyword}」の検索結果
-            </h2>
-          </div>
+          <header className="catalogue-heading">
+            <h2 id="book-search-results">「{searchKeyword}」の検索結果</h2>
+            <span className="catalogue-count" role="status">
+              {books.length > 0 && (
+                <>
+                  <strong>{books.length.toLocaleString("ja-JP")}</strong>
+                  {hasMore || isError ? "冊表示中" : "冊"}
+                </>
+              )}
+            </span>
+          </header>
+          {isError && (
+            <div role="alert" className="finder-error">
+              検索結果を取得できませんでした。
+              <button type="button" onClick={() => void retry()}>
+                再試行
+              </button>
+            </div>
+          )}
           {isLoading && books.length === 0 ? (
             <div className="mt-3">
               <BookRowsSkeleton />
             </div>
-          ) : books.length === 0 ? (
-            <div className="py-10 text-center sm:py-14">
+          ) : books.length === 0 && !isError ? (
+            <div className="finder-empty">
+              <BookshopCat pose="nap" />
               <p
                 role="status"
                 className="font-serif-jp text-lg font-medium text-[#293630]"
@@ -346,12 +337,16 @@ const SearchPage = () => {
               </Link>
             </div>
           ) : (
-            <div className="grid md:grid-cols-2 md:gap-x-10">
+            <div className="finder-list" aria-busy={isLoading}>
               {books.map((book) => (
                 <BookCard
                   key={book.isbn}
                   book={book}
-                  onRegister={setBookToRegister}
+                  onRegister={(item, trigger) => {
+                    registrationTrigger.current = trigger;
+                    createBookMutation.reset();
+                    setBookToRegister(item);
+                  }}
                   isRegistered={
                     registeredIsbns.has(book.isbn) ||
                     bookshelfIsbns.has(book.isbn)
@@ -364,7 +359,7 @@ const SearchPage = () => {
           {books.length > 0 && (
             <div
               ref={loadMoreTargetRef}
-              className="flex min-h-16 items-center justify-center"
+              className="catalogue-end"
               aria-live="polite"
             >
               {isLoading && (
@@ -372,8 +367,8 @@ const SearchPage = () => {
                   <BookRowsSkeleton count={1} />
                 </div>
               )}
-              {!hasMore && !isLoading && (
-                <p className="text-sm text-[#75817b]">
+              {!hasMore && !isLoading && !isError && (
+                <p className="catalogue-finish">
                   すべての検索結果を表示しました
                 </p>
               )}
@@ -382,47 +377,52 @@ const SearchPage = () => {
         </section>
       )}
       {bookToRegister && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/45 p-4"
-          role="dialog"
-          aria-modal="true"
+        <dialog
+          ref={statusDialog}
+          className="finder-dialog"
           aria-labelledby="book-status-dialog-title"
+          onCancel={(event) => {
+            event.preventDefault();
+            if (!registeringIsbn) setBookToRegister(null);
+          }}
         >
-          <div className="w-full max-w-md bg-[#faf9f5] p-6 shadow-2xl">
-            <h2
-              id="book-status-dialog-title"
-              className="font-serif-jp text-xl font-medium text-[#293630]"
-            >
-              読書状況を選択
-            </h2>
-            <p className="mt-3 line-clamp-2 text-sm text-[#748078]">
-              『{bookToRegister.title}』をどの状態で本棚に登録しますか？
-            </p>
-            <div className="mt-5 grid grid-cols-2 gap-2">
-              {bookStatusOptions.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() =>
-                    void registerBook(bookToRegister, option.value)
-                  }
-                  disabled={registeringIsbn === bookToRegister.isbn}
-                  className="min-h-12 rounded-md border border-[#293630]/12 bg-white px-3 text-xs text-[#69766f] transition hover:border-[#60736a] hover:bg-[#e7e9e4] disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {option.label}
-                </button>
-              ))}
+          <h2 id="book-status-dialog-title">読書状況を選択</h2>
+          <div className="finder-selected">
+            <ShelfCover
+              source="catalog"
+              title={bookToRegister.title}
+              imageUrl={bookToRegister.largeImageUrl}
+            />
+            <div>
+              <h3>{bookToRegister.title}</h3>
+              <p>{bookToRegister.author}</p>
             </div>
-            <button
-              type="button"
-              onClick={() => setBookToRegister(null)}
-              disabled={registeringIsbn === bookToRegister.isbn}
-              className="mt-4 min-h-10 w-full rounded-md text-xs text-[#748078] transition hover:bg-[#eeece5] disabled:opacity-50"
-            >
-              キャンセル
-            </button>
           </div>
-        </div>
+          <div className="finder-status">
+            {bookStatusOptions.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => void registerBook(bookToRegister, option.value)}
+                disabled={Boolean(registeringIsbn)}
+              >
+                <StatusStamp status={option.value} />
+                {option.label}
+              </button>
+            ))}
+          </div>
+          {createBookMutation.isError && (
+            <p role="alert">登録できませんでした。もう一度お試しください。</p>
+          )}
+          <button
+            type="button"
+            className="finder-cancel"
+            onClick={() => setBookToRegister(null)}
+            disabled={Boolean(registeringIsbn)}
+          >
+            {registeringIsbn ? "登録中…" : "キャンセル"}
+          </button>
+        </dialog>
       )}
       {isScannerOpen && (
         <BarcodeScannerDialog
@@ -430,140 +430,111 @@ const SearchPage = () => {
           onDetected={handleBarcodeDetected}
           onComplete={completeBarcodeScan}
           scannedCount={scannedBooks.length}
+          latestIsbn={scannedBooks.at(-1)?.isbn}
         />
       )}
       {isScannedBooksDialogOpen && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-[#1e2b26]/45 p-3 backdrop-blur-[3px] sm:p-5"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="scanned-books-dialog-title"
+        <ScanDialog
+          title="読み取った本を登録"
+          closeLabel="登録画面を閉じる"
+          busy={createBooksMutation.isPending}
+          onClose={() => setIsScannedBooksDialogOpen(false)}
         >
-          <div className="flex max-h-[min(720px,calc(100dvh-1.5rem))] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[#344941]/12 bg-[#faf9f5] shadow-[0_24px_60px_rgb(43_56_50/20%)] sm:max-h-[min(720px,calc(100dvh-2.5rem))]">
-            <div className="flex shrink-0 items-start gap-3 border-b border-[#344941]/12 bg-[#ede9dc] p-4 sm:p-5">
-              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#faf9f5] text-xl text-[#43584e]">
-                <RiBookOpenLine aria-hidden="true" />
-              </span>
-              <div>
-                <h2
-                  id="scanned-books-dialog-title"
-                  className="font-serif-jp text-lg font-semibold leading-snug text-[#293630] sm:text-xl"
-                >
-                  読み取った本を登録
-                </h2>
-                <p className="mt-1 text-xs leading-5 text-[#526158]">
-                  読み取り結果 {scannedBooks.length}冊
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsScannedBooksDialogOpen(false)}
-                className="ml-auto inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-[#43584e] hover:bg-[#faf9f5]"
-                aria-label="登録画面を閉じる"
-              >
-                <RiCloseLine className="text-xl" aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="min-h-0 overflow-y-auto overscroll-contain px-4 py-3 sm:px-5">
-              <ul className="divide-y divide-[#344941]/12">
-                {scannedBooks.map((scannedBook) => (
-                  <li key={scannedBook.isbn} className="py-3">
-                    {scannedBook.state === "loading" ? (
-                      <p className="text-sm text-[#526158]">
-                        ISBN {scannedBook.isbn} の書籍情報を確認中…
-                      </p>
-                    ) : scannedBook.book ? (
-                      <>
-                        <p className="line-clamp-2 wrap-anywhere font-serif-jp text-sm font-semibold leading-5 text-[#293630]">
-                          {scannedBook.book.title}
-                        </p>
-                        <p className="mt-1 text-xs leading-5 text-[#526158]">
-                          {scannedBook.book.author &&
-                            `${scannedBook.book.author} ・ `}
-                          ISBN {scannedBook.isbn}
-                        </p>
-                      </>
-                    ) : (
-                      <p className="rounded-md bg-rose-50 px-3 py-2 text-xs leading-5 text-rose-800">
-                        ISBN {scannedBook.isbn} の書籍情報が見つかりませんでした
-                      </p>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="shrink-0 border-t border-[#344941]/12 bg-[#faf9f5] p-4 sm:p-5">
-              {!user ? (
-                <div className="text-center">
-                  <p className="text-sm leading-6 text-[#526158]">
-                    まとめて登録するにはログインが必要です。
-                  </p>
-                  <div className="mt-2">
-                    <LoginButton
-                      label="Googleでログイン"
-                      className="min-h-11 w-full rounded-lg bg-[#344941] px-4 text-sm font-medium text-white transition-colors hover:bg-[#263a33]"
-                    />
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <label className="block text-sm font-medium text-[#43584e]">
-                    まとめて設定する読書状況
-                    <select
-                      value={bulkStatus}
-                      onChange={(event) =>
-                        setBulkStatus(event.target.value as BookStatus)
-                      }
-                      className="mt-1.5 min-h-11 w-full rounded-lg border border-[#344941]/20 bg-white px-3 text-base text-[#293630] focus:border-[#60736a] focus:outline-2 focus:outline-[#60736a]"
-                    >
-                      {bookStatusOptions.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  {bulkError && (
-                    <p
-                      role="alert"
-                      className="mt-3 text-xs leading-6 text-rose-700"
-                    >
-                      {bulkError}
-                    </p>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => void registerScannedBooks()}
-                    disabled={
-                      createBooksMutation.isPending ||
-                      scannedBooks.some((book) => book.state === "loading") ||
-                      !scannedBooks.some((book) => book.book)
-                    }
-                    className="mt-3 min-h-11 w-full rounded-lg bg-[#344941] px-4 text-sm font-medium text-white transition-colors hover:bg-[#263a33] disabled:cursor-not-allowed disabled:bg-[#e2e5de] disabled:text-[#526158]"
+          <p className="scan-summary" role="status">
+            読み取り結果　{scannedBooks.length}冊
+          </p>
+          <ul className="scan-books">
+            {scannedBooks.map(({ isbn, book, state }) => (
+              <li key={isbn}>
+                {book ? (
+                  <>
+                    <div aria-hidden="true">
+                      <ShelfCover
+                        source="catalog"
+                        imageUrl={book.largeImageUrl}
+                        title={book.title}
+                      />
+                    </div>
+                    <div>
+                      <h3>{book.title}</h3>
+                      <p>{book.author}</p>
+                      <p>ISBN {isbn}</p>
+                    </div>
+                  </>
+                ) : (
+                  <p
+                    className={state === "loading" ? undefined : "scan-warning"}
                   >
-                    {createBooksMutation.isPending
-                      ? "登録中…"
-                      : `${scannedBooks.filter((book) => book.book).length}冊を本棚に登録`}
-                  </button>
-                </>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setIsScannedBooksDialogOpen(false);
-                  setIsScannerOpen(true);
-                }}
-                disabled={createBooksMutation.isPending}
-                className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#344941]/15 text-sm text-[#43584e] transition-colors hover:bg-[#eeece5] disabled:opacity-50"
-              >
-                <RiBarcodeLine aria-hidden="true" />
-                さらに読み取る
-              </button>
-            </div>
+                    ISBN {isbn} の書籍情報を
+                    {state === "loading" ? "確認中…" : "取得できませんでした。"}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+          <div className="scan-footer">
+            {!user ? (
+              <>
+                <p>まとめて登録するにはログインが必要です。</p>
+                <LoginButton
+                  label="Googleでログイン"
+                  className="scan-primary"
+                />
+              </>
+            ) : (
+              <>
+                <label className="scan-status">
+                  <StatusStamp status={bulkStatus} />
+                  読書状況
+                  <select
+                    value={bulkStatus}
+                    aria-label="まとめて設定する読書状況"
+                    onChange={(event) =>
+                      setBulkStatus(event.target.value as BookStatus)
+                    }
+                  >
+                    {bookStatusOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {bulkError && (
+                  <p role="alert" className="scan-warning">
+                    {bulkError}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void registerScannedBooks()}
+                  disabled={
+                    createBooksMutation.isPending ||
+                    scannedBooks.some((book) => book.state === "loading") ||
+                    !scannedBooks.some((book) => book.book)
+                  }
+                  className="scan-primary"
+                >
+                  {createBooksMutation.isPending
+                    ? "登録中…"
+                    : `${scannedBooks.filter((book) => book.book).length}冊を本棚に登録`}
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setIsScannedBooksDialogOpen(false);
+                setIsScannerOpen(true);
+              }}
+              disabled={createBooksMutation.isPending}
+              className="scan-again"
+            >
+              <RiBarcodeLine aria-hidden="true" />
+              さらに読み取る
+            </button>
           </div>
-        </div>
+        </ScanDialog>
       )}
     </main>
   );
