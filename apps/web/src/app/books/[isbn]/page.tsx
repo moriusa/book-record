@@ -9,6 +9,7 @@ import {
   isAmazonAffiliateEnabled,
 } from "@/lib/getAmazonBookUrl";
 import { getBookDetailsByIsbn } from "@/lib/getBookDetailsByIsbn";
+import { isValidIsbn } from "@/lib/isValidIsbn";
 import CatalogBookDetailContent from "./CatalogBookDetailContent";
 
 type Props = {
@@ -35,7 +36,7 @@ export const generateMetadata = async ({
   return {
     title: book.title,
     description,
-    robots: { index: false },
+    robots: isValidIsbn(isbn) ? undefined : { index: false },
     alternates: { canonical: `/books/${isbn}` },
     openGraph: {
       type: "book",
