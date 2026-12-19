@@ -5,6 +5,7 @@ import BookDetailSection, {
   BOOK_READING_RECORD_ID,
   BookDetailInformation,
 } from "./BookDetailSection";
+import ShelfEdition from "./ShelfEdition";
 import { bookshelfGridClassName } from "./BookshelfSection";
 
 const block =
@@ -45,22 +46,22 @@ export function BookshelfSkeleton({
     <section
       role="status"
       aria-label="本棚を読み込み中"
-      className="mt-7 sm:mt-10"
+      className={viewMode === "LIST" ? "mt-5 sm:mt-8" : undefined}
     >
       <span className="sr-only">読み込み中</span>
       <div aria-hidden="true">
-        <div className="flex h-10 items-start border-b border-[#293630]/10 sm:h-11">
-          <div className={`${block} mt-1 h-5 w-20`} />
-        </div>
         {viewMode === "GRID" ? (
-          <div className={bookshelfGridClassName}>
-            {Array.from({ length: 5 }, (_, index) => (
-              <div
-                key={index}
-                className={`${block} mx-auto aspect-2/3 w-[82%]`}
-              />
-            ))}
-          </div>
+          <ShelfEdition filterStatus="ALL">
+            <div className={bookshelfGridClassName}>
+              {Array.from({ length: 6 }, (_, index) => (
+                <div key={index} className="shelf-book">
+                  <div
+                    className={`${block} mx-auto aspect-2/3 w-full max-w-34 opacity-20`}
+                  />
+                </div>
+              ))}
+            </div>
+          </ShelfEdition>
         ) : (
           <div className="mt-1">
             {Array.from({ length: 3 }, (_, index) => (

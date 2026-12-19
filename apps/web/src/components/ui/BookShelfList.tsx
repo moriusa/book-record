@@ -7,6 +7,8 @@ import {
   SortOption,
   ViewMode,
 } from "@/types/book";
+import Image from "next/image";
+import ShelfEdition from "./ShelfEdition";
 import Link from "next/link";
 import BookshelfSection from "./BookshelfSection";
 import { RiAddLine, RiSearchLine } from "react-icons/ri";
@@ -119,17 +121,21 @@ const BookshelfList = ({
   if (sortedBooks.length === 0) {
     if (books.length === 0) {
       return (
-        <section className="mt-10 border border-dashed border-[#293630]/15 bg-[#eeece5]/55 px-6 py-12 text-center sm:px-10 sm:py-16">
+        <section className="mt-6 bg-linen/60 wrap-anywhere px-6 py-12 text-center sm:px-10 sm:py-16">
+          <Image
+            src="/shelf-cat.webp"
+            width={720}
+            height={240}
+            alt=""
+            className="mx-auto mb-6 w-60 max-w-full"
+          />
           <p className="font-serif-jp text-xl font-medium text-[#34443d]">
             最初の一冊を、本棚へ。
           </p>
           <p className="mx-auto mt-3 max-w-105 text-sm leading-7 text-[#65736c]">
             気になる本を検索して、あなたの本棚をはじめましょう。
           </p>
-          <Link
-            href="/books/search"
-            className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-md bg-[#344941] px-5 text-sm font-medium text-white transition hover:bg-[#263a33]"
-          >
+          <Link href="/books/search" className="primary-action mt-6">
             <RiAddLine className="text-lg" aria-hidden="true" />
             本を探す
           </Link>
@@ -142,91 +148,107 @@ const BookshelfList = ({
       : "この条件に当てはまる本はありません。";
 
     return (
-      <section className="mt-10 border border-dashed border-[#293630]/15 bg-[#eeece5]/55 px-6 py-12 text-center sm:px-10">
+      <section className="mt-6 bg-linen/60 wrap-anywhere px-6 py-12 text-center sm:px-10">
         <RiSearchLine
           className="mx-auto text-2xl text-[#75817b]"
           aria-hidden="true"
         />
         <p className="mt-4 text-sm text-[#526159]">{message}</p>
-        <p className="mt-2 text-xs text-[#7b8781]">
+        <p className="mt-2 text-xs text-muted">
           検索語やステータスを変更してみてください。
         </p>
       </section>
     );
   }
 
-  if (sortOption === "SALES_DATE") {
-    const groupedBooks = Map.groupBy(sortedBooks, (book) => {
-      const salesDateGroup = getSalesDateGroup(book.salesDate);
-      return salesDateGroup?.key ?? "unknown";
-    });
+  const sections = () => {
+    if (sortOption === "SALES_DATE") {
+      const groupedBooks = Map.groupBy(sortedBooks, (book) => {
+        const salesDateGroup = getSalesDateGroup(book.salesDate);
+        return salesDateGroup?.key ?? "unknown";
+      });
 
-    return (
-      <div>
-        {[...groupedBooks.entries()].map(([groupKey, groupedBooks]) => {
-          const salesDateGroup = getSalesDateGroup(groupedBooks[0]?.salesDate);
+      return (
+        <div>
+          {[...groupedBooks.entries()].map(([groupKey, groupedBooks]) => {
+            const salesDateGroup = getSalesDateGroup(
+              groupedBooks[0]?.salesDate,
+            );
 
-          return (
-            <BookshelfSection
-              key={groupKey}
-              title={salesDateGroup?.label ?? "発売日不明"}
-              books={groupedBooks}
-              viewMode={viewMode}
-              salesDateGroup={salesDateGroup ?? undefined}
-            />
-          );
-        })}
-      </div>
-    );
-  }
+            return (
+              <BookshelfSection
+                key={groupKey}
+                title={salesDateGroup?.label ?? "発売日不明"}
+                books={groupedBooks}
+                viewMode={viewMode}
+                salesDateGroup={salesDateGroup ?? undefined}
+              />
+            );
+          })}
+        </div>
+      );
+    }
 
-  // ③ グループなし
-  if (groupOption === "NONE") {
-    if (filterStatus === "ALL") {
+    // ③ グループなし
+    if (groupOption === "NONE") {
       return (
         <BookshelfSection
-          title="すべて"
+          hideTitle
+          title={filterStatus === "ALL" ? "すべて" : statusLabels[filterStatus]}
           books={sortedBooks}
           viewMode={viewMode}
         />
       );
     }
 
+    const groupBooks = (books: Book[], groupOption: GroupOption) => {
+      switch (groupOption) {
+        case "NONE":
+          return new Map([["すべて", books]]);
+        case "AUTHOR":
+          return Map.groupBy(books, (book) => book.author || "作者不明");
+        case "PUBLISHER":
+          return Map.groupBy(books, (book) => book.publisher || "出版社不明");
+        case "SERIES":
+          return Map.groupBy(books, (book) => book.series || "シリーズ不明");
+      }
+    };
+
+    const groupedBooks = groupBooks(sortedBooks, groupOption);
+
     return (
-      <BookshelfSection
-        title={statusLabels[filterStatus]}
-        books={sortedBooks}
-        viewMode={viewMode}
-      />
+      <div>
+        {[...groupedBooks.entries()].map(([groupName, books]) => (
+          <BookshelfSection
+            key={groupName}
+            title={groupName}
+            books={books}
+            viewMode={viewMode}
+          />
+        ))}
+      </div>
+    );
+  };
+
+  if (viewMode === "LIST") {
+    return (
+      <>
+        <p className="mt-4 flex items-center gap-2 font-literary text-xl font-semibold">
+          <span className="ribbon text-sm" aria-hidden="true" />
+          わたしの本棚
+          <span className="ml-1 text-sm text-muted">
+            {sortedBooks.length} 冊
+          </span>
+        </p>
+        {sections()}
+      </>
     );
   }
 
-  const groupBooks = (books: Book[], groupOption: GroupOption) => {
-    switch (groupOption) {
-      case "NONE":
-        return new Map([["すべて", books]]);
-      case "AUTHOR":
-        return Map.groupBy(books, (book) => book.author || "作者不明");
-      case "PUBLISHER":
-        return Map.groupBy(books, (book) => book.publisher || "出版社不明");
-      case "SERIES":
-        return Map.groupBy(books, (book) => book.series || "シリーズ不明");
-    }
-  };
-
-  const groupedBooks = groupBooks(sortedBooks, groupOption);
-
   return (
-    <div>
-      {[...groupedBooks.entries()].map(([groupName, books]) => (
-        <BookshelfSection
-          key={groupName}
-          title={groupName}
-          books={books}
-          viewMode={viewMode}
-        />
-      ))}
-    </div>
+    <ShelfEdition books={sortedBooks} filterStatus={filterStatus}>
+      {sections()}
+    </ShelfEdition>
   );
 };
 

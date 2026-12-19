@@ -1,15 +1,10 @@
 "use client";
 
 import { Suspense, useState, useSyncExternalStore } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import {
-  RiAddLine,
-  RiBarChartLine,
-  RiBookmark3Line,
-  RiListCheck2,
-} from "react-icons/ri";
+import { RiAddLine } from "react-icons/ri";
+import "./shelf-controls.css";
 import { useGetBooks } from "./hooks/useGetBooks";
 import BookshelfList from "@/components/ui/BookShelfList";
 import BookshelfToolbar from "@/components/ui/BookshelfToolbar";
@@ -132,55 +127,44 @@ const BookshelfContent = () => {
 };
 
 const Page = () => (
-  <main className="mx-auto max-w-295 px-5 pb-24 pt-7 text-[#293630] sm:px-8 sm:pt-12">
-    <header className="flex flex-col justify-between gap-4 md:flex-row md:items-end md:gap-6">
-      <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-        <div className="min-w-0">
-          <h1 className="font-serif-jp text-3xl font-semibold tracking-[-0.04em] sm:text-[42px]">
-            わたしの本棚
-          </h1>
-          <p className="mt-2 text-xs leading-6 text-[#526158] sm:text-sm">
-            読みたい気持ちも、読んだ思い出も。
-          </p>
-        </div>
-        <Image
-          src="/loose-library.png"
-          alt=""
-          width={128}
-          height={128}
-          sizes="(min-width: 1024px) 128px, (min-width: 640px) 112px, (min-width: 386px) 104px, (min-width: 320px) 27vw, 84px"
-          className="size-[clamp(84px,27vw,104px)] shrink-0 object-contain sm:size-28 lg:size-32"
-        />
-      </div>
-
-      <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3 md:w-auto md:justify-end">
-        <Link
-          href="/bookshelf/lists"
-          className="inline-flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#344941]/15 bg-[#faf9f5] px-2.5 py-2 text-xs font-medium text-[#43584e] transition-colors hover:border-[#344941]/35 hover:bg-white sm:min-h-0 sm:w-fit sm:flex-none sm:gap-2 sm:px-5 sm:py-3 sm:text-sm"
-        >
-          <RiListCheck2 className="text-lg" aria-hidden="true" />
-          リスト
-        </Link>
-        <Link
-          href="/bookshelf/collections"
-          className="inline-flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#344941]/15 bg-[#faf9f5] px-2.5 py-2 text-xs font-medium text-[#43584e] transition-colors hover:border-[#344941]/35 hover:bg-white sm:min-h-0 sm:w-fit sm:flex-none sm:gap-2 sm:px-5 sm:py-3 sm:text-sm"
-        >
-          <RiBookmark3Line className="text-lg" aria-hidden="true" />
-          本10選
-        </Link>
-        <Link
-          href="/bookshelf/stats"
-          className="inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-[#344941]/15 bg-[#faf9f5] px-2.5 py-2 text-xs font-medium text-[#43584e] transition-colors hover:border-[#344941]/35 hover:bg-white sm:w-fit sm:gap-2 sm:px-5 sm:py-3 sm:text-sm"
-        >
-          <RiBarChartLine className="shrink-0 text-lg" aria-hidden="true" />
-          読書の振り返り
-        </Link>
-        <Link
-          href="/books/search"
-          className="inline-flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#344941] px-2.5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#263a33] sm:min-h-0 sm:w-fit sm:flex-none sm:gap-2 sm:px-5 sm:py-3 sm:text-sm"
-          aria-label="本を探して本棚に追加"
-        >
-          <RiAddLine className="text-lg font-light" aria-hidden="true" />
+  <div className="mx-auto max-w-295 px-1 pb-24 text-ink sm:px-6">
+    <header>
+      <h1 className="sr-only">わたしの本棚</h1>
+      <div className="shelf-actions">
+        <nav aria-label="本棚のメニュー">
+          <Link href="/bookshelf/lists">
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M9 4h17v24H9a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z" />
+              <path d="M10 4v19m16 0H9a3 3 0 0 0-3 3m8-14h8m-8 4h6" />
+              <path className="shelf-foil" d="M18 3h5v7l-2.5-1.8L18 10Z" />
+            </svg>
+            リスト
+          </Link>
+          <Link href="/bookshelf/collections">
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              <path d="m10 18-4 11 6-2 3 3 2-9m5-3 4 11-6-2-3 3-1-4" />
+              <circle cx="16" cy="12" r="9.5" fill="var(--color-paper)" />
+              <path
+                className="shelf-foil"
+                d="m16 5 2 4.6 5 .5-3.8 3.5 1 5-4.2-2.5-4.2 2.5 1-5L9 10l5-.5Z"
+              />
+            </svg>
+            本10選
+          </Link>
+          <Link href="/bookshelf/stats">
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M3 28h26M5 25v-8h4v8m5 0V12h4v13m5 0V7h4v18" />
+              <path
+                className="shelf-foil"
+                d="M8 1q.8 5.6 6 6-5.2.5-6 6-.6-5.5-6-6 5.4-.4 6-6Z"
+              />
+            </svg>
+            <span className="hidden sm:inline">読書の振り返り</span>
+            <span className="sm:hidden">振り返り</span>
+          </Link>
+        </nav>
+        <Link href="/books/search" className="shelf-add" aria-label="本を追加">
+          <RiAddLine aria-hidden="true" />
           本を追加
         </Link>
       </div>
@@ -189,7 +173,7 @@ const Page = () => (
     <Suspense fallback={<BookshelfSkeleton />}>
       <BookshelfContent />
     </Suspense>
-  </main>
+  </div>
 );
 
 export default Page;

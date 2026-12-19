@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import "./globals.css";
 import Header from "@/components/layout/Header";
@@ -7,16 +6,6 @@ import Footer from "@/components/layout/Footer";
 import AmplifyProvider from "@/components/providers/AmplifyProvider";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { QueryProvider } from "@/components/providers/QueryProvider";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 const siteUrl = new URL(
   process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
@@ -72,11 +61,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="ja"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="flex min-h-dvh flex-col bg-[#f7f5f0] text-stone-900">
+    <html lang="ja" className="h-full antialiased">
+      <body className="flex min-h-dvh flex-col bg-paper text-stone-900">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -90,7 +76,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <AuthProvider>
           <QueryProvider>
             <Header />
-            <main className="flex-1 bg-[#f7f5f0]">
+            <main className="flex-1 bg-paper">
               <div className="p-3">{children}</div>
             </main>
             <Footer />

@@ -78,15 +78,17 @@ export default function LoginButton({ label = "ログイン", className }: Props
             style={{ width: "100vw", height: "100dvh" }}
             role="dialog"
             aria-modal="true"
+            aria-label="本棚をはじめる"
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setIsOpen(false);
+            }}
             onClick={() => setIsOpen(false)}
           >
             <div
               className="w-full max-w-102.5 border border-[#293630]/10 bg-[#f7f5ef] p-7 shadow-[0_24px_60px_rgb(43_56_50/20%)] sm:p-9"
               onClick={(e) => e.stopPropagation()}
             >
-              <p className="text-[10px] tracking-[0.18em] text-[#7c8982]">
-                WELCOME
-              </p>
+              <span className="ribbon" aria-hidden="true" />
               <h2 className="mt-2 font-serif-jp text-2xl font-medium text-[#293630]">
                 本棚をはじめる
               </h2>
@@ -95,15 +97,11 @@ export default function LoginButton({ label = "ログイン", className }: Props
               </p>
               <button
                 type="button"
+                autoFocus
                 onClick={handleGoogleLogin}
                 className="mt-7 flex w-full items-center justify-center gap-3 rounded-md border border-[#293630]/15 bg-white px-5 py-3.5 text-sm text-[#405048] transition-colors hover:bg-[#f3f1eb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60736a]"
               >
-                <Image
-                  src="/google_logo.svg"
-                  alt="Google"
-                  width={22}
-                  height={20}
-                />
+                <Image src="/google_logo.svg" alt="" width={22} height={20} />
                 Googleでログイン
               </button>
 

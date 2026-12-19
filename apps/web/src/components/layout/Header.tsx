@@ -22,8 +22,8 @@ const Header = () => {
   const isSearch = pathname === "/books/search";
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-[#344941]/12 bg-[#f5f3ed]/95 backdrop-blur-md">
-      <div className="mx-auto flex h-17 max-w-295 items-center justify-between gap-2 px-3 sm:gap-5 sm:px-8">
+    <header className="sticky top-0 z-40 w-full border-b border-[#344941]/12 bg-paper">
+      <div className="mx-auto flex h-16 sm:h-20 max-w-310 items-center justify-between gap-2 px-3 sm:gap-5 sm:px-8">
         <Link
           href="/"
           className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md text-[#293630] transition-colors hover:text-[#50665c] sm:gap-2"
@@ -31,11 +31,11 @@ const Header = () => {
           <Image
             src="/logo.png"
             alt=""
-            width={28}
-            height={20}
-            className="h-auto w-6 sm:w-7"
+            width={36}
+            height={36}
+            className="h-auto w-7 sm:w-9"
           />
-          <span className="whitespace-nowrap text-sm font-semibold tracking-[0.07em] sm:text-lg">
+          <span className="whitespace-nowrap font-literary text-lg font-bold tracking-[0.09em] sm:text-2xl">
             つみほん
           </span>
         </Link>
@@ -45,6 +45,22 @@ const Header = () => {
             aria-label="メインナビゲーション"
             className="flex items-center gap-0.5 sm:gap-1"
           >
+            {!user && (
+              <>
+                <Link
+                  href="/guides"
+                  className={`${navigationLinkClass} max-md:hidden`}
+                >
+                  使い方
+                </Link>
+                <Link
+                  href="/blog"
+                  className={`${navigationLinkClass} max-md:hidden`}
+                >
+                  ブログ
+                </Link>
+              </>
+            )}
             {user && (
               <Link
                 href="/bookshelf"
@@ -86,8 +102,8 @@ const Header = () => {
             </>
           ) : (
             <LoginButton
-              label="本棚をつくる"
-              className="min-h-11 whitespace-nowrap rounded-lg bg-[#344941] px-3 text-xs font-medium text-white transition-colors hover:bg-[#263a33] sm:px-4 sm:text-sm"
+              label="ログイン"
+              className="min-h-11 whitespace-nowrap rounded-md border border-ink/60 px-3 text-xs font-medium text-ink hover:bg-linen sm:px-6 sm:text-sm"
             />
           )}
         </div>
