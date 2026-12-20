@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
 import Form from "next/form";
-import Image from "next/image";
+import MastIcon from "@/components/layout/MastIcon";
+import { binding, NightDesk } from "@/components/blog/JournalArt";
+import { categoryIcons } from "@/components/blog/categoryIcons";
+import "./journal.css";
+import GenreIndex from "@/components/blog/GenreIndex";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import {
-  RiArrowDownLine,
-  RiArrowRightSLine,
-  RiArticleLine,
-  RiSearchLine,
-} from "react-icons/ri";
-import { categoryIcons } from "@/components/blog/categoryIcons";
+import { RiArticleLine } from "react-icons/ri";
 import { blogCategories } from "@/data/blogCategories";
 import BlogPostList from "@/components/blog/BlogPostList";
+import {
+  BlogSearchHeading,
+  EmptySearch,
+} from "@/components/blog/BlogSearchResults";
 import BlogPostPreviewList from "@/components/blog/BlogPostPreviewList";
 import BlogPagination from "@/components/blog/BlogPagination";
 import { getBlogPostDates } from "@/lib/blogPostDates";
@@ -25,6 +27,16 @@ import { getBlogPostPage, isMicrocmsConfigured } from "@/lib/microcms";
 import { getPopularBlogPosts } from "@/lib/popularBlogPosts";
 
 type Props = { searchParams: BlogSearchParams };
+
+function FeatureGenre({ genre }: { genre: (typeof blogCategories)[number] }) {
+  const Icon = categoryIcons[genre.icon];
+  return (
+    <span>
+      <Icon aria-hidden="true" />
+      {genre.name}
+    </span>
+  );
+}
 
 export async function generateMetadata({
   searchParams,
@@ -59,7 +71,6 @@ export default async function BlogPage({ searchParams }: Props) {
   if (!error && page > totalPages) notFound();
   const configured = isMicrocmsConfigured();
   const listTitle = page === 1 ? "新着記事" : "記事一覧";
-  const sectionTitle = keyword ? `「${keyword}」の検索結果` : listTitle;
   const featuredPost = page === 1 && !keyword && !error ? posts[0] : undefined;
   const listedPosts = featuredPost ? posts.slice(1) : posts;
   const featuredCategory = featuredPost
@@ -70,223 +81,228 @@ export default async function BlogPage({ searchParams }: Props) {
     : undefined;
 
   return (
-    <div className="bg-[#f7f5f0] text-[#293630]">
-      <div className="mx-auto max-w-265 px-5 pb-20 pt-7 sm:px-8 sm:pb-28 sm:pt-12">
-        <header
-          className={`border-b-2 border-[#b56d48] bg-[#20372f] px-5 text-[#f8f5ee] sm:px-9 ${keyword ? "py-4 sm:py-5" : "py-6 sm:py-9"}`}
-        >
-          <div>
-            <h1 className="font-serif-jp text-[clamp(1.375rem,7vw,2rem)] font-semibold tracking-[-0.045em] sm:text-[42px]">
-              つみほんブログ
-            </h1>
-            {!keyword && (
-              <p className="mt-2 max-w-110 text-sm leading-7 text-[#e9e3d7] sm:text-base">
-                積読の整理、読書記録、おすすめの本。読書と本棚を楽しむヒントをお届けします。
-              </p>
-            )}
-            {!keyword && posts.length > 0 && (
-              <a
-                href={
-                  listedPosts.length > 0
-                    ? "#latest-heading"
-                    : "#featured-blog-post"
-                }
-                className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-medium underline decoration-[#f8f5ee]/45 underline-offset-4 hover:decoration-current sm:mt-3"
-              >
-                {listedPosts.length > 0 ? listTitle : "最新の記事"}を見る
-                <RiArrowDownLine aria-hidden="true" />
-              </a>
-            )}
-          </div>
-        </header>
-
+    <div className="journal journal-index">
+      <header className="journal-mast">
+        <div className="journal-name">
+          <h1>
+            <svg
+              className="journal-seal"
+              viewBox="0 0 104 100"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <circle cx="49" cy="51" r="46" />
+              <circle
+                cx="49"
+                cy="51"
+                r="41.5"
+                fill="none"
+                stroke="#ecc481"
+                strokeWidth="1.4"
+              />
+              <path
+                fill="#ffda90"
+                d="M34 21a12 12 0 1 0 10 16Q29 38 34 21ZM50 14q1 7 6 8-5 1-6 8-1-7-6-8 5-1 6-8ZM17 42l2 4 4 2-4 1-2 5-1-5-4-1 4-2Z"
+              />
+              <path
+                fill="#ffeac1"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinejoin="round"
+                d="M42 60Q42 26 99 4L87 28l-16 9 10-2-7 10-13 4 7 1Q58 59 42 60Z"
+              />
+              <path
+                fill="none"
+                stroke="#9e572e"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                d="M39 62Q56 40 86 17"
+              />
+              <path fill="#e8b76d" d="M32 64h14v3q6 2 6 10H26q0-8 6-10Z" />
+              <path fill="#fff3d2" d="M30 60h18v5H30Z" />
+              <path d="M39 66q1 4 5 5-4 1-5 5-1-4-5-5 4-1 5-5Z" />
+              <path
+                fill="#ffda90"
+                d="M67 55q1 8 7 9-6 1-7 9-1-8-7-9 6-1 7-9ZM26 79h46v1.5H26Z"
+              />
+            </svg>
+            <span>つみほん</span>
+            <span className="journal-imprint">ブログ</span>
+          </h1>
+          {!keyword && (
+            <p>
+              積読の整理、読書記録、おすすめの本。
+              <br />
+              読書と本棚を楽しむヒントをお届けします。
+            </p>
+          )}
+        </div>
         <Form
           action="/blog"
           role="search"
           aria-label="ブログ内検索"
-          className="mt-5 max-w-155 border-y border-[#849487]/45 bg-[#e9e3d7]/60 px-3 pt-2 pb-4 sm:mt-7 sm:px-5 sm:pb-5"
+          className="journal-search"
         >
-          <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-2">
-            <label
-              htmlFor="blog-keyword"
-              className="font-serif-jp text-base font-semibold text-[#20372f]"
-            >
-              ブログ内検索
-            </label>
-            {keyword && (
-              <Link
-                href="/blog"
-                className="inline-flex min-h-11 shrink-0 items-center text-sm text-[#40584e] underline decoration-[#40584e]/50 underline-offset-4 hover:decoration-current"
-              >
-                検索を解除
-              </Link>
-            )}
-          </div>
-          <div className="flex gap-2">
-            <input
-              key={keyword}
-              id="blog-keyword"
-              type="search"
-              name="q"
-              defaultValue={keyword}
-              enterKeyHint="search"
-              placeholder="例：積読"
-              className="min-h-12 min-w-0 flex-1 rounded-xs border border-[#849487] bg-[#f8f5ee] px-3 text-base text-[#20372f] placeholder:text-[#647069] focus:border-[#20372f] focus:outline-2 focus:outline-offset-1 focus:outline-[#50665c]"
-            />
-            <button
-              type="submit"
-              className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xs bg-[#20372f] px-4 text-sm font-semibold text-[#f8f5ee] transition-colors hover:bg-[#344f41] sm:px-5"
-            >
-              <RiSearchLine
-                aria-hidden="true"
-                className="hidden text-base sm:block"
-              />
-              検索
-            </button>
-          </div>
+          <label className="sr-only" htmlFor="blog-keyword">
+            ブログ内検索
+          </label>
+          <svg className="search-ribbon" viewBox="0 0 20 36" aria-hidden="true">
+            <path fill="#ac5033" d="M0 0h20v36l-10-6-10 6Z" />
+            <path fill="#ffe0a1" d="M10 11q1 6 6 7-5 1-6 7-1-6-6-7 5-1 6-7Z" />
+          </svg>
+          <input
+            key={keyword}
+            id="blog-keyword"
+            type="search"
+            name="q"
+            defaultValue={keyword}
+            enterKeyHint="search"
+            placeholder="キーワードで探す"
+          />
+          <button type="submit">
+            <MastIcon item="/books/search" />
+            検索
+          </button>
         </Form>
-
-        {featuredPost && (
-          <section
-            id="featured-blog-post"
-            aria-labelledby="featured-blog-heading"
-            className="mt-8 scroll-mt-24 sm:mt-11"
-          >
-            <h2
-              id="featured-blog-heading"
-              className="border-b border-[#849487]/40 pb-3 font-serif-jp text-xl font-semibold sm:text-2xl"
+      </header>
+      {!keyword && (
+        <nav className="journal-index-links" aria-label="ブログの目次">
+          {posts.length > 0 && (
+            <a
+              className="index-new"
+              href={
+                listedPosts.length ? "#latest-heading" : "#featured-blog-post"
+              }
             >
-              最新の記事
-            </h2>
-            <article>
-              <Link
-                href={`/blog/${featuredPost.id}`}
-                className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-[#849487]/40 bg-[#f8f5ee] px-3 py-5 sm:grid-cols-[minmax(0,1fr)_11rem] sm:gap-x-8 sm:px-7 sm:py-7"
-              >
-                <p className="col-start-1 row-start-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs text-[#526158] sm:self-end">
+              <svg viewBox="0 0 40 36" fill="currentColor" aria-hidden="true">
+                <path d="M20 2q1 6 6 7-5 1-6 7-1-6-6-7 5-1 6-7ZM9 6l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z" />
+                <path
+                  fill="var(--paper)"
+                  d="M5 15q9 0 14 5v11q-6-5-14-5Zm30 0q-9 0-14 5v11q6-5 14-5Z"
+                />
+                <path
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  d="M2 18v11q9 0 18 5 9-5 18-5V18"
+                />
+                <path d="M24 17Q26 9 33 6l-1 7q-4 1-8 4Z" />
+              </svg>
+              <span>{listedPosts.length ? listTitle : "最新の記事"}</span>
+            </a>
+          )}
+          <a className="index-genres" href="#categories-heading">
+            <svg viewBox="0 0 40 36" fill="currentColor" aria-hidden="true">
+              <path d="M1 31h38v3H1ZM4 9h8v20H4Zm18 0 7-2 7 20-7 2Z" />
+              <path fill="var(--paper)" d="M14 3h7v26h-7Z" />
+              <path
+                stroke="var(--binding)"
+                strokeWidth="2"
+                d="M6 14h4m6-6h3m-3 16h3m7-10 3-1m1 10 3-1"
+              />
+            </svg>
+            <span>
+              ジャンル<span className="journal-wide">から探す</span>
+            </span>
+          </a>
+          {popularPosts.length > 0 && (
+            <a className="index-popular" href="#popular-blog-posts">
+              <svg viewBox="0 0 40 36" fill="currentColor" aria-hidden="true">
+                <path d="M8 12l7 5 5-10 5 10 7-5-3 12H11Zm3 14h18v3H11Z" />
+                <path
+                  fill="var(--paper)"
+                  d="M20 0l2 3-2 3-2-3ZM1 8l3-1 1-4 1 4 3 1-3 1-1 4-1-4Zm30 0 3-1 1-4 1 4 3 1-3 1-1 4-1-4Z"
+                />
+                <path fill="var(--binding)" d="m20 16 3 4-3 3-3-3Z" />
+              </svg>
+              <span className="journal-wide">よく読まれている記事</span>
+              <span className="journal-short">人気記事</span>
+            </a>
+          )}
+        </nav>
+      )}
+
+      {featuredPost && (
+        <section
+          id="featured-blog-post"
+          aria-labelledby="featured-blog-heading"
+        >
+          <h2 id="featured-blog-heading">
+            <svg viewBox="0 0 16 18" aria-hidden="true" fill="currentColor">
+              <path d="M8 0q1 8 8 9-7 1-8 9Q7 10 0 9 7 8 8 0Z" />
+            </svg>
+            最新の記事
+          </h2>
+          <article>
+            <Link
+              href={`/blog/${featuredPost.id}`}
+              className="journal-feature"
+              style={binding(featuredCategory)}
+              aria-labelledby="featured-title featured-read"
+            >
+              <NightDesk />
+              <div className="feature-page">
+                <p className="feature-imprint">
                   {featuredCategory && (
-                    <span className="font-medium text-[#825237]">
-                      {featuredCategory.name}
-                    </span>
+                    <FeatureGenre genre={featuredCategory} />
                   )}
                   {featuredDate && (
                     <time dateTime={featuredDate.dateTime}>
+                      <span className="sr-only">公開日</span>
                       {featuredDate.label}
                     </time>
                   )}
                 </p>
-                <div className="col-span-2 col-start-1 row-start-2 min-w-0 sm:col-span-1 sm:self-start">
-                  <h3 className="wrap-anywhere font-serif-jp text-xl leading-snug font-semibold text-[#20372f] underline-offset-4 group-hover:underline sm:text-[1.65rem]">
-                    {featuredPost.title}
-                  </h3>
-                  {featuredPost.description && (
-                    <p className="mt-3 line-clamp-2 wrap-anywhere text-sm leading-7 text-[#526158]">
-                      {featuredPost.description}
-                    </p>
-                  )}
+                <h3 id="featured-title">{featuredPost.title}</h3>
+                {featuredPost.description && (
+                  <p className="journal-lede">{featuredPost.description}</p>
+                )}
+                <div className="feature-turn">
+                  <span id="featured-read">
+                    記事を読む
+                    <svg viewBox="0 0 36 16" aria-hidden="true">
+                      <path fill="currentColor" d="M0 8l4-3 4 3-4 3Z" />
+                      <path
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        d="M5 8h28l-7-6m7 6-7 6"
+                      />
+                    </svg>
+                  </span>
                 </div>
-                <div className="col-start-2 row-start-1 flex items-center justify-end gap-1.5 sm:row-span-2 sm:gap-4">
-                  <Image
-                    src={
-                      featuredCategory?.illustration ??
-                      "/loose-reading-books.png"
-                    }
-                    alt=""
-                    width={120}
-                    height={120}
-                    className="size-11 object-contain sm:size-28"
-                  />
-                  <RiArrowRightSLine
-                    className="shrink-0 text-xl text-[#40584e]"
-                    aria-hidden="true"
-                  />
-                </div>
-              </Link>
-            </article>
-          </section>
-        )}
-
-        {error && process.env.NODE_ENV === "development" && (
-          <p className="mt-8 border border-red-900/20 bg-red-50 px-4 py-3 text-xs leading-6 text-red-900">
-            <span className="font-medium">microCMS の取得エラー:</span> {error}
-          </p>
-        )}
-
-        <section
-          hidden={Boolean(keyword)}
-          className="mt-8 sm:mt-11"
-          aria-labelledby="categories-heading"
-        >
-          <h2
-            id="categories-heading"
-            className="font-serif-jp text-xl font-medium sm:text-2xl"
-          >
-            ジャンルから探す
-          </h2>
-          <ul className="mt-4 grid grid-cols-2 gap-x-3 border-t border-[#344941]/12 sm:mt-6 sm:gap-x-12">
-            {blogCategories.map((category) => {
-              const Icon = categoryIcons[category.icon];
-              return (
-                <li
-                  key={category.slug}
-                  className="min-w-0 border-b border-[#344941]/12"
-                >
-                  <Link
-                    href={`/blog/category/${category.slug}`}
-                    className="group grid h-full grid-cols-[auto_minmax(0,1fr)_auto] grid-rows-[auto_1fr] items-center gap-x-1.5 gap-y-1 py-3 transition-colors hover:text-[#43584e] sm:gap-x-3 sm:py-5"
-                  >
-                    <Icon
-                      className="text-base text-[#526158] sm:text-lg"
-                      aria-hidden="true"
-                    />
-                    <span className="font-serif-jp text-[13px] font-medium leading-snug underline-offset-4 group-hover:underline sm:text-base">
-                      {category.name}
-                    </span>
-                    <RiArrowRightSLine
-                      className="text-sm text-[#65736c] transition-transform group-hover:translate-x-0.5"
-                      aria-hidden="true"
-                    />
-                    <span className="col-span-3 self-start text-xs leading-5 text-[#526158] sm:col-span-2 sm:col-start-2">
-                      {category.description}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+              </div>
+            </Link>
+          </article>
         </section>
-        <BlogPostPreviewList
-          headingId="popular-blog-posts"
-          heading="よく読まれている記事"
-          posts={popularPosts}
-          ordered
-        />
+      )}
+      {error && process.env.NODE_ENV === "development" && (
+        <p className="mt-8 border border-red-900/20 bg-red-50 px-4 py-3 text-xs leading-6 text-red-900">
+          <span className="font-medium">microCMS の取得エラー:</span> {error}
+        </p>
+      )}
+
+      <div className={keyword ? "journal-results" : "journal-columns"}>
         {listedPosts.length > 0 || keyword ? (
-          <section
-            className={keyword ? "mt-7 sm:mt-10" : "mt-10 sm:mt-14"}
-            aria-labelledby="latest-heading"
-          >
-            <h2
-              id="latest-heading"
-              className={`scroll-mt-24 wrap-anywhere font-serif-jp text-xl font-semibold sm:text-2xl ${
-                keyword
-                  ? "relative border-t border-[#849487]/55 pt-3 text-[#20372f] before:absolute before:-top-px before:left-0 before:h-0.5 before:w-9 before:bg-[#b56d48]"
-                  : "mb-4"
-              }`}
-            >
-              {page === 1 ? sectionTitle : `${sectionTitle}（${page}ページ目）`}
-            </h2>
-            {keyword && !error && (
-              <p className="mt-1 mb-3 text-sm leading-6 tabular-nums text-[#526158]">
-                {totalCount.toLocaleString("ja-JP")}件
-              </p>
+          <section className="journal-latest" aria-labelledby="latest-heading">
+            {keyword ? (
+              <BlogSearchHeading
+                keyword={keyword}
+                page={page}
+                count={error ? null : totalCount}
+              />
+            ) : (
+              <h2 id="latest-heading" className="journal-heading">
+                {page === 1 ? listTitle : `${listTitle}（${page}ページ目）`}
+              </h2>
             )}
             {listedPosts.length > 0 ? (
               <>
                 <BlogPostList
                   posts={listedPosts}
                   titleAs="h3"
-                  searchResults={Boolean(keyword)}
+                  keyword={keyword}
+                  page={page}
                 />
                 <BlogPagination
                   path="/blog"
@@ -297,11 +313,7 @@ export default async function BlogPage({ searchParams }: Props) {
                 />
               </>
             ) : (
-              <p className="mt-3 border-y border-[#849487]/40 py-5 text-sm leading-7 text-[#526158]">
-                {error
-                  ? "記事を検索できませんでした。時間をおいてお試しください。"
-                  : "該当する記事が見つかりませんでした。別のキーワードでお試しください。"}
-              </p>
+              <EmptySearch failed={Boolean(error)} keyword={keyword} />
             )}
           </section>
         ) : featuredPost ? null : (
@@ -320,6 +332,22 @@ export default async function BlogPage({ searchParams }: Props) {
                 ? "時間をおいてお試しください。"
                 : "記事の公開準備を進めています。"}
             </p>
+          </div>
+        )}
+        {!keyword && (
+          <div className="journal-rail">
+            <section aria-labelledby="categories-heading">
+              <h2 className="journal-heading" id="categories-heading">
+                ジャンルから探す
+              </h2>
+              <GenreIndex />
+            </section>
+            <BlogPostPreviewList
+              headingId="popular-blog-posts"
+              heading="よく読まれている記事"
+              posts={popularPosts}
+              ordered
+            />
           </div>
         )}
       </div>

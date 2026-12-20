@@ -137,12 +137,39 @@ function renderImageEmbed(
 ) {
   return `<div class="blog-rakuten-embed-row${viewport ? ` blog-rakuten-embed-row--${viewport}` : ""}">
     ${renderFrame(source, imageSize)}
-    <a class="blog-rakuten-embed-link" href="${escapeAttribute(href)}" target="_blank" rel="nofollow sponsored noopener">楽天市場で見る <span aria-hidden="true">↗</span></a>
+    <div class="blog-rakuten-counter">
+      <span class="blog-rakuten-sign" aria-hidden="true">夜汽車の売店</span>
+      <a class="blog-rakuten-embed-link" href="${escapeAttribute(href)}" target="_blank" rel="nofollow sponsored noopener">
+        <span>楽天市場<wbr>で見る<span class="sr-only">（新しいタブで開く）</span></span>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8">
+          <path d="M14 4h6v6M20 4l-9 9M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/>
+        </svg>
+      </a>
+    </div>
   </div>
   `;
 }
 
-export function renderRakutenProductEmbeds(html: string) {
+// Keep the welcome and send-off, changing the middle of each shift.
+const kioskShifts = [
+  ["welcome", "read", "ticket", "nap", "star", "wave"],
+  ["welcome", "star", "nap", "read", "ticket", "wave"],
+  ["welcome", "ticket", "read", "star", "nap", "wave"],
+  ["welcome", "nap", "star", "ticket", "read", "wave"],
+] as const;
+
+export function renderRakutenProductEmbeds(html: string, articleId = "") {
+  const firstShift = articleId.charCodeAt(0) || 0;
+  let index = 0;
+  function renderKiosk(rows: string) {
+    // Count each valid product once, even when it has two responsive images.
+    const shift = firstShift + Math.floor(index / kioskShifts[0].length);
+    const poses = kioskShifts[shift % kioskShifts.length];
+    const pose = poses[index % poses.length];
+    index++;
+    return `<div class="blog-rakuten-embed blog-rakuten-embed--image" data-kiosk="${pose}">${rows}</div>`;
+  }
+
   const codeBlocks =
     /<pre\b[^>]*>\s*<code\b[^>]*>([\s\S]*?)<\/code>\s*<\/pre>/gi;
   return html.replace(codeBlocks, (block, encoded: string) => {
@@ -155,13 +182,15 @@ export function renderRakutenProductEmbeds(html: string) {
         (product) => product?.imageSize === 300 || product?.imageSize === 240,
       );
       if (wide?.destination && wide.destination === narrow?.destination) {
-        return `<div class="blog-rakuten-embed blog-rakuten-embed--image">${renderImageEmbed(wide, "wide")}${renderImageEmbed(narrow, "narrow")}</div>`;
+        return renderKiosk(
+          renderImageEmbed(wide, "wide") + renderImageEmbed(narrow, "narrow"),
+        );
       }
       return block;
     }
 
     const product = getRakutenProduct(source);
     if (!product) return block;
-    return `<div class="blog-rakuten-embed blog-rakuten-embed--image">${renderImageEmbed(product)}</div>`;
+    return renderKiosk(renderImageEmbed(product));
   });
 }

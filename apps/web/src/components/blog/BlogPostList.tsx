@@ -1,89 +1,96 @@
 import Link from "next/link";
-import {
-  RiArrowRightLine,
-  RiCalendarLine,
-  RiHistoryLine,
-} from "react-icons/ri";
+import { Fragment } from "react";
+import { RiArrowRightLine } from "react-icons/ri";
 import { getBlogPostDates } from "@/lib/blogPostDates";
-import type { BlogListPost } from "@/lib/microcms";
+import { BLOG_PAGE_SIZE, type BlogListPost } from "@/lib/microcms";
+import { binding, genreFor, StoryCover, type Genre } from "./JournalArt";
+import { categoryIcons } from "./categoryIcons";
+
+// Keep the first hit in view even when the description is clamped on mobile.
+function excerpt(text: string, keyword: string) {
+  if (!keyword) return text;
+  const hit = text.indexOf(keyword);
+  if (hit < 30) return text;
+  const before = Array.from(text.slice(0, hit)).slice(-14).join("");
+  const sentence = before.search(/[。！？]/);
+  const prefix =
+    sentence < 0 ? "…" + before : before.slice(sentence + 1).trimStart();
+  return prefix + text.slice(hit);
+}
+
+function highlight(text: string, keyword: string) {
+  if (!keyword || !text.includes(keyword)) return text;
+  return text.split(keyword).map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 && <mark>{keyword}</mark>}
+      {part}
+    </Fragment>
+  ));
+}
 
 export default function BlogPostList({
   posts,
   titleAs: Title = "h2",
   currentCategory,
-  searchResults = false,
+  keyword = "",
+  page,
 }: {
   posts: BlogListPost[];
   titleAs?: "h2" | "h3";
-  currentCategory?: string;
-  searchResults?: boolean;
+  currentCategory?: Genre;
+  keyword?: string;
+  page: number;
 }) {
-  const fullWidthTitles = Boolean(currentCategory) || searchResults;
-  return (
-    <div className="divide-y divide-[#293630]/12 border-y border-[#293630]/12">
-      {posts.map((post) => {
-        const { published, revised } = getBlogPostDates(post);
-        const categories = Array.isArray(post.category)
-          ? post.category.filter((category) => category !== currentCategory)
-          : [];
+  // The main index displays the newest article separately above the numbered list.
+  const featuredCount = !currentCategory && !keyword && page > 1 ? 1 : 0;
+  const firstIndex = (page - 1) * BLOG_PAGE_SIZE - featuredCount;
 
+  return (
+    <div className="journal-list">
+      {posts.map((post, index) => {
+        const { published, revised } = getBlogPostDates(post);
+        const categories = post.category?.filter(
+          (name) => name !== currentCategory?.name,
+        );
+        const genre = genreFor(categories);
+        const Icon = genre ? categoryIcons[genre.icon] : null;
         return (
           <article key={post.id}>
-            <Link
-              href={`/blog/${post.id}`}
-              className="group grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 py-5 sm:grid-cols-[136px_minmax(0,1fr)_auto] sm:items-start sm:gap-x-6 sm:py-7"
-            >
-              <div
-                className={`${fullWidthTitles ? "col-span-1" : "col-span-2"} col-start-1 row-start-1 flex flex-wrap gap-x-3 gap-y-1 text-xs leading-5 tabular-nums text-[#526158] sm:col-span-1 sm:flex-col sm:pt-1`}
-              >
-                <span
-                  className="inline-flex items-center gap-1.5 whitespace-nowrap"
-                  title="公開日"
-                >
-                  <RiCalendarLine
-                    className="shrink-0 text-sm"
-                    aria-hidden="true"
-                  />
-                  <span className="sr-only">公開日</span>
-                  <time dateTime={published.dateTime}>{published.label}</time>
-                </span>
-                {revised && (
-                  <span
-                    className="inline-flex items-center gap-1.5 whitespace-nowrap"
-                    title="更新日"
-                  >
-                    <RiHistoryLine
-                      className="shrink-0 text-sm"
-                      aria-hidden="true"
-                    />
-                    <span className="sr-only">更新日</span>
-                    <time dateTime={revised.dateTime}>{revised.label}</time>
-                  </span>
-                )}
-              </div>
-              <div
-                className={`${fullWidthTitles ? "col-span-2" : "col-span-1"} col-start-1 row-start-2 min-w-0 sm:col-span-1 sm:col-start-2 sm:row-start-1`}
-              >
-                {categories.length > 0 && (
-                  <p className="mb-1 text-xs leading-5 text-[#526158]">
-                    {categories.join(" ・ ")}
-                  </p>
-                )}
-                <Title className="wrap-anywhere font-serif-jp text-lg font-semibold leading-snug underline-offset-4 group-hover:underline sm:text-xl">
-                  {post.title}
-                </Title>
-                {post.description && (
-                  <p
-                    className={`mt-2 wrap-anywhere text-sm leading-6 text-[#526158] ${searchResults ? "line-clamp-3" : "line-clamp-2"}`}
-                  >
-                    {post.description}
-                  </p>
-                )}
-              </div>
-              <RiArrowRightLine
-                className={`${fullWidthTitles ? "row-start-1" : "row-start-2"} col-start-2 mt-1 text-base text-[#526158] motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5 sm:col-start-3 sm:row-start-1 sm:text-lg`}
-                aria-hidden="true"
+            <Link href={`/blog/${post.id}`}>
+              <StoryCover
+                index={firstIndex + index}
+                genre={currentCategory ?? genre}
+                numbered
               />
+              <div>
+                <p
+                  className="journal-meta"
+                  style={genre ? binding(genre) : undefined}
+                >
+                  {categories?.length ? (
+                    <span>
+                      {Icon && <Icon aria-hidden="true" />}
+                      {categories.join(" ・ ")}
+                    </span>
+                  ) : null}
+                  <time dateTime={published.dateTime}>
+                    <span className="sr-only">公開日</span>
+                    {published.label}
+                  </time>
+                  {revised && (
+                    <time dateTime={revised.dateTime}>
+                      更新 {revised.label}
+                    </time>
+                  )}
+                </p>
+                <Title>{highlight(post.title, keyword)}</Title>
+                {post.description && (
+                  <p className="line-clamp-2">
+                    {highlight(excerpt(post.description, keyword), keyword)}
+                  </p>
+                )}
+              </div>
+              <RiArrowRightLine aria-hidden="true" />
             </Link>
           </article>
         );

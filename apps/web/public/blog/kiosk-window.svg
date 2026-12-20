@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 172" fill="none">
+  <defs>
+    <path id="arch" d="M20 154V104a100 100 0 0 1 200 0v50Z"/>
+    <clipPath id="view"><use href="#arch"/></clipPath>
+    <path id="fir" d="m0 0 9 21H5l9 16H8l11 20h-38l11-20h-6l9-16h-4Z"/>
+    <path id="star" d="M0-6Q.6-.8 5 0 .6.8 0 6-.6.8-5 0-1-.8 0-6Z"/>
+    <g id="cheek">
+      <path fill="#b9785b" d="M24 13 13 25l12 4Z"/>
+      <path fill="#efc77d" d="M6 39q6-10 15-5-4 10-15 5Z"/>
+      <ellipse cx="13" cy="36" rx="2.4" ry="4.1" fill="#102829"/>
+      <path stroke="#bd9358" d="M12 47q14-4 27-3M12 51q15 0 24 4"/>
+      <path stroke="#102829" stroke-width="1.3" d="M0 51q2 5 7 2"/>
+    </g>
+    <g id="paw" stroke="#b99963">
+      <path fill="#f5e6bf" d="M-10 0c0-15 21-15 21 0q0 5-10 5t-11-5Z"/>
+      <path d="M-3 4V0m7 4V0"/>
+    </g>
+  </defs>
+
+  <!-- A brass-framed window looking across the railway viaduct. -->
+  <use href="#arch" fill="#182e48" stroke="#ae8548" stroke-width="2"/>
+  <g clip-path="url(#view)">
+    <g fill="#ffdc91">
+      <path d="M90 23a16 16 0 1 0 14 23 17 17 0 0 1-14-23Z"/>
+      <use href="#star" x="56" y="62"/><use href="#star" x="130" y="34"/>
+      <use href="#star" x="102" y="30" transform="translate(31 9) scale(.7)"/>
+      <use href="#star" x="186" y="83"/>
+      <circle cx="112" cy="17" r="1.2"/><circle cx="77" cy="64" r="1.2"/>
+      <circle cx="150" cy="42" r="1.5"/><circle cx="42" cy="81" r="1.4"/>
+      <circle cx="163" cy="75" r="1"/><circle cx="142" cy="54" r="1"/>
+    </g>
+    <path fill="#426783" d="m15 103 48-25 13 5 24-19 63 30 32-6 32 17v50H15Z"/>
+    <path fill="#71a39d" d="m15 90 45 16 37-14 28 6 54-12 47 28v40H15Z"/>
+    <path fill="#234c50" d="M22 106h192v4H22zm5 5h137v39h-4v-18a13 13 0 0 0-26 0v18h-6v-18a13 13 0 0 0-26 0v18h-6v-18a13 13 0 0 0-26 0v18h-6v-18a13 13 0 0 0-26 0v18H27Z"/>
+    <g fill="#103b34">
+      <use href="#fir" x="33" y="86"/><use href="#fir" x="54" y="113"/>
+      <use href="#fir" x="210" y="84"/><use href="#fir" x="186" y="104"/>
+    </g>
+    <path stroke="#efc77d" d="M172 17v28"/>
+    <path fill="#efc77d" d="m160 51 12-9 12 9-3 2-2 18h-14l-2-18Z"/>
+    <path fill="#bb593c" d="M163 53h18l-2 17h-14Z"/>
+    <path fill="#fff0b1" d="M166 54h12l-1 13h-10Z"/>
+    <path stroke="#e6ad58" d="M172 54v14m-8-8h16m-23-1h-6m9 9-5 4m32-14h5m-8 10 4 4"/>
+  </g>
+  <path stroke="#dbba7d" d="M25 154v-50a95 95 0 0 1 190 0v50"/>
+
+  <!-- The shopkeeper rests both paws on the sill. -->
+  <g transform="translate(118 59)">
+    <path fill="#102829" stroke="#e6cf9f" stroke-width="1.6" d="M-37 96Q-36 77-22 66l4-14h36l4 14q14 11 15 30Z"/>
+    <path fill="#f5e6bf" d="M-14 64h28L9 85l-3-4-6 13-6-13-3 4Z"/>
+    <path fill="#c65739" d="M-21 54Q0 64 21 54q2 6 2 12-23 11-46 0 0-6 2-12Z"/>
+    <circle cy="75" r="4" fill="#efc77d" stroke="#b57838"/>
+    <g transform="rotate(-8 0 51)">
+      <path fill="#102829" stroke="#e6cf9f" stroke-width="1.8" d="M-30 38Q-31 20-28 6Q-27 3-24 6L-11 19Q0 16 11 19L24 6Q27 3 28 6Q31 20 30 38C34 72-34 72-30 38Z"/>
+      <path fill="#f5e6bf" d="M0 25Q3 42 24 46l-7 2 6 4-5 1 2 3Q0 69-20 56l2-3-5-1 6-4-7-2Q-3 42 0 25Z"/>
+      <path fill="#cf8071" d="M-4 46h8l-4 5Z"/>
+      <use href="#cheek"/><use href="#cheek" transform="scale(-1 1)"/>
+    </g>
+  </g>
+  <path fill="#103b34" d="M8 152h224v6H8zm9 6h206v5H17Z"/>
+  <path stroke="#ba8d45" stroke-width="2" d="M9 156h222m-204 11h186"/>
+  <use href="#paw" x="98" y="153"/><use href="#paw" x="138" y="153"/>
+
+  <!-- A parcel of books and a brass counter bell. -->
+  <path fill="#c98950" d="M34 125h43v27H34z"/>
+  <path fill="#efd098" d="M31 122h49v8H31z"/>
+  <path fill="#b44932" d="M52 122h7v30h-7z"/>
+  <path stroke="#e68051" stroke-width="2.7" d="M55 122c-2-17-23-10 0 0 5-17 24-9 0 0Z"/>
+  <path fill="#efbe65" d="M171 145a16 16 0 0 1 32 0Zm13-22h6v6h-6z"/>
+  <path stroke="#ffe4a0" stroke-width="2" d="M177 141q1-6 7-7m-3-11h12"/>
+  <path fill="#9f5237" d="M168 146h38v6h-38z"/>
+  <path stroke="#ffc467" stroke-width="1.6" d="M162 134l-5-3m11-3-4-6m35 4 4-6"/>
+</svg>

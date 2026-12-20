@@ -3,9 +3,42 @@ const cream = "#f5e6bf";
 const gold = "#efc77d";
 const ribbon = "#c65739";
 
+// Anchor the face and the band independently. The bell hangs vertically even
+// when the cat tilts its head.
+export function CatCollar({
+  band,
+  x,
+  y,
+}: {
+  band: string;
+  x: number;
+  y: number;
+}) {
+  return (
+    <g>
+      <path fill={ribbon} d={band} />
+      <path stroke="#a94c2f" strokeWidth="2.4" d={`M${x} ${y - 5}v5`} />
+      <circle
+        cx={x}
+        cy={y}
+        r="3.5"
+        fill={gold}
+        stroke="#b57838"
+        strokeWidth=".65"
+      />
+    </g>
+  );
+}
+
 // Keep the portrait in the original 600 × 450 book-window coordinates.
 // Poses move the whole head, including the white blaze, cheek and collar.
-function Head({ asleep = false }: { asleep?: boolean }) {
+export function Head({
+  asleep = false,
+  collar = true,
+}: {
+  asleep?: boolean;
+  collar?: boolean;
+}) {
   return (
     <g>
       <path
@@ -38,13 +71,17 @@ function Head({ asleep = false }: { asleep?: boolean }) {
         stroke="#bd9358"
         d="M489 288Q503 285 515 288M488 292Q502 292 512 298"
       />
-      <path fill={ribbon} d="M485 307q18 3 30-7l3 7q-14 10-35 7Z" />
-      <circle cx="488" cy="317" r="4" fill={gold} />
+      {collar && (
+        <>
+          <path fill={ribbon} d="M485 307q18 3 30-7l3 7q-14 10-35 7Z" />
+          <circle cx="488" cy="317" r="4" fill={gold} />
+        </>
+      )}
     </g>
   );
 }
 
-function Tail({ d, rim = 16 }: { d: string; rim?: number }) {
+export function Tail({ d, rim = 16 }: { d: string; rim?: number }) {
   return (
     <g fill="none">
       <path d={d} stroke="#dbc596" strokeWidth={rim} />
@@ -70,7 +107,7 @@ function Bib() {
   );
 }
 
-function Paw() {
+export function Paw() {
   return <path fill={cream} d="M0 0Q0-9 11-9H16L18 0Z" />;
 }
 
@@ -107,7 +144,12 @@ function SittingCat({ reaching = false }: { reaching?: boolean }) {
         <Paw />
       </g>
       <path fill={cream} d="M495 396q1-7 11-7l7 7Z" />
-      <Head />
+      <CatCollar
+        band="M485 302Q503 307 514 297q4 6 5 12-13 10-36 7 0-7 2-14Z"
+        x={490}
+        y={321}
+      />
+      <Head collar={false} />
     </>
   );
 }
@@ -153,14 +195,19 @@ function Nap() {
       <path fill={ink} d="M33 78Q38 22 103 22c40 0 61 38 36 56Z" />
       <path fill={cream} stroke="#bd9b65" d="M19 78q-1-10 14-10h25l8 10Z" />
       <Tail d="M145 58q5 17-24 17H87" />
+      <CatCollar
+        band="M62 30Q73 52 46 64q4 6 11 8C79 62 88 41 79 24Q70 26 62 30Z"
+        x={65}
+        y={71}
+      />
       <g transform="translate(43 45) rotate(-34) translate(-493 -282)">
-        <Head asleep />
+        <Head asleep collar={false} />
       </g>
     </>
   );
 }
 
-function FrontBib() {
+export function FrontBib() {
   return <path fill={cream} d="M-14 64h28L9 85l-3-4-6 13-6-13-3 4Z" />;
 }
 
@@ -190,7 +237,7 @@ function FrontSide({ lifted = false }: { lifted?: boolean }) {
   );
 }
 
-function FrontMarkings({
+export function FrontMarkings({
   hideLeftPaw = false,
   hideRightPaw = false,
 }: {
@@ -235,13 +282,12 @@ function Peek({ searching = false }: { searching?: boolean }) {
           strokeWidth={searching ? 2.5 : 1}
           d={
             searching
-              ? "M-37 97Q-37 53 0 53Q20 53 28 73Q31 72 33 62L45 66Q46 89 30 97Z"
-              : "M-37 96Q-37 52 0 52T37 96Z"
+              ? "M-37 97Q-37 79-22 66l4-14h36l4 14 6 7Q31 72 33 62L45 66Q46 89 30 97Z"
+              : "M-37 96Q-36 77-22 66l4-14h36l4 14q14 11 15 30Z"
           }
         />
         <FrontBib />
-        <path fill={ribbon} d="M-21 58q21 10 42 0v7q-21 10-42 0Z" />
-        <circle cy="72" r="4.5" fill={gold} stroke="#aa7233" />
+        <FrontCollar />
         <path
           fill={ink}
           stroke={searching ? "#e6cf9f" : undefined}
@@ -293,19 +339,21 @@ function ReadingCat() {
         fill={ink}
         stroke="#e6cf9f"
         strokeWidth="1.6"
-        d="M63 69Q48 81 43 117L30 133H130Q150 99 92 54Z"
+        d="M61 68Q49 90 43 117L30 133H130Q148 101 99 63L92 54Z"
       />
-      <path
-        fill={cream}
-        d="M66 77Q77 87 88 80L73 110L71 101L65 114Q58 99 66 77"
-      />
+      <path fill={cream} d="M58 76L86 65L73 110L70 101L63 114Q53 99 58 76" />
       <path
         fill="none"
         stroke="#dcbf89"
         d="M91 93L82 126M123 101Q101 101 106 128"
       />
+      <CatCollar
+        band="M92 52Q76 68 59 67q-4 7-6 15 27 0 47-19Z"
+        x={65}
+        y={85}
+      />
       <g transform="translate(68 48) rotate(-22) translate(-493 -282)">
-        <Head />
+        <Head collar={false} />
       </g>
       <path fill="#ae5435" d="M4 121H116L124 143H0Z" />
       <path
@@ -346,9 +394,14 @@ function CurledCat() {
         d="M24 114C14 38 97 10 147 58C179 90 150 139 110 139H46Q26 136 24 114Z"
       />
       <path stroke="#d6b47b" fill="none" d="M124 74Q89 56 87 108" />
-      <path fill={cream} d="M84 99Q65 98 60 118L101 125Z" />
+      <path fill={cream} d="M84 99Q65 98 60 118Q72 122 98 124Z" />
+      <CatCollar
+        band="M56 80Q64 104 94 106q-2 9-8 12Q56 114 46 92q2-8 10-12Z"
+        x={74}
+        y={119}
+      />
       <g transform="translate(84 87) rotate(206) scale(1 -1) translate(-493 -282)">
-        <Head asleep />
+        <Head asleep collar={false} />
       </g>
       <Tail d="M153 95C170 138 77 165 31 119C18 106 22 91 32 87" rim={17} />
       <g transform="translate(94 121) rotate(-9)">
@@ -384,12 +437,23 @@ function ContentsCat() {
           d="M126 39Q136 45 141 36Q145 31 140 25Q129 25 126 39Z"
         />
       </g>
+      <path
+        fill={ink}
+        stroke="#e6cf9f"
+        strokeWidth="1.6"
+        d="M68-5Q70 7 66 17M118-5L115 28"
+      />
       <path fill={cream} d="M75-2h30l-2 22-28-1Z" />
       <path
         fill="none"
         stroke="#b99963"
         strokeWidth="1.6"
         d="M27 65l3-4m2 6 3-5m79-11 2-4m2 2 2-4"
+      />
+      <CatCollar
+        band="M64 25Q64 14 67 7q27-3 51 10l-3 17Q86 20 64 25Z"
+        x={73}
+        y={14}
       />
       <g transform="translate(91 54) rotate(194) scale(1.23) translate(0 -35)">
         <FrontPortrait />
@@ -398,11 +462,19 @@ function ContentsCat() {
   );
 }
 
+function FrontCollar() {
+  return (
+    <CatCollar
+      band="M-21 54Q0 64 21 54q2 6 2 12-23 11-46 0 0-6 2-12Z"
+      x={0}
+      y={76}
+    />
+  );
+}
+
 function FrontPortrait() {
   return (
     <>
-      <path fill={ribbon} d="M-21 57q21 10 42 0v7q-21 10-42 0Z" />
-      <circle cy="69" r="4" fill={gold} />
       <path
         fill={ink}
         stroke="#e6cf9f"
@@ -427,9 +499,10 @@ function WelcomeCat() {
       />
       <circle cx="160" cy="74" r="64" fill="#f4ce86" />
       <g className="welcome-bow">
-        <g transform="translate(160 13) scale(1.15)">
-          <path fill={ink} d="M-45 93Q-39 52 0 52T45 93Z" />
+        <g transform="translate(160 10) scale(1.15)">
+          <path fill={ink} d="M-45 93Q-41 75-22 66l4-14h36l4 14q19 9 23 27Z" />
           <path fill={cream} d="M-15 62h30L0 89Z" />
+          <FrontCollar />
           <FrontPortrait />
         </g>
       </g>
@@ -479,7 +552,7 @@ function FarewellCat() {
       <circle cx="160" cy="76" r="62" fill="#f4ce86" />
       <path fill={ink} d="M158 21q1 9 8 11-7 2-8 11-1-9-8-11 7-2 8-11" />
       <g transform="translate(151 43) scale(.96)">
-        <path fill={ink} d="M-34 99q-1-47 34-47 21 0 30 21l5 26Z" />
+        <path fill={ink} d="M-34 99q-1-21 13-31l4-17h35l4 14 8 8 5 26Z" />
         <path fill={cream} d="M-16 62h32L8 86l-3-4-5 12-5-12-3 4Z" />
         <g className="farewell-wave">
           <path fill={ink} d="M18 70Q37 76 39 42L52 44Q54 86 29 94Z" />
@@ -491,6 +564,11 @@ function FarewellCat() {
           />
           <path stroke="#ac8853" strokeWidth="1.5" d="M42 33v5m6-5v5" />
         </g>
+        <CatCollar
+          band="M-21 57Q2 63 20 51q3 6 3 12-20 13-45 6-1-6 1-12Z"
+          x={0}
+          y={76}
+        />
         <g transform="rotate(-9 0 54)">
           <FrontPortrait />
         </g>
@@ -535,10 +613,14 @@ function KeeperCat() {
       <g transform="translate(51 152)">
         <Volume color="#ad5136" />
       </g>
-      <path fill={ink} d="M73 134Q58 124 74 93L92 60H132Q168 127 149 134Z" />
+      <path
+        fill={ink}
+        d="M73 134Q58 124 74 93L87 79 92 60H130L134 84Q168 127 149 134Z"
+      />
       <g transform="translate(111 9) scale(1.1)">
         <FrontBib />
       </g>
+      <CatCollar band="M88 66Q111 76 134 72l2 13q-31 7-51-6Z" x={110} y={93} />
       <g transform="translate(111 9) rotate(8 0 49) scale(1.1)">
         <FrontPortrait />
       </g>
@@ -585,14 +667,15 @@ function NavigatorCat() {
         <path d="M94 46q2 12 10 14-8 2-10 14-2-12-10-14 8-2 10-14M274 57q2 12 10 14-8 2-10 14-2-12-10-14 8-2 10-14M74 98a19 19 0 1 0 17 26q-25 0-17-26" />
       </g>
       <Tail d="M211 173q37 4 47-27c12-43 51-33 45-10q-2 11-15 10" />
-      <g transform="translate(172 4) scale(1.42)">
+      <g transform="translate(172 3) scale(1.42)">
         <path
           fill={ink}
           stroke={gold}
           strokeWidth="1.2"
-          d="M-48 119q-10-19 23-64h50q37 44 23 64Z"
+          d="M-48 119q-10-19 25-56l4-12h36l4 17q41 32 27 51Z"
         />
         <FrontBib />
+        <CatCollar band="M-23 51Q0 64 21 58l1 11q-24 5-47-6Z" x={-15} y={70} />
         <g transform="rotate(10 0 52)">
           <FrontPortrait />
         </g>
@@ -629,7 +712,153 @@ function NavigatorCat() {
   );
 }
 
+// The journal's reader holds a folded broadsheet at the windowsill.
+function NewspaperCat() {
+  return (
+    <>
+      <Tail d="M136 131q40 3 37-33t16-28q5 3 3 10" />
+      <path
+        fill={ink}
+        stroke={cream}
+        d="M50 140q-4-50 24-74l5-12h36l4 14q29 19 31 72Z"
+      />
+      <g transform="translate(96 4)">
+        <FrontBib />
+      </g>
+      <CatCollar
+        band="M76 55Q97 65 117 58q3 5 4 12-24 10-48-4 0-6 3-11Z"
+        x={96}
+        y={79}
+      />
+      <g transform="translate(98 3) rotate(7 0 40)">
+        <path
+          fill={ink}
+          stroke={cream}
+          d="M-30 38l2-34 17 16q11-3 22 0L28 4l2 34C37 73-37 73-30 38Z"
+        />
+        <FrontMarkings hideLeftPaw hideRightPaw />
+      </g>
+      <path fill="#ba935d" d="M23 77l66 16 68-16-8 64H31Z" />
+      <path fill="#ffedbf" d="M24 74l65 15 66-15-8 64H32Z" />
+      <path fill="#ead2a0" d="M89 89l66-15-8 64H89Z" />
+      <path stroke="#b98f54" d="M89 89v49" />
+      <g transform="translate(35 86) skewY(10)">
+        <path fill={ink} d="M0 0h46v5H0ZM3 11h21v22H3Z" />
+        <path fill={gold} d="M14 14l2 6 5 2-5 2-2 6-2-6-6-2 6-2Z" />
+        <path
+          stroke="#956735"
+          strokeWidth="2"
+          d="M29 13h16m-16 6h16m-16 6h16m-16 6h11"
+        />
+      </g>
+      <path
+        stroke="#956735"
+        strokeWidth="2"
+        d="M98 97l44-9m-44 16 43-8m-43 15 42-6m-42 13 41-4m-41 11 28-2"
+      />
+      <path
+        fill={cream}
+        stroke="#be995c"
+        d="M28 94c-13 0-13 23 1 22s10-22-1-22ZM151 94c13 0 13 23-1 22s-10-22 1-22Z"
+      />
+      <path stroke="#be995c" d="M31 101l5 1m-5 5 5 1m112-7-5 1m5 5-5 1" />
+    </>
+  );
+}
+
+// Leaning out from the rankings, following a dangling star.
+function Stargazer() {
+  return (
+    <>
+      <path d="M17 -40v75" stroke={gold} />
+      <path fill={gold} d="M17 31l4 10 10 4-10 4-4 11-4-11-10-4 10-4Z" />
+      <path fill={ink} stroke={cream} d="M59 96q-5-33 22-40 41-12 47 40Z" />
+      <path fill={cream} d="M74 65l12 28 9-29Z" />
+      <g transform="translate(80 40) rotate(14) translate(-493 -282)">
+        <Head />
+      </g>
+      <path
+        stroke={cream}
+        strokeWidth="17"
+        fill="none"
+        d="M68 75Q37 84 37 58"
+      />
+      <path stroke={ink} strokeWidth="14" fill="none" d="M69 75Q37 84 37 58" />
+      <path fill={cream} d="M29 62q-2-14 8-14t8 14Z" />
+      <g transform="translate(92 96)">
+        <Paw />
+      </g>
+    </>
+  );
+}
+
+function BookmarkCat() {
+  return (
+    <>
+      <Tail d="M39 70C6 77 3 40 16 34Q25 29 30 38" />
+      <path
+        fill={ink}
+        stroke="#e6cf9f"
+        strokeWidth="1.6"
+        d="M46 80Q29 80 29 64C29 44 53 36 76 43L110 44Q125 58 125 76L126 91H108L106 80Z"
+      />
+      <path
+        fill="none"
+        stroke="#dbc596"
+        strokeWidth="1.3"
+        d="M43 54Q66 48 63 74M55 75q7-2 15 0M80 61Q73 65 72 74M104 68Q108 75 108 91"
+      />
+      <path fill={cream} d="M82 56h26l-5 18-3-3-5 8-5-8-3 3Z" />
+      <CatCollar
+        band="M76 48Q95 56 113 47q5 5 7 11-23 13-46 0Z"
+        x={95}
+        y={68}
+      />
+      <g transform="translate(94 52) rotate(-5) scale(.88) translate(0 -57)">
+        <FrontPortrait />
+      </g>
+      <g transform="translate(60 -16)">
+        <FrontPaw />
+      </g>
+      <path
+        fill={cream}
+        stroke="#b99963"
+        d="M108 89q9-3 18 0v5c0 12-18 12-18 0Z"
+      />
+      <path stroke="#b99963" d="M114 102v-5m6 5v-5" />
+    </>
+  );
+}
+
+export function RiversideCat() {
+  return (
+    <g strokeLinecap="round" strokeLinejoin="round">
+      <path
+        fill={ink}
+        stroke={cream}
+        strokeWidth="1.6"
+        d="M22 101q-1-9 8-10l-2-20q-6-10 4-29l19-2Q72 59 77 81C83 98 113 98 121 77Q127 59 144 64L139 78Q136 77 134 84C125 109 94 115 69 101Z"
+      />
+      <path fill={cream} d="M30 46l10 3-6 23-2-6-3 4q-5-12 1-24Z" />
+      <path stroke="#dbc596" fill="none" d="M40 72v20m20-19q-13 2-11 19" />
+      <g transform="translate(30 26) scale(.72) rotate(8) translate(-493 -282)">
+        <Head />
+      </g>
+      <g transform="translate(21 101)">
+        <Paw />
+      </g>
+      <path
+        fill={cream}
+        d="M121 77Q127 58 144 63C156 67 151 82 140 79Q136 78 134 84Z"
+      />
+    </g>
+  );
+}
+
 const views = {
+  newspaper: "0 0 205 145",
+  stargazer: "0 0 134 96",
+  bookmark: "0 0 150 106",
   navigator: "0 0 340 228",
   keeper: "0 0 232 175",
   welcome: "0 0 320 150",
@@ -654,6 +883,9 @@ export default function BookshopCat({ pose }: { pose: keyof typeof views }) {
       strokeLinejoin="round"
     >
       {(pose === "welcome" || pose === "farewell") && <NightOrnaments />}
+      {pose === "newspaper" && <NewspaperCat />}
+      {pose === "stargazer" && <Stargazer />}
+      {pose === "bookmark" && <BookmarkCat />}
       {pose === "navigator" && <NavigatorCat />}
       {pose === "keeper" && <KeeperCat />}
       {pose === "welcome" && <WelcomeCat />}

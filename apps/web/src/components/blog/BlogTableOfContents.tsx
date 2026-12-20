@@ -1,11 +1,51 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { RiArrowDownSLine, RiArrowRightSLine } from "react-icons/ri";
 
 type Heading = { id: string; level: 2 | 3; text: string };
 
 const mobilePreviewCount = 4;
+
+function NightStation() {
+  return (
+    <svg
+      className="toc-station"
+      aria-hidden="true"
+      viewBox="0 0 148 74"
+      fill="#ffdc93"
+    >
+      <path d="M48 7a10 10 0 1 0 11 13Q46 21 48 7ZM22 17l1.5 5L27 24l-3.5 2-1.5 5-1.5-5-4-2 4-2ZM119 6l1 4 4 1-4 2-1 4-1-4-4-2 4-1Z" />
+      <circle cx="8" cy="37" r="1" />
+      <circle cx="73" cy="13" r="1.4" />
+      <circle cx="104" cy="20" r="1" />
+      <circle cx="135" cy="25" r="1" />
+      <path
+        fill="var(--leaf)"
+        opacity=".64"
+        d="M0 70Q27 41 56 46L94 31l27 8 27-12v47H0Z"
+      />
+      <path fill="#0b302f" d="M0 74Q18 55 40 56l40-6 68-10v34Z" />
+      <path
+        fill="#09252a"
+        d="M8 70l8-15h-4l8-17 8 17h-4l8 15ZM119 65l9-20h-4l9-22 9 22h-4l10 20Z"
+      />
+      <g stroke="#f6d492" strokeWidth="1.3" strokeLinejoin="round">
+        <path fill="#1c3942" d="M52 66V44h63v22Z" />
+        <path fill="#96453a" d="M45 45l9-11h59l9 11Z" />
+        <path fill="#193440" d="M70 66V36l13-12 13 12v30Z" />
+        <path fill="#ad5240" d="M64 39l19-19 19 19h-6L83 27 70 39Z" />
+        <path fill="#f9ce81" d="M77 66V51h12v15M57 50h8v9h-8ZM101 50h8v9h-8Z" />
+        <path stroke="#795334" d="M83 51v15M57 54h8m36 0h8" />
+        <circle cx="83" cy="40" r="5.4" fill="#fff1bc" />
+        <path stroke="#253948" fill="none" d="M83 36v4l3 1" />
+        <path d="M36 66V45M27 66h99" />
+        <path d="M32 40h8l-1 7h-6Z" />
+      </g>
+      <path fill="#0a212a" d="M0 69h148v5H0Z" />
+    </svg>
+  );
+}
 
 export default function BlogTableOfContents({
   headings,
@@ -17,46 +57,118 @@ export default function BlogTableOfContents({
   const [activeId, setActiveId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   const listId = useId();
+  const listRef = useRef<HTMLOListElement>(null);
   const firstRevealedLink = useRef<HTMLAnchorElement>(null);
   const toggleButton = useRef<HTMLButtonElement>(null);
-  const sections = headings.filter((heading) => heading.level === 2);
+  const sections = useMemo(
+    () => headings.filter((heading) => heading.level === 2),
+    [headings],
+  );
 
   useEffect(() => {
-    if (expanded) {
-      firstRevealedLink.current?.focus();
-    } else if (toggleButton.current === document.activeElement) {
-      toggleButton.current?.scrollIntoView({ block: "center" });
+    if (variant !== "mobile") return;
+    const article = document.getElementById("blog-article-content");
+    // Chapter links are part of the CMS markup. Keep the native hash jump and
+    // reveal the corresponding stop even when reading from a deep link.
+    const onReturn = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const id =
+        target.closest<HTMLAnchorElement>(".chapter-return")?.dataset.chapter;
+      if (!id) return;
+      const index = sections.findIndex((chapter) => chapter.id === id);
+      if (index < 0) return;
+      setActiveId(id);
+      if (index >= mobilePreviewCount) setExpanded(true);
+    };
+    article?.addEventListener("click", onReturn);
+    return () => article?.removeEventListener("click", onReturn);
+  }, [sections, variant]);
+
+  useEffect(() => {
+    if (variant !== "mobile") return;
+    if (activeId) {
+      const frame = requestAnimationFrame(() => {
+        const row = listRef.current?.querySelector<HTMLAnchorElement>(
+          '[aria-current="location"]',
+        );
+        row?.focus({ preventScroll: true });
+        row?.scrollIntoView({ block: "nearest" });
+      });
+      return () => cancelAnimationFrame(frame);
     }
-  }, [expanded]);
+    if (toggleButton.current !== document.activeElement) return;
+    if (expanded) {
+      const first = firstRevealedLink.current;
+      first?.focus({ preventScroll: true });
+      if (first && first.getBoundingClientRect().top > window.innerHeight / 2) {
+        first.scrollIntoView({ block: "center" });
+      }
+    } else {
+      const toggle = toggleButton.current;
+      if (toggle && toggle.getBoundingClientRect().top < 0) {
+        toggle.scrollIntoView({ block: "center" });
+      }
+    }
+  }, [expanded, activeId, variant]);
 
   useEffect(() => {
     if (variant !== "desktop") return;
 
-    const elements = headings
-      .filter((heading) => heading.level === 2)
+    const elements = sections
       .map((heading) => document.getElementById(heading.id))
       .filter((element): element is HTMLElement => element !== null);
+    if (!elements.length) return;
     let frame = 0;
+    let anchor = 0;
     const update = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         let current: string | null = null;
         for (const element of elements) {
-          if (element.getBoundingClientRect().top > 96) break;
+          if (element.getBoundingClientRect().top > anchor) break;
           current = element.id;
         }
         setActiveId(current);
       });
     };
-    update();
+    const measure = () => {
+      // A hash jump can land a fraction of a pixel below the scroll margin.
+      anchor = parseFloat(getComputedStyle(elements[0]).scrollMarginTop) + 1;
+      update();
+    };
+    measure();
     window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
+    window.addEventListener("resize", measure);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
+      window.removeEventListener("resize", measure);
     };
-  }, [headings, variant]);
+  }, [sections, variant]);
+
+  // Follow the current chapter inside a long desktop index without moving the page.
+  useEffect(() => {
+    if (variant !== "desktop") return;
+    const list = listRef.current;
+    const current = list?.querySelector<HTMLElement>(
+      '[aria-current="location"]',
+    );
+    if (!list || !current || list.querySelector(":focus-visible")) return;
+    const row = current.getBoundingClientRect();
+    const bounds = list.getBoundingClientRect();
+    if (row.top < bounds.top) list.scrollTop += row.top - bounds.top;
+    else if (row.bottom > bounds.bottom)
+      list.scrollTop += row.bottom - bounds.bottom;
+  }, [activeId, variant]);
 
   if (sections.length === 0) return null;
 
@@ -66,20 +178,21 @@ export default function BlogTableOfContents({
     canExpand && !expanded ? sections.slice(0, mobilePreviewCount) : sections;
   const contents = (
     <nav
-      aria-label="目次"
-      className={`border-t border-[#849487]/55 pt-3 before:absolute before:top-0 before:left-0 before:h-0.5 before:w-7 before:bg-[#b56d48] ${
+      id={desktop ? undefined : "article-toc"}
+      tabIndex={desktop ? undefined : -1}
+      aria-label="記事の目次"
+      className={`journal-toc ${
         desktop
-          ? "sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain"
-          : "relative mt-6 border-b pb-1 sm:mt-8 lg:hidden"
+          ? "sticky top-24 max-h-[calc(100dvh-7rem)] toc-desktop"
+          : "toc-mobile mt-6 sm:mt-8 lg:hidden"
       }`}
     >
-      <p className="font-serif-jp text-base font-semibold text-[#20372f]">
-        目次
-      </p>
-      <ol
-        id={listId}
-        className={desktop ? "mt-3" : "mt-1 divide-y divide-[#849487]/25"}
-      >
+      <div className="toc-title">
+        <p>記事の目次</p>
+        <span>全{sections.length}章</span>
+        <NightStation />
+      </div>
+      <ol ref={listRef} id={listId}>
         {visibleSections.map(({ id, text }, index) => {
           const active = activeId === id;
           return (
@@ -91,45 +204,38 @@ export default function BlogTableOfContents({
                     : undefined
                 }
                 href={`#${id}`}
+                onClick={desktop ? undefined : () => setActiveId(null)}
                 aria-current={active ? "location" : undefined}
-                className={`flex items-start justify-between gap-3 wrap-anywhere underline-offset-4 hover:underline focus-visible:-outline-offset-2 ${
-                  desktop
-                    ? `border-s-2 py-1.5 ps-3 pe-1 text-sm leading-6 ${active ? "border-[#b56d48] font-semibold text-[#20372f]" : "border-[#849487]/30 text-[#40584e]"}`
-                    : "min-h-11 py-2.5 text-sm leading-6 text-[#20372f]"
-                }`}
+                className="toc-link"
               >
-                <span className="min-w-0">{text}</span>
-                {!desktop && (
-                  <RiArrowRightSLine
-                    className="mt-1 shrink-0 text-base text-[#526158]"
-                    aria-hidden="true"
-                  />
-                )}
+                <span className="journal-folio" aria-hidden="true">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <span className="min-w-0 flex-1">{text}</span>
+                {!desktop && <RiArrowRightSLine aria-hidden="true" />}
               </a>
             </li>
           );
         })}
       </ol>
       {canExpand && (
-        <div className="flex justify-end border-t border-[#849487]/25">
-          <button
-            ref={toggleButton}
-            type="button"
-            aria-expanded={expanded}
-            aria-controls={listId}
-            onClick={(event) => {
-              if (expanded) event.currentTarget.focus({ preventScroll: true });
-              setExpanded(!expanded);
-            }}
-            className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-[#40584e] underline decoration-[#849487] underline-offset-4 hover:text-[#20372f]"
-          >
-            {expanded ? "目次を折りたたむ" : "目次をすべて見る"}
-            <RiArrowDownSLine
-              className={`shrink-0 text-base ${expanded ? "rotate-180" : ""}`}
-              aria-hidden="true"
-            />
-          </button>
-        </div>
+        <button
+          ref={toggleButton}
+          type="button"
+          aria-expanded={expanded}
+          aria-controls={listId}
+          onClick={(event) => {
+            event.currentTarget.focus({ preventScroll: true });
+            setActiveId(null);
+            setExpanded(!expanded);
+          }}
+          className="toc-toggle"
+        >
+          {expanded
+            ? "目次を折りたたむ"
+            : `残りの${sections.length - mobilePreviewCount}章を見る`}
+          <RiArrowDownSLine aria-hidden="true" />
+        </button>
       )}
     </nav>
   );
