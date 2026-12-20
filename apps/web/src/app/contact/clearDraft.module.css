@@ -1,0 +1,140 @@
+html:has(.dialog[open]) {
+  overflow: hidden;
+}
+.dialog {
+  margin: auto;
+  padding: 0;
+  width: min(calc(100% - 28px), 27rem);
+  max-width: 100%;
+  max-height: calc(100dvh - 28px);
+  overscroll-behavior: contain;
+  border: 1px solid var(--gold);
+  background: var(--cream);
+  color: var(--pine);
+  text-align: center;
+}
+.dialog::backdrop {
+  background: #051e1dbf;
+}
+.scene {
+  background: var(--pine);
+  padding: 10px 6px 6px;
+  border-bottom: 3px double var(--gold);
+}
+.art {
+  display: block;
+  height: clamp(108px, 20dvh, 166px);
+  max-width: 100%;
+  margin: auto;
+}
+.head {
+  transform-origin: 0 58px;
+  transform: rotate(10deg);
+}
+.sheet {
+  padding: 24px clamp(14px, 5vw, 30px) 30px;
+  background: var(--stripe) bottom / 100% 5px no-repeat;
+}
+.sheet h2 {
+  font-size: clamp(1.16rem, 5.3vw, 1.48rem);
+}
+.sheet p {
+  margin-top: 10px;
+  font-size: clamp(0.86rem, 3.65vw, 0.95rem);
+  line-height: 1.8;
+  color: #40584e;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(8px, 2.4vw, 14px);
+  margin-top: 22px;
+}
+.buttons button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 50px;
+  flex: 1 1 7.25rem;
+  border-radius: 3px;
+  font-weight: 500;
+  font-size: clamp(0.85rem, 3.75vw, 0.97rem);
+  padding: 8px 4px;
+  scroll-margin: 0;
+}
+.buttons button:first-child {
+  background: var(--pine);
+  color: var(--cream);
+  box-shadow:
+    inset 0 0 0 3px var(--pine),
+    inset 0 0 0 4px var(--gold);
+}
+.buttons button:first-child svg {
+  width: 1.42em;
+  height: auto;
+  color: #ffe0a3;
+}
+.buttons button:last-child {
+  border: 1px solid #b97759;
+  color: var(--rust);
+}
+.buttons button:last-child svg {
+  font-size: 1.22em;
+}
+@media (hover: hover) {
+  .buttons button:first-child:hover {
+    background: #1b5149;
+  }
+  .buttons button:last-child:hover {
+    background: #f9e8d8;
+  }
+}
+@media (max-height: 490px) {
+  .scene {
+    padding-block: 2px;
+  }
+  .art {
+    height: clamp(64px, 23dvh, 102px);
+  }
+  .sheet {
+    padding-block: 12px 18px;
+  }
+  .sheet p {
+    margin-top: 4px;
+    line-height: 1.5;
+  }
+  .buttons {
+    margin-top: 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dialog[open] .head {
+    animation: tilt 0.7s ease-out;
+  }
+  .dialog[open] .question {
+    animation: appear 0.42s 0.2s both ease-out;
+  }
+  .dialog[open] {
+    animation: appear 0.18s ease-out;
+  }
+}
+@keyframes tilt {
+  from {
+    transform: rotate(0);
+  }
+  65% {
+    transform: rotate(13deg);
+  }
+}
+.question {
+  translate: 12px 6px;
+  scale: 0.95;
+  transform-origin: 0 0;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

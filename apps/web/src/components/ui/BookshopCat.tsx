@@ -224,12 +224,29 @@ function FrontPaw() {
   );
 }
 
-function FrontSide({ lifted = false }: { lifted?: boolean }) {
+function FrontSide({
+  lifted = false,
+  smiling = false,
+}: {
+  lifted?: boolean;
+  smiling?: boolean;
+}) {
   return (
     <g>
       <path fill="#b9785b" d="M24 13l-11 12 12 4Z" />
-      <path fill={gold} d="M6 39q6-10 15-5-4 10-15 5Z" />
-      <ellipse cx="13" cy="36" rx="2.4" ry="4.1" fill={ink} />
+      {smiling ? (
+        <path
+          d="M7 39Q12 30 20 37"
+          stroke={gold}
+          strokeWidth="2.3"
+          fill="none"
+        />
+      ) : (
+        <>
+          <path fill={gold} d="M6 39q6-10 15-5-4 10-15 5Z" />
+          <ellipse cx="13" cy="36" rx="2.4" ry="4.1" fill={ink} />
+        </>
+      )}
       <path fill="none" stroke="#bd9358" d="M12 47q14-4 27-3M12 51q15 0 24 4" />
       <path fill="none" stroke={ink} strokeWidth="1.3" d="M0 51q2 5 7 2" />
       {!lifted && <FrontPaw />}
@@ -238,9 +255,11 @@ function FrontSide({ lifted = false }: { lifted?: boolean }) {
 }
 
 export function FrontMarkings({
+  smiling = false,
   hideLeftPaw = false,
   hideRightPaw = false,
 }: {
+  smiling?: boolean;
   hideLeftPaw?: boolean;
   hideRightPaw?: boolean;
 }) {
@@ -251,9 +270,9 @@ export function FrontMarkings({
         d="M0 25Q3 42 24 46l-7 2 6 4-5 1 2 3Q0 69-20 56l2-3-5-1 6-4-7-2Q-3 42 0 25Z"
       />
       <path fill="#cf8071" d="M-4 46h8l-4 5Z" />
-      <FrontSide lifted={hideLeftPaw} />
+      <FrontSide lifted={hideLeftPaw} smiling={smiling} />
       <g transform="scale(-1 1)">
-        <FrontSide lifted={hideRightPaw} />
+        <FrontSide lifted={hideRightPaw} smiling={smiling} />
       </g>
     </>
   );
@@ -472,7 +491,7 @@ export function FrontCollar() {
   );
 }
 
-export function FrontPortrait() {
+export function FrontPortrait({ smiling = false }: { smiling?: boolean } = {}) {
   return (
     <>
       <path
@@ -481,7 +500,7 @@ export function FrontPortrait() {
         strokeWidth="1.8"
         d="M-30 38Q-31 20-28 6Q-27 3-24 6L-11 19Q0 16 11 19L24 6Q27 3 28 6Q31 20 30 38C34 72-34 72-30 38Z"
       />
-      <FrontMarkings hideLeftPaw hideRightPaw />
+      <FrontMarkings hideLeftPaw hideRightPaw smiling={smiling} />
     </>
   );
 }
