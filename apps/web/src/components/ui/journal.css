@@ -1,0 +1,570 @@
+.record-form {
+  --night: #0b3531;
+  --gold: #e9c682;
+  --ivory: #fffaf0;
+  --rule: #d1b88e;
+  max-width: 65rem;
+  margin: auto;
+  padding: 0 clamp(12px, 3vw, 32px) 7rem;
+  color: var(--night);
+}
+.record-form-header {
+  display: grid;
+  margin-bottom: 18px;
+}
+.record-form-header a {
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 0.83rem;
+}
+.record-form-header a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.record-form-header h1 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  font: 600 clamp(1.35rem, 4vw, 2rem)/1.5 var(--font-literary);
+  letter-spacing: 0.08em;
+}
+.record-form-header h1 span {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  width: clamp(26px, 8vw, 75px);
+  color: #ac7939;
+}
+.record-form-header h1 span::before {
+  content: "";
+  flex: 1;
+  border-top: 1px solid;
+}
+.record-form-header h1 span::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  flex: none;
+  transform: rotate(45deg);
+  background: currentColor;
+}
+.record-form-header h1 span:last-child {
+  transform: scaleX(-1);
+}
+.record-form-spread {
+  display: grid;
+  background: var(--ivory);
+  border: 1px solid var(--night);
+  box-shadow:
+    0 3px var(--ivory),
+    0 4px #91794e,
+    0 7px 16px #3925000c;
+}
+.record-form-plate {
+  position: relative;
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  padding: 20px;
+  color: var(--ivory);
+  background: var(--night);
+  outline: 1px solid #eac47b94;
+  outline-offset: -7px;
+}
+.record-form-portrait {
+  position: relative;
+  width: clamp(58px, 17vw, 76px);
+  aspect-ratio: 2/3;
+  filter: drop-shadow(2px 4px 4px #00151280);
+}
+.record-form-cover {
+  position: absolute;
+  inset: 0;
+  background: #24485a;
+  border-left: 4px double #a99566;
+  color: #ffe3a8;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  text-align: center;
+  font: 600 0.64rem/1.5 var(--font-literary);
+  overflow: hidden;
+}
+.record-form-cover span {
+  padding-inline: 0.5em;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.record-form-cover svg {
+  width: 100%;
+}
+.record-form-caption {
+  overflow-wrap: anywhere;
+}
+.record-form-plate:has(.record-form-preview) .record-form-caption > * {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.record-form-caption h2 {
+  font: 600 1.08rem/1.6 var(--font-literary);
+}
+.record-form-caption p {
+  font-size: 0.87rem;
+  margin-top: 5px;
+}
+.record-form-caption small {
+  display: block;
+  font-size: 0.78rem;
+  color: #e3d4b6;
+  margin-top: 4px;
+}
+.record-form-rest {
+  position: absolute;
+  bottom: 6px;
+  right: 16px;
+  width: 64px;
+}
+.record-form-rest svg {
+  width: 100%;
+}
+.record-form-preview {
+  color: var(--gold);
+  font-size: 0.75rem;
+  grid-column: 2;
+  margin-top: -16px;
+}
+.record-form-sheet {
+  --section-gap: clamp(30px, 4vw, 36px);
+  --field-gap: clamp(12px, 1.6vw, 14px);
+  min-width: 0;
+  padding: clamp(16px, 4vw, 36px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--section-gap);
+}
+.record-form-sheet fieldset {
+  min-width: 0;
+}
+.record-form-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 1rem/1.5 var(--font-literary);
+  letter-spacing: 0.035em;
+}
+.record-form-label small {
+  white-space: nowrap;
+  padding: 0 10px 0 6px;
+  font:
+    500 0.75rem/1.65 "Noto Sans JP",
+    sans-serif;
+  letter-spacing: 0.07em;
+  background: #e3e9df;
+  color: #39594c;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 50%, 100% 100%, 0 100%);
+}
+.record-form-label .record-form-required {
+  background: #a34b2c;
+  color: #fffaf0;
+}
+.record-form-metadata {
+  display: grid;
+  gap: 24px 18px;
+}
+.record-form-metadata .record-form-label {
+  font:
+    500 0.9rem/1.5 "Noto Sans JP",
+    sans-serif;
+  letter-spacing: normal;
+}
+.record-form-input {
+  display: block;
+  margin-top: var(--field-gap);
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  border-radius: 4px;
+  border: 1px solid #b3a689;
+  background: #fffefb;
+  color: #20372f;
+  font-size: 1rem;
+  padding: 8px 12px;
+}
+.record-form-input::placeholder {
+  color: #72776f;
+  opacity: 1;
+}
+.record-form-input:focus {
+  outline: 2px solid #20604f;
+  outline-offset: 1px;
+}
+.record-form-input[aria-invalid="true"] {
+  border-color: #b13921;
+}
+.record-form-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: var(--field-gap);
+}
+.record-form-options button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 52px;
+  border: 1px solid var(--rule);
+  font-size: 0.84rem;
+  font-weight: 500;
+  border-radius: 3px;
+}
+.record-form-options .shelf-stamp {
+  width: 26px;
+  aspect-ratio: 1;
+  background: currentColor;
+  mask-image: url("/shelf-stamps.webp");
+  mask-size: 500% 100%;
+  mask-repeat: no-repeat;
+}
+.record-form-options button:hover {
+  border-color: var(--night);
+}
+.record-form-options [aria-pressed="true"],
+.record-form-actions button {
+  background: var(--night);
+  color: #fffaf0;
+  outline: 1px solid #edca87ad;
+  outline-offset: -4px;
+}
+.record-form-options [aria-pressed="true"] .shelf-stamp {
+  color: var(--gold);
+}
+.record-form-options svg {
+  position: absolute;
+  top: 0;
+  right: 5px;
+  padding: 2px 1px 5px;
+  width: 16px;
+  height: 21px;
+  background: var(--gold);
+  color: var(--night);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 79%, 0 100%);
+}
+.record-form-date {
+  margin-top: var(--section-gap);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--field-gap) 18px;
+}
+.record-form-calendar {
+  flex: 1 1 17rem;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 2vw, 12px);
+}
+.record-form-weekday {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 39px;
+  height: 39px;
+  background: linear-gradient(#a14c2f 9px, #fffefb 9px);
+  border: 1px solid #b68d65;
+  border-radius: 3px;
+  box-shadow: 0 2px #e1cfac;
+  padding-top: 9px;
+  font: 600 1rem/1 var(--font-literary);
+}
+.record-form-weekday::before,
+.record-form-weekday::after {
+  position: absolute;
+  content: "";
+  top: -4px;
+  width: 3px;
+  height: 8px;
+  background: var(--night);
+  border-radius: 2px;
+}
+.record-form-weekday::before {
+  left: 8px;
+}
+.record-form-weekday::after {
+  right: 8px;
+}
+.record-form-calendar input {
+  margin: 0;
+  flex: 1;
+  padding-inline: 7px;
+  appearance: none;
+  font-variant-numeric: tabular-nums;
+}
+.record-form-calendar button {
+  min-width: 46px;
+  min-height: 46px;
+  font-size: 0.87rem;
+  border: 1px solid #a69976;
+  border-radius: 3px;
+  background: #f4edde;
+}
+.record-form-calendar button:hover {
+  background: #ebe1cf;
+}
+.record-form-rating {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 44px;
+  /* Keep the 44px clear target without adding extra space around the label. */
+  margin: -9px 0 calc(var(--field-gap) - 9px);
+}
+.record-form-clear {
+  min-height: 44px;
+  font-size: 0.8rem;
+  color: #526459;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.record-form-stars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 62px;
+  padding-inline: clamp(6px, 2vw, 20px);
+  background: var(--night);
+  outline: 1px solid #e9c68288;
+  outline-offset: -5px;
+  border-radius: 3px;
+}
+.record-form-stars::before,
+.record-form-stars::after {
+  content: "";
+  flex: 1;
+  height: 14px;
+  background:
+    radial-gradient(
+      circle at right 4px center,
+      var(--gold) 1.5px,
+      transparent 2px
+    ),
+    linear-gradient(#d9b87c, #d9b87c) left center / calc(100% - 11px) 1px
+      no-repeat;
+}
+.record-form-stars::after {
+  transform: scaleX(-1);
+}
+.record-form-stars button {
+  display: grid;
+  place-items: center;
+  width: clamp(44px, 13vw, 60px);
+  min-width: 44px;
+  min-height: 46px;
+  color: #d9cfb6;
+  fill: transparent;
+}
+.record-form-stars svg {
+  width: 34px;
+}
+.record-form-stars [data-lit="true"] {
+  color: #ffda88;
+  fill: currentColor;
+}
+.record-form .record-form-stars button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .record-form-stars button:hover,
+  .record-form-stars button:has(~ button:hover) {
+    color: #ffe3a5;
+    fill: #e7b659;
+  }
+  .record-form-stars button:hover ~ button {
+    fill: transparent;
+  }
+}
+.record-form-note textarea {
+  resize: vertical;
+  min-height: 7rem;
+  line-height: 2rem;
+  padding-block: 6px 10px;
+  background-image: repeating-linear-gradient(
+    transparent 0 calc(2rem - 1px),
+    #e6ddcb calc(2rem - 1px) 2rem
+  );
+  background-attachment: local;
+  background-position: 0 6px;
+}
+.record-form-actions {
+  margin-top: auto;
+}
+.record-form-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-height: 52px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  border-radius: 4px;
+}
+.record-form-actions svg {
+  font-size: 1.2rem;
+  color: var(--gold);
+}
+.record-form-actions button:hover {
+  background: #185045;
+}
+.record-form-actions button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.record-form button:focus-visible {
+  outline: 3px solid #a55824;
+  outline-offset: 2px;
+}
+
+@media (max-width: 859px) {
+  .record-form-portrait {
+    grid-row: 1 / 3;
+  }
+  .record-form-caption {
+    padding-bottom: 12px;
+    align-self: end;
+  }
+  .record-form-plate {
+    row-gap: 0;
+  }
+  .record-form-preview {
+    margin: 0;
+    align-self: start;
+  }
+  .record-form-plate:not(:has(.record-form-preview)) .record-form-caption {
+    grid-row: 1 / 3;
+    padding-bottom: 25px;
+    align-self: center;
+  }
+  .record-form-rest {
+    width: 56px;
+  }
+}
+@media (max-width: 639px) {
+  .record-form-options button {
+    flex-direction: column;
+    gap: 1px;
+    padding: 8px 0;
+  }
+}
+@media (min-width: 640px) {
+  .record-form-header {
+    margin-bottom: 26px;
+  }
+  .record-form-metadata {
+    grid-template-columns: 1fr 1fr;
+  }
+  .record-form-options {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .record-form-options button {
+    flex-direction: column;
+    padding: 14px 0 10px;
+  }
+  .record-form-options .shelf-stamp {
+    width: 32px;
+  }
+  .record-form-label {
+    font-size: 1.1rem;
+  }
+}
+@media (min-width: 860px) {
+  .record-form-spread {
+    grid-template-columns: 36% minmax(0, 1fr);
+  }
+  .record-form-plate {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 24px;
+    padding: 60px 34px 106px;
+    text-align: center;
+  }
+  .record-form-plate::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 30px;
+    width: 25px;
+    height: 45px;
+    background: #b85b38;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+  }
+  .record-form-cover {
+    font-size: 1.15rem;
+  }
+  .record-form-portrait {
+    width: 168px;
+  }
+  .record-form-caption {
+    max-width: 100%;
+  }
+  .record-form-caption h2 {
+    font-size: 1.45rem;
+  }
+  .record-form-caption p {
+    font-size: 0.95rem;
+    margin-top: 10px;
+  }
+  .record-form-rest {
+    display: flex;
+    align-items: end;
+    gap: 10px;
+    width: auto;
+    inset: auto 12% 30px;
+  }
+  .record-form-rest::before,
+  .record-form-rest::after {
+    content: "";
+    flex: 1;
+    border-bottom: 1px solid #e9c6828c;
+    margin-bottom: 7px;
+  }
+  .record-form-rest svg {
+    width: 110px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .record-form-stars svg,
+  .record-form-options .shelf-stamp {
+    transition: transform 0.18s ease;
+  }
+  .record-form-stars button:hover svg,
+  .record-form-options button:hover .shelf-stamp {
+    transform: translateY(-2px) rotate(-6deg);
+  }
+  .record-form-stars [aria-pressed="true"] svg,
+  .record-form-options [aria-pressed="true"] .shelf-stamp {
+    animation: record-form-stamp 0.25s ease-out;
+  }
+  @keyframes record-form-stamp {
+    from {
+      transform: scale(1.18) rotate(-9deg);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+}

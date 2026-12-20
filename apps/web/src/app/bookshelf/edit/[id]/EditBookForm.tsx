@@ -5,7 +5,10 @@ import { SubmitHandler, useForm } from "react-hook-form";
 import { authFetcher } from "@/lib/fetcher";
 import { getBookHref } from "@/lib/getBookHref";
 import { useQuery } from "@tanstack/react-query";
-import BookFormFields, { BookFormValues } from "@/components/ui/BookFormFields";
+import BookFormFields, {
+  BookSubmit,
+  BookFormValues,
+} from "@/components/ui/BookFormFields";
 import BookRecordSummary from "@/components/ui/BookRecordSummary";
 import { EditBookSkeleton } from "@/components/ui/LoadingSkeleton";
 import { useUpdateBook } from "./hooks/useUpdateBook";
@@ -83,7 +86,7 @@ const EditBookForm = ({ id }: Props) => {
   }
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] lg:gap-6">
+    <div className="record-form-spread">
       <BookRecordSummary
         label="編集する本"
         title={book.title}
@@ -93,24 +96,14 @@ const EditBookForm = ({ id }: Props) => {
         imageUrl={book.imageUrl}
       />
 
-      <form
-        onSubmit={handleSubmit(onSubmit)}
-        className="min-w-0 rounded-xl border border-[#344941]/12 bg-[#faf9f5] p-4 sm:p-7"
-      >
+      <form onSubmit={handleSubmit(onSubmit)} className="record-form-sheet">
         <BookFormFields control={control} register={register} watch={watch} />
 
-        <button
-          type="submit"
-          disabled={updateBookMutation.isPending}
-          className="mt-10 w-full rounded-md bg-[#344941] px-5 py-3.5 text-xs font-medium text-white transition-colors hover:bg-[#263a33] disabled:opacity-50"
-        >
-          {updateBookMutation.isPending ? "保存中..." : "変更を保存"}
-        </button>
-        {errorMessage && (
-          <p role="alert" className="mt-3 text-xs text-red-700">
-            {errorMessage}
-          </p>
-        )}
+        <BookSubmit
+          editing
+          pending={updateBookMutation.isPending}
+          error={errorMessage}
+        />
       </form>
     </div>
   );

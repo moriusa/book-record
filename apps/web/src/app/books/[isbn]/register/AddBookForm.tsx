@@ -2,8 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useForm, SubmitHandler } from "react-hook-form";
+import { getToday } from "@/components/ui/recordDate";
 import { useRouter } from "next/navigation";
-import BookFormFields, { BookFormValues } from "@/components/ui/BookFormFields";
+import BookFormFields, {
+  BookSubmit,
+  BookFormValues,
+} from "@/components/ui/BookFormFields";
 import { useCreateBook } from "./hooks/useCreateBook";
 
 type BookInfo = {
@@ -19,16 +23,6 @@ type BookInfo = {
 
 type Props = {
   bookData: BookInfo;
-};
-
-const getToday = () => {
-  const today = new Date();
-
-  return [
-    today.getFullYear(),
-    String(today.getMonth() + 1).padStart(2, "0"),
-    String(today.getDate()).padStart(2, "0"),
-  ].join("-");
 };
 
 export const AddBookForm = ({ bookData }: Props) => {
@@ -69,20 +63,9 @@ export const AddBookForm = ({ bookData }: Props) => {
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)}>
+    <form onSubmit={handleSubmit(onSubmit)} className="record-form-sheet">
       <BookFormFields control={control} register={register} watch={watch} />
-      <button
-        type="submit"
-        disabled={createBookMutation.isPending}
-        className="mt-6 min-h-12 w-full rounded-lg bg-[#344941] px-5 text-sm font-medium text-white transition-colors hover:bg-[#263a33] disabled:cursor-wait disabled:opacity-60 sm:mt-7"
-      >
-        {createBookMutation.isPending ? "登録中..." : "本棚に追加"}
-      </button>
-      {errorMessage && (
-        <p role="alert" className="mt-3 text-xs text-red-700">
-          {errorMessage}
-        </p>
-      )}
+      <BookSubmit pending={createBookMutation.isPending} error={errorMessage} />
     </form>
   );
 };

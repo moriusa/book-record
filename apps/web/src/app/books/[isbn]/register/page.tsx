@@ -20,16 +20,14 @@ const Page = async ({ params }: Props) => {
   }
 
   return (
-    <main className="mx-auto max-w-250 px-5 pb-20 pt-5 text-[#293630] sm:px-8 sm:pb-28 sm:pt-8">
+    <main className="record-form">
       <BookRecordHeader
         title="本棚に追加する"
-        description="読書ステータスを選び、必要に応じて評価やメモを残せます。"
-        illustration="/loose-open-books.png"
         backHref={`/books/${isbn}`}
         backLabel="書籍詳細に戻る"
       />
 
-      <div className="mt-5 grid items-start gap-4 sm:mt-7 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] lg:gap-6">
+      <div className="record-form-spread">
         <BookRecordSummary
           label="登録する本"
           title={book.title}
@@ -38,9 +36,7 @@ const Page = async ({ params }: Props) => {
           series={book.seriesName}
           imageUrl={book.largeImageUrl}
         />
-        <div className="min-w-0 rounded-xl border border-[#344941]/12 bg-[#faf9f5] p-4 sm:p-7">
-          <AddBookForm bookData={book} />
-        </div>
+        <AddBookForm bookData={book} />
       </div>
     </main>
   );
