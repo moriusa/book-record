@@ -1,84 +1,96 @@
-import Image from "next/image";
 import Link from "next/link";
+import { RiArrowUpLine, RiGithubFill, RiTwitterXLine } from "react-icons/ri";
+import { Brand, discoverLinks, supportLinks } from "./Bookends";
 
-const discoverLinks = [
-  { href: "/blog", label: "ブログ" },
-  { href: "/reading-quiz", label: "読書タイプ診断" },
-  { href: "/guides", label: "つみほんの使い方" },
-  { href: "/updates", label: "更新履歴" },
-];
-
-const supportLinks = [
-  { href: "/faq", label: "よくある質問" },
-  { href: "/contact", label: "お問い合わせ" },
-  { href: "/privacy", label: "プライバシーポリシー" },
-  { href: "/terms", label: "利用規約" },
-];
-
-const socialLinkClass =
-  "inline-flex size-10 items-center justify-center rounded-lg border border-[#344941]/15 bg-[#faf9f5] transition-colors hover:border-[#344941]/35 hover:bg-white";
+function NightShelf() {
+  return (
+    <svg className="night-shelf" aria-hidden="true" viewBox="0 0 300 106">
+      <g fill="#f0cf92">
+        <path d="M63 8a18 18 0 1 0 18 24Q60 31 63 8M22 31q1 8 7 9-6 1-7 10-1-9-7-10 6-1 7-9M115 16l2 7 5 2-5 2-2 7-2-7-5-2 5-2Z" />
+        <circle cx="153" cy="11" r="1.6" />
+        <circle cx="90" cy="49" r="1.4" />
+        <path className="night-comet" d="M119 46Q150 35 182 13Q164 32 119 46" />
+      </g>
+      <path fill="#427064" d="M0 94Q40 30 104 74Q158 27 227 90Z" />
+      <path fill="#204e47" d="M0 98Q77 45 180 95Q239 62 300 98Z" />
+      <path
+        d="M12 79Q44 38 102 73m3 0q32-28 79-10"
+        fill="none"
+        stroke="#d4bd83"
+      />
+      <path fill="#0a302e" d="M0 83h300v19H0Z" />
+      <path d="M36 86h68m-88 7h57m12 0h39m-6-7h22" stroke="#81a495" />
+      <path d="M45 86h17m3 4h9m-24 4h13" stroke="#f3d394" strokeWidth="2" />
+      <g
+        stroke="#e6cd99"
+        strokeWidth="1.3"
+        fill="#102829"
+        strokeLinejoin="round"
+      >
+        <path
+          d="M216 88C247 103 277 96 272 75Q270 65 259 69"
+          strokeWidth="12"
+          fill="none"
+        />
+        <path
+          d="M216 88C247 103 277 96 272 75Q270 65 259 69"
+          stroke="#102829"
+          strokeWidth="9"
+          fill="none"
+        />
+        <path
+          d="M272 75Q270 65 259 69"
+          stroke="#f5e6bf"
+          strokeWidth="9"
+          strokeLinecap="round"
+        />
+        <path d="M190 101Q182 86 206 56Q193 50 195 39L196 20L209 32Q217 29 225 32L239 20L238 41Q239 52 228 57Q252 88 241 101Z" />
+        <path d="M195 45l-13-3m15 7-13 1m52-6 12-4m-12 8h12" />
+      </g>
+      <path fill="#c65739" d="M204 55q12 4 26 0l2 5q-12 6-30 0Z" />
+      <path stroke="#eaca8c" strokeWidth="2" d="M0 103h300" />
+    </svg>
+  );
+}
 
 export default function Footer() {
   return (
-    <footer className="border-t border-[#344941]/12 bg-[#eeece5] text-[#526158]">
-      <div className="mx-auto max-w-295 px-5 sm:px-8">
-        <div className="grid gap-7 py-8 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1.8fr)] sm:gap-10 sm:py-12">
-          <div>
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 rounded-md text-[#293630] transition-colors hover:text-[#50665c] sm:gap-2"
-            >
-              <Image
-                src="/logo.png"
-                alt=""
-                width={28}
-                height={20}
-                className="h-auto w-6 sm:w-7"
-              />
-              <span className="text-sm font-semibold tracking-[0.07em] sm:text-lg">
-                つみほん
-              </span>
-            </Link>
-            <p className="mt-4 text-xs leading-6 sm:max-w-62.5">
-              誰かに見せるためではなく、自分が読むために。本との時間を、自分だけの本棚へ。
-            </p>
-          </div>
-
-          <nav
-            aria-label="フッターナビゲーション"
-            className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 sm:gap-6"
-          >
-            <FooterLinkGroup label="ガイド・お知らせ" links={discoverLinks} />
-            <FooterLinkGroup label="サポート" links={supportLinks} />
-            <div className="col-span-2 sm:col-span-1">
-              <p className="text-xs font-semibold text-[#293630]">運営・開発</p>
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                <a
-                  href="https://x.com/tsumihon_dev"
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="つみほんのXを開く"
-                  className={socialLinkClass}
-                >
-                  <Image src="/x_logo.png" alt="" width={18} height={18} />
-                </a>
-                <a
-                  href="https://github.com/moriusa/book-record"
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="つみほんのGitHubリポジトリを開く"
-                  className={socialLinkClass}
-                >
-                  <Image src="/github_logo.png" alt="" width={18} height={18} />
-                </a>
-              </div>
-            </div>
-          </nav>
+    <footer className="site-foot">
+      <div className="site-endpaper">
+        <div className="site-colophon">
+          <Brand />
+          <NightShelf />
         </div>
-
-        <p className="border-t border-[#344941]/12 py-5 text-center text-[11px] tabular-nums">
-          © {new Date().getFullYear()} つみほん
-        </p>
+        <nav aria-label="フッターナビゲーション">
+          <FooterLinkGroup label="ガイド・お知らせ" links={discoverLinks} />
+          <FooterLinkGroup label="サポート" links={supportLinks} />
+        </nav>
+        <a href="#page-top" className="site-return" aria-label="ページの先頭へ">
+          <RiArrowUpLine aria-hidden="true" />
+          <span>上へ</span>
+        </a>
+        <div className="site-copyright">
+          <small>© {new Date().getFullYear()} つみほん</small>
+          <div>
+            <span>運営・開発</span>
+            <a
+              href="https://x.com/tsumihon_dev"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="つみほんのXを開く"
+            >
+              <RiTwitterXLine aria-hidden="true" />
+            </a>
+            <a
+              href="https://github.com/moriusa/book-record"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="つみほんのGitHubリポジトリを開く"
+            >
+              <RiGithubFill aria-hidden="true" />
+            </a>
+          </div>
+        </div>
       </div>
     </footer>
   );
@@ -89,20 +101,15 @@ function FooterLinkGroup({
   links,
 }: {
   label: string;
-  links: { href: string; label: string }[];
+  links: readonly { href: string; label: string }[];
 }) {
   return (
     <div>
-      <p className="text-xs font-semibold text-[#293630]">{label}</p>
-      <ul className="mt-3 flex flex-col gap-2.5 text-xs">
+      <h2>{label}</h2>
+      <ul>
         {links.map(({ href, label: linkLabel }) => (
           <li key={href}>
-            <Link
-              href={href}
-              className="inline-flex items-center rounded-sm underline-offset-4 transition-colors hover:text-[#293630] hover:underline"
-            >
-              {linkLabel}
-            </Link>
+            <Link href={href}>{linkLabel}</Link>
           </li>
         ))}
       </ul>

@@ -182,6 +182,28 @@ function FrontSide({ lifted = false }: { lifted?: boolean }) {
   );
 }
 
+function FrontMarkings({
+  hideLeftPaw = false,
+  hideRightPaw = false,
+}: {
+  hideLeftPaw?: boolean;
+  hideRightPaw?: boolean;
+}) {
+  return (
+    <>
+      <path
+        fill={cream}
+        d="M0 25Q3 42 24 46l-7 2 6 4-5 1 2 3Q0 69-20 56l2-3-5-1 6-4-7-2Q-3 42 0 25Z"
+      />
+      <path fill="#cf8071" d="M-4 46h8l-4 5Z" />
+      <FrontSide lifted={hideLeftPaw} />
+      <g transform="scale(-1 1)">
+        <FrontSide lifted={hideRightPaw} />
+      </g>
+    </>
+  );
+}
+
 function Peek({ searching = false }: { searching?: boolean }) {
   return (
     <>
@@ -222,15 +244,7 @@ function Peek({ searching = false }: { searching?: boolean }) {
               : "M-30 38l2-34 17 16q11-3 22 0L28 4l2 34C37 73-37 73-30 38Z"
           }
         />
-        <path
-          fill={cream}
-          d="M0 25Q3 42 24 46l-7 2 6 4-5 1 2 3Q0 69-20 56l2-3-5-1 6-4-7-2Q-3 42 0 25Z"
-        />
-        <path fill="#cf8071" d="M-4 46h8l-4 5Z" />
-        <FrontSide lifted={searching} />
-        <g transform="scale(-1 1)">
-          <FrontSide />
-        </g>
+        <FrontMarkings hideLeftPaw={searching} />
         {searching && (
           <g className="cat-lens">
             <path d="M25 48L54 79" stroke="#9b542f" strokeWidth="9" />
@@ -342,7 +356,171 @@ function CurledCat() {
   );
 }
 
+// A curious cat leaning over the top edge of the contents page.
+function ContentsCat() {
+  return (
+    <>
+      <g className="contents-charm">
+        <path fill={ribbon} d="M15 0h13v54l-6.5-5-6.5 5Z" />
+        <path stroke={gold} strokeWidth="1.8" d="M21.5 48V66" />
+        <path
+          fill={gold}
+          d="M21.5 60q2 15 13 18-11 3-13 19-2-16-13-19 11-3 13-18Z"
+        />
+      </g>
+      <g fill={ink} stroke="#e6cf9f" strokeWidth="2">
+        <path d="M55-5Q49 27 29 51Q22 59 37 64Q55 55 73 20L109 24Q129 45 139 34Q145 28 136 18L119-6Z" />
+        <path fill={cream} d="M31 49Q21 56 26 64Q31 71 39 64L45 58Z" />
+        <path
+          fill={cream}
+          d="M126 39Q136 45 141 36Q145 31 140 25Q129 25 126 39Z"
+        />
+      </g>
+      <path fill={cream} d="M75-2h30l-2 22-28-1Z" />
+      <path
+        fill="none"
+        stroke="#b99963"
+        strokeWidth="1.6"
+        d="M27 65l3-4m2 6 3-5m79-11 2-4m2 2 2-4"
+      />
+      <g transform="translate(91 54) rotate(194) scale(1.23) translate(0 -35)">
+        <FrontPortrait />
+      </g>
+    </>
+  );
+}
+
+function FrontPortrait() {
+  return (
+    <>
+      <path fill={ribbon} d="M-21 57q21 10 42 0v7q-21 10-42 0Z" />
+      <circle cy="69" r="4" fill={gold} />
+      <path
+        fill={ink}
+        stroke="#e6cf9f"
+        strokeWidth="1.8"
+        d="M-30 38Q-31 20-28 6Q-27 3-24 6L-11 19Q0 16 11 19L24 6Q27 3 28 6Q31 20 30 38C34 72-34 72-30 38Z"
+      />
+      <FrontMarkings hideLeftPaw hideRightPaw />
+    </>
+  );
+}
+
+function WelcomeCat() {
+  return (
+    <>
+      <circle
+        cx="160"
+        cy="74"
+        r="69"
+        fill="none"
+        stroke={gold}
+        strokeWidth="1.5"
+      />
+      <circle cx="160" cy="74" r="64" fill="#f4ce86" />
+      <g className="welcome-bow">
+        <g transform="translate(160 13) scale(1.15)">
+          <path fill={ink} d="M-45 93Q-39 52 0 52T45 93Z" />
+          <path fill={cream} d="M-15 62h30L0 89Z" />
+          <FrontPortrait />
+        </g>
+      </g>
+      <path
+        fill={ribbon}
+        stroke={ink}
+        strokeWidth="2"
+        d="M85 96Q125 91 160 110Q195 91 235 96v40Q191 131 160 148Q129 131 85 136Z"
+      />
+      <path
+        fill={cream}
+        stroke={ink}
+        strokeWidth="2"
+        d="M90 90Q124 86 160 107Q196 86 230 90v39Q193 126 160 143Q127 126 90 129Z"
+      />
+      <path
+        fill="none"
+        stroke="#bc8c48"
+        strokeWidth="1.5"
+        d="M160 109v32M96 123Q123 122 154 134M166 134Q197 122 224 123"
+      />
+      <path fill="#b96a36" d="M186 106q1 7 6 9-5 2-6 9-1-7-6-9 5-2 6-9" />
+      {[-1, 1].map((side) => (
+        <g key={side} transform={`translate(160 0) scale(${side} 1)`}>
+          <path
+            fill={cream}
+            stroke={ink}
+            strokeWidth="2"
+            d="M30 97C27 80 54 78 54 94Q54 102 43 103T30 97Z"
+          />
+          <path stroke="#ad8e59" strokeWidth="1.5" d="M38 102v-5m8 5v-5" />
+        </g>
+      ))}
+    </>
+  );
+}
+
+function FarewellCat() {
+  return (
+    <>
+      <path
+        d="M132 138a68 68 0 1 1 56 0"
+        fill="none"
+        stroke={gold}
+        strokeWidth="1.5"
+      />
+      <circle cx="160" cy="76" r="62" fill="#f4ce86" />
+      <path fill={ink} d="M158 21q1 9 8 11-7 2-8 11-1-9-8-11 7-2 8-11" />
+      <g transform="translate(151 43) scale(.96)">
+        <path fill={ink} d="M-34 99q-1-47 34-47 21 0 30 21l5 26Z" />
+        <path fill={cream} d="M-16 62h32L8 86l-3-4-5 12-5-12-3 4Z" />
+        <g className="farewell-wave">
+          <path fill={ink} d="M18 70Q37 76 39 42L52 44Q54 86 29 94Z" />
+          <path
+            fill={cream}
+            stroke={ink}
+            strokeWidth="2.5"
+            d="M38 48C30 28 60 23 53 48Z"
+          />
+          <path stroke="#ac8853" strokeWidth="1.5" d="M42 33v5m6-5v5" />
+        </g>
+        <g transform="rotate(-9 0 54)">
+          <FrontPortrait />
+        </g>
+        <path
+          fill={cream}
+          stroke={ink}
+          strokeWidth="2"
+          d="M-31 98q0-19 19-11 7 4 5 11Z"
+        />
+      </g>
+      <path stroke={gold} strokeWidth="2" d="M82 138h156m-143 5h130" />
+    </>
+  );
+}
+
+function NightOrnaments() {
+  return (
+    <>
+      {[0, 1].map((side) => (
+        <g
+          key={side}
+          transform={side ? "translate(320 0) scale(-1 1)" : undefined}
+          fill={gold}
+        >
+          <path d="M54 48q1 13 9 15-8 2-9 15-1-13-9-15 8-2 9-15M78 26q1 7 5 8-4 1-5 8-1-7-5-8 4-1 5-8" />
+          <circle cx="24" cy="79" r="2" />
+          <circle cx="77" cy="86" r="1.7" />
+          <path d="M83 128Q58 110 31 112q23-5 52 16M73 120q-16-18-16-26 13 7 16 26M62 120q-21-5-31 3 17 3 31-3" />
+        </g>
+      ))}
+    </>
+  );
+}
+
 const views = {
+  welcome: "0 0 320 150",
+  farewell: "0 0 320 150",
+  contents: "0 0 148 108",
   reading: "0 0 180 149",
   curled: "0 0 180 149",
   gaze: "0 0 600 450",
@@ -361,6 +539,10 @@ export default function BookshopCat({ pose }: { pose: keyof typeof views }) {
       strokeLinecap="round"
       strokeLinejoin="round"
     >
+      {(pose === "welcome" || pose === "farewell") && <NightOrnaments />}
+      {pose === "welcome" && <WelcomeCat />}
+      {pose === "farewell" && <FarewellCat />}
+      {pose === "contents" && <ContentsCat />}
       {pose === "reading" && <ReadingCat />}
       {pose === "curled" && <CurledCat />}
       {pose === "gaze" && <SittingCat />}

@@ -62,7 +62,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ja" className="h-full antialiased">
-      <body className="flex min-h-dvh flex-col bg-paper text-stone-900">
+      <body
+        id="page-top"
+        className="flex min-h-dvh flex-col bg-paper text-stone-900"
+      >
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

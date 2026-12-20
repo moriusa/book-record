@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { signInWithRedirect } from "aws-amplify/auth";
+import BookshopCat from "./BookshopCat";
 import Image from "next/image";
 import { createPortal } from "react-dom";
 
@@ -11,9 +12,10 @@ type Props = {
 };
 
 export default function LoginButton({ label = "ログイン", className }: Props) {
-  const [portal, setPortal] = useState<HTMLElement | null>(null);
-  const isOpen = Boolean(portal);
-  const dialogOverlayRef = useRef<HTMLDivElement>(null);
+  const [isOpen, setOpen] = useState(false);
+  const [loginError, setLoginError] = useState(false);
+  const titleId = useId();
+  const dialogOverlayRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -36,6 +38,7 @@ export default function LoginButton({ label = "ログイン", className }: Props
     };
 
     updateDialogViewport();
+    dialogOverlayRef.current?.showModal();
     window.visualViewport?.addEventListener("resize", updateDialogViewport);
     window.visualViewport?.addEventListener("scroll", updateDialogViewport);
 
@@ -52,18 +55,23 @@ export default function LoginButton({ label = "ログイン", className }: Props
   }, [isOpen]);
 
   const handleGoogleLogin = async () => {
-    await signInWithRedirect({
-      provider: "Google",
-    });
+    setLoginError(false);
+    try {
+      await signInWithRedirect({ provider: "Google" });
+    } catch {
+      setLoginError(true);
+    }
   };
 
   return (
     <>
       <button
         type="button"
-        onClick={(event) =>
-          setPortal(event.currentTarget.closest("dialog") ?? document.body)
-        }
+        aria-haspopup="dialog"
+        onClick={() => {
+          setLoginError(false);
+          setOpen(true);
+        }}
         className={
           className ??
           "rounded-md bg-[#344941] px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-[#263a33] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60736a] focus-visible:ring-offset-2"
@@ -72,54 +80,55 @@ export default function LoginButton({ label = "ログイン", className }: Props
         {label}
       </button>
 
-      {portal &&
+      {isOpen &&
         createPortal(
-          <div
+          <dialog
             ref={dialogOverlayRef}
-            className="fixed left-0 top-0 z-50 flex items-center justify-center bg-[#1e2b26]/45 p-5 backdrop-blur-[3px]"
-            style={{ width: "100vw", height: "100dvh" }}
-            role="dialog"
-            aria-modal="true"
-            aria-label="本棚をはじめる"
-            onKeyDown={(event) => {
-              if (event.key === "Escape") {
-                event.preventDefault();
-                setPortal(null);
-              }
+            className="login-confirm"
+            aria-labelledby={titleId}
+            aria-describedby={`${titleId}-description`}
+            onClose={() => setOpen(false)}
+            onClick={(event) => {
+              event.stopPropagation();
+              if (event.target === event.currentTarget)
+                event.currentTarget.close();
             }}
-            onClick={() => setPortal(null)}
           >
-            <div
-              className="w-full max-w-102.5 border border-[#293630]/10 bg-[#f7f5ef] p-7 shadow-[0_24px_60px_rgb(43_56_50/20%)] sm:p-9"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <span className="ribbon" aria-hidden="true" />
-              <h2 className="mt-2 font-serif-jp text-2xl font-medium text-[#293630]">
-                本棚をはじめる
-              </h2>
-              <p className="mt-4 text-sm leading-7 text-[#6d7872]">
-                Googleアカウントでログインすると、あなたの本棚を作成できます。
-              </p>
-              <button
-                type="button"
-                autoFocus
-                onClick={handleGoogleLogin}
-                className="mt-7 flex w-full items-center justify-center gap-3 rounded-md border border-[#293630]/15 bg-white px-5 py-3.5 text-sm text-[#405048] transition-colors hover:bg-[#f3f1eb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60736a]"
-              >
-                <Image src="/google_logo.svg" alt="" width={22} height={20} />
-                Googleでログイン
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setPortal(null)}
-                className="mt-3 w-full rounded-md px-4 py-2.5 text-xs text-[#748078] transition hover:bg-[#eeece5] hover:text-[#293630]"
-              >
-                閉じる
-              </button>
+            <div className="auth-panel">
+              <div className="auth-scene">
+                <BookshopCat pose="welcome" />
+              </div>
+              <div className="auth-body">
+                <h2 id={titleId}>つみほんへようこそ</h2>
+                <p id={`${titleId}-description`}>
+                  Googleアカウントでログインして、
+                  <br />
+                  あなたの本棚を開きましょう。
+                </p>
+                {loginError && (
+                  <p role="alert">
+                    ログインを開始できませんでした。もう一度お試しください。
+                  </p>
+                )}
+                <button
+                  type="button"
+                  className="login-google"
+                  onClick={handleGoogleLogin}
+                >
+                  <Image src="/google_logo.svg" alt="" width={22} height={20} />
+                  Googleでログイン
+                </button>
+                <button
+                  type="button"
+                  className="login-close"
+                  onClick={() => dialogOverlayRef.current?.close()}
+                >
+                  閉じる
+                </button>
+              </div>
             </div>
-          </div>,
-          portal,
+          </dialog>,
+          document.body,
         )}
     </>
   );
