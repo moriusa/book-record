@@ -1,3 +1,4 @@
+import { bindings, ReadingPlate } from "../../ReadingPlate";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { notFound } from "next/navigation";
@@ -20,75 +21,58 @@ export default async function ReadingResultImage({
   const result = readingTypes.find(({ slug }) => slug === type);
   if (!result) notFound();
 
-  const [font, illustration] = await Promise.all([
-    readFile(join(process.cwd(), "src/app/blog/NotoSansJP.ttf")),
-    readFile(join(process.cwd(), "public", result.illustration.slice(1))),
-  ]);
+  const font = await readFile(
+    join(process.cwd(), "src/app/blog/NotoSansJP.ttf"),
+  );
 
   return new ImageResponse(
     <div
       style={{
-        display: "flex",
         width: "100%",
         height: "100%",
-        padding: 45,
-        background: "#eeeadf",
-        color: "#293630",
+        display: "flex",
+        padding: 26,
+        background: bindings[result.slug],
+        color: "#fff5db",
         fontFamily: "Noto Sans JP",
       }}
     >
       <div
         style={{
-          display: "flex",
-          alignItems: "center",
           width: "100%",
           height: "100%",
-          padding: "48px 42px",
-          gap: 12,
-          border: "1px solid #d8d4c8",
-          borderRadius: 22,
-          background: "#fcfaf5",
+          display: "flex",
+          alignItems: "center",
+          padding: "0 42px",
+          border: "2px solid #eaca89",
+          gap: 38,
         }}
       >
-        <div style={{ display: "flex", flexDirection: "column", width: 650 }}>
-          <span style={{ fontSize: 25, color: "#526158" }}>
-            読書タイプ診断の結果
+        <ReadingPlate slug={result.slug} width={395} />
+        <div style={{ display: "flex", flexDirection: "column", width: 624 }}>
+          <span style={{ fontSize: 27, letterSpacing: 4, color: "#f5d597" }}>
+            つみほん　｜　読書タイプ診断
           </span>
           <span
             style={{
-              marginTop: 23,
-              fontSize: result.name.length > 12 ? 46 : 53,
-              letterSpacing: -1,
-              lineHeight: 1.35,
+              fontSize: Math.min(62, Math.floor(618 / result.name.length)),
+              marginTop: 30,
+              lineHeight: 1.45,
             }}
           >
             {result.name}
           </span>
-          <span style={{ marginTop: 46, fontSize: 24, color: "#526158" }}>
-            つみほん
+          <span
+            style={{
+              borderTop: "1px solid #eaca89",
+              marginTop: 32,
+              paddingTop: 26,
+              fontSize: 30,
+              lineHeight: 1.65,
+            }}
+          >
+            {result.habit}
           </span>
-        </div>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            flexShrink: 0,
-            width: 350,
-            height: 350,
-            borderRadius: 175,
-            background: "#eeeee4",
-          }}
-        >
-          {/* ImageResponse renders the local PNG from a data URL. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            alt=""
-            src={`data:image/png;base64,${illustration.toString("base64")}`}
-            width={350}
-            height={350}
-            style={{ objectFit: "contain" }}
-          />
         </div>
       </div>
     </div>,

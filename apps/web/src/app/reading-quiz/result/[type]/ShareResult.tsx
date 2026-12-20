@@ -45,13 +45,9 @@ export default function ShareResult({
   }
 
   return (
-    <div className="min-w-0 sm:flex-1">
-      <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
-        <button
-          type="button"
-          onClick={share}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#344941] px-4 text-sm font-medium text-white hover:bg-[#263b33]"
-        >
+    <div className="quiz-share">
+      <div className="quiz-actions">
+        <button type="button" onClick={share} className="quiz-primary">
           <RiShareLine aria-hidden="true" />
           結果を共有
         </button>
@@ -60,7 +56,7 @@ export default function ShareResult({
       <p
         role="status"
         className={
-          feedback ? "mt-2 text-right text-sm text-[#526158]" : "sr-only"
+          feedback ? "mt-2 text-center text-sm text-[#526158]" : "sr-only"
         }
       >
         {feedback}
