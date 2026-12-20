@@ -160,6 +160,23 @@ function Nap() {
   );
 }
 
+function FrontBib() {
+  return <path fill={cream} d="M-14 64h28L9 85l-3-4-6 13-6-13-3 4Z" />;
+}
+
+function FrontPaw() {
+  return (
+    <>
+      <path
+        fill={cream}
+        stroke="#b99963"
+        d="M10 94c0-15 21-15 21 0q0 5-10 5t-11-5Z"
+      />
+      <path stroke="#b99963" d="M17 98v-4m7 4v-4" />
+    </>
+  );
+}
+
 function FrontSide({ lifted = false }: { lifted?: boolean }) {
   return (
     <g>
@@ -168,16 +185,7 @@ function FrontSide({ lifted = false }: { lifted?: boolean }) {
       <ellipse cx="13" cy="36" rx="2.4" ry="4.1" fill={ink} />
       <path fill="none" stroke="#bd9358" d="M12 47q14-4 27-3M12 51q15 0 24 4" />
       <path fill="none" stroke={ink} strokeWidth="1.3" d="M0 51q2 5 7 2" />
-      {!lifted && (
-        <>
-          <path
-            fill={cream}
-            stroke="#b99963"
-            d="M10 94c0-15 21-15 21 0q0 5-10 5t-11-5Z"
-          />
-          <path stroke="#b99963" d="M17 98v-4m7 4v-4" />
-        </>
-      )}
+      {!lifted && <FrontPaw />}
     </g>
   );
 }
@@ -231,7 +239,7 @@ function Peek({ searching = false }: { searching?: boolean }) {
               : "M-37 96Q-37 52 0 52T37 96Z"
           }
         />
-        <path fill={cream} d="M-14 64h28L9 85l-3-4-6 13-6-13-3 4Z" />
+        <FrontBib />
         <path fill={ribbon} d="M-21 58q21 10 42 0v7q-21 10-42 0Z" />
         <circle cy="72" r="4.5" fill={gold} stroke="#aa7233" />
         <path
@@ -517,7 +525,113 @@ function NightOrnaments() {
   );
 }
 
+function KeeperCat() {
+  return (
+    <>
+      <Tail d="M132 131c40 9 39-22 64-21 23 1 20 27 2 23" />
+      <g transform="translate(38 134)">
+        <Volume color="#376254" />
+      </g>
+      <g transform="translate(51 152)">
+        <Volume color="#ad5136" />
+      </g>
+      <path fill={ink} d="M73 134Q58 124 74 93L92 60H132Q168 127 149 134Z" />
+      <g transform="translate(111 9) scale(1.1)">
+        <FrontBib />
+      </g>
+      <g transform="translate(111 9) rotate(8 0 49) scale(1.1)">
+        <FrontPortrait />
+      </g>
+      <g fill="none" stroke="#bb9d6a" strokeWidth="1.5">
+        <path d="M91 100v31m37-29 3 29M76 111q10 4 8 18m63-18q-10 4-8 18" />
+      </g>
+      <g transform="translate(111 29) scale(1.03 1.07)">
+        <FrontPaw />
+        <g transform="scale(-1 1)">
+          <FrontPaw />
+        </g>
+      </g>
+      <g className="keeper-key" stroke="#a96428" strokeWidth="4" fill="none">
+        <path d="M96 80Q72 95 45 84" stroke={ribbon} strokeWidth="3" />
+        <circle cx="40" cy="78" r="9" />
+        <path d="M40 88v30h9m-9-8h6" />
+      </g>
+      <path
+        fill="#bd8539"
+        d="M58 21q1 11 8 13-7 2-8 13-1-11-8-13 7-2 8-13M179 59q1 9 7 10-6 1-7 10-1-9-7-10 6-1 7-10"
+      />
+    </>
+  );
+}
+
+function NavigatorCat() {
+  return (
+    <>
+      <g fill="none" stroke="#c29e65" strokeWidth="1">
+        <ellipse
+          cx="175"
+          cy="116"
+          rx="155"
+          ry="56"
+          transform="rotate(-28 175 116)"
+        />
+        <path d="M49 47l45 13 33-39m105 13 42 37 37-12" />
+      </g>
+      <g fill={gold}>
+        <circle cx="49" cy="47" r="3" />
+        <circle cx="127" cy="21" r="3" />
+        <circle cx="232" cy="34" r="3" />
+        <circle cx="311" cy="59" r="3" />
+        <path d="M94 46q2 12 10 14-8 2-10 14-2-12-10-14 8-2 10-14M274 57q2 12 10 14-8 2-10 14-2-12-10-14 8-2 10-14M74 98a19 19 0 1 0 17 26q-25 0-17-26" />
+      </g>
+      <Tail d="M211 173q37 4 47-27c12-43 51-33 45-10q-2 11-15 10" />
+      <g transform="translate(172 4) scale(1.42)">
+        <path
+          fill={ink}
+          stroke={gold}
+          strokeWidth="1.2"
+          d="M-48 119q-10-19 23-64h50q37 44 23 64Z"
+        />
+        <FrontBib />
+        <g transform="rotate(10 0 52)">
+          <FrontPortrait />
+        </g>
+      </g>
+      <g transform="translate(170 165)">
+        <circle r="58" fill="#b7863c" stroke="#f5daa0" strokeWidth="2" />
+        <circle r="52" fill="#fff0c9" stroke={ink} strokeWidth="2" />
+        <circle
+          r="46"
+          fill="none"
+          stroke="#9a672b"
+          strokeWidth="5"
+          strokeDasharray="1 5"
+        />
+        <path fill="#e0bc7b" d="M0-44 7-7 44 0 7 7 0 44-7 7-44 0-7-7Z" />
+        <g className="quiz-needle">
+          <path fill={ink} d="M-30 30-9-9 30-30 9 9Z" />
+          <path fill={ribbon} d="M-9-9 30-30 9 9Z" />
+          <circle r="6" fill={gold} stroke={ink} strokeWidth="2" />
+        </g>
+      </g>
+      {[-1, 1].map((side) => (
+        <g key={side} transform={`translate(170 0) scale(${side} 1)`}>
+          <g transform="translate(25 6) scale(1.27)">
+            <FrontPaw />
+          </g>
+          <path
+            fill={gold}
+            d="M92 173q1 14 10 16-9 2-10 16-1-14-10-16 9-2 10-16"
+          />
+        </g>
+      ))}
+    </>
+  );
+}
+
 const views = {
+  navigator: "0 0 340 228",
+  keeper: "0 0 232 175",
   welcome: "0 0 320 150",
   farewell: "0 0 320 150",
   contents: "0 0 148 108",
@@ -540,6 +654,8 @@ export default function BookshopCat({ pose }: { pose: keyof typeof views }) {
       strokeLinejoin="round"
     >
       {(pose === "welcome" || pose === "farewell") && <NightOrnaments />}
+      {pose === "navigator" && <NavigatorCat />}
+      {pose === "keeper" && <KeeperCat />}
       {pose === "welcome" && <WelcomeCat />}
       {pose === "farewell" && <FarewellCat />}
       {pose === "contents" && <ContentsCat />}

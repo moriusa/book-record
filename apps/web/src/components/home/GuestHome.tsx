@@ -1,238 +1,336 @@
-import Image from "next/image";
+import { useRef, useState } from "react";
+import { preload } from "react-dom";
 import Link from "next/link";
-import { RiArrowRightLine, RiLockLine, RiSearchLine } from "react-icons/ri";
-import LoginButton from "@/components/ui/LoginButton";
+import { RiArrowRightLine } from "react-icons/ri";
+import MastIcon from "../layout/MastIcon";
+import BookshopCat from "../ui/BookshopCat";
+import LoginButton from "../ui/LoginButton";
+import ShelfEdition from "../ui/ShelfEdition";
 import HomeNews from "./HomeNews";
 import RecentBooks from "./RecentBooks";
+import { readingQuestions, readingTypes } from "../../lib/readingQuiz";
+import { GrowingBook, ShelfGrove } from "./GuestArt";
+import { MoonSprig } from "./RoomArt";
+import "../ui/shelves.css";
+import "./reading-room.css";
+import "./guest-home.css";
 
+// Cover origins in the existing 1448 × 1086 sample photo. Both shelves share one request.
+const titles = [
+  { title: "こころ", x: 39, y: 156 },
+  { title: "森の奥", x: 323, y: 156 },
+  { title: "猫の日", x: 600, y: 156 },
+  { title: "潮騒", x: 875, y: 156 },
+  { title: "草枕", x: 1158, y: 156 },
+  { title: "銀河鉄道の夜", x: 31, y: 596 },
+  { title: "坂の町", x: 316, y: 596 },
+  { title: "鳥の歌", x: 594, y: 596 },
+  { title: "水の音", x: 880, y: 596 },
+  { title: "山月記", x: 1162, y: 596 },
+];
 const features = [
   {
-    icon: (
-      <>
-        <path d="M8 14v35h27M13 9h23v9M13 9v35h15M18 15h12M18 21h7" />
-        <circle cx="38" cy="32" r="12" />
-        <path d="m47 41 10 10" strokeWidth="4" />
-      </>
-    ),
-    title: "気になる本を、すぐに残す",
-    description:
-      "タイトルや著者名、ISBNで検索。手元の本はバーコードで、見つからない本は手入力で追加できます。",
+    icon: "/books/search",
+    title: "気になったら、その場で本棚へ",
+    text: "タイトルや著者名、ISBNで検索。手元にある本はバーコードで、見つからない本は手入力で追加できます。",
   },
   {
-    icon: (
-      <>
-        <path d="M5 51h54M9 50V14h10v36M23 50V8h10v42M38 16l9-3 10 34-9 3zM9 21h10m4 20h10m7-18 9-3M23 15h10" />
-        <path stroke="var(--color-ribbon)" d="M12 44h4m10-32h4m18 30 4-1" />
-      </>
-    ),
-    title: "積読の中から、次の一冊を",
-    description:
-      "読みたい本も、読みかけの本も、ひとつの本棚に。読書状況を切り替えながら、次の一冊を選べます。",
+    icon: "/bookshelf",
+    title: "次の一冊は、積読の中から",
+    text: "「読みたい」「読んでいる」「積読」。読書状況で絞り込めば、買ったまま忘れていた一冊にも出会えます。",
   },
   {
-    icon: (
-      <>
-        <path d="M5 16q13-4 26 3v33q-12-7-26-3zM31 19q8-5 17-4M31 52q12-7 26-3V23M11 24l13 2m-13 5 13 2m-13 5 8 1" />
-        <path
-          stroke="var(--color-ribbon)"
-          d="m37 38 2-8L54 6l5 3-16 25zM51 11l5 3"
-        />
-      </>
-    ),
-    title: "読んだ日の気持ちを残す",
-    description:
-      "読み終えたら、評価や感想を記録。本棚もメモも非公開なので、自分の言葉で気軽に書き残せます。",
+    icon: "/blog",
+    title: "読み終えた日の気持ちを、ひと言",
+    text: "読み終わった日や評価と一緒に、心に残った場面をメモ。感想は非公開だから、自分の言葉で書き残せます。",
   },
-];
+] as const;
+
+function SampleShelf({ phone = false }: { phone?: boolean }) {
+  const columns = phone ? 3 : 5;
+  const books = phone ? titles.slice(0, 9) : titles;
+  return (
+    <div
+      className={phone ? "sample-shelf sample-phone" : "sample-shelf"}
+      role="img"
+      aria-label={`月夜の湖と看板猫が飾る本棚の見本。「こころ」「銀河鉄道の夜」など${books.length}冊の表紙が並んでいます。`}
+    >
+      <ShelfEdition books={books} filterStatus="ALL">
+        {Array.from({ length: books.length / columns }, (_, row) => {
+          const start = row * columns;
+          return (
+            <div className="sample-row" key={row}>
+              {books.slice(start, start + columns).map(({ title, x, y }) => {
+                const height = y === 156 ? 360 : 372;
+                return (
+                  <span
+                    key={title}
+                    style={{
+                      backgroundPosition: `${(100 * x) / (1448 - 250)}% ${(100 * y) / (1086 - height)}%`,
+                      backgroundSize: `${(100 * 1448) / 250}% ${(100 * 1086) / height}%`,
+                    }}
+                  />
+                );
+              })}
+            </div>
+          );
+        })}
+      </ShelfEdition>
+    </div>
+  );
+}
+
+function ShelfDemo() {
+  const video = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  function showFallback() {
+    setPlaying(false);
+    setFailed(true);
+  }
+
+  function toggleDemo() {
+    const player = video.current;
+    if (!player) return;
+    if (playing) {
+      player.pause();
+      setPlaying(false);
+      return;
+    }
+    setPlaying(true);
+    // The player stays available if the browser requires a second gesture.
+    void player.play().catch(() => {
+      if (player.error) showFallback();
+    });
+    requestAnimationFrame(() => {
+      player.focus({ preventScroll: true });
+      player.scrollIntoView({ block: "nearest" });
+    });
+  }
+
+  return (
+    <div className="guest-film">
+      <div className="guide-theatre">
+        <ShelfGrove />
+        <div className="guide-phone">
+          <video
+            onError={showFallback}
+            ref={video}
+            controls
+            playsInline
+            preload="none"
+            tabIndex={playing ? 0 : -1}
+            aria-hidden={!playing}
+            aria-label="本を検索して本棚に登録する操作の動画"
+            width={1080}
+            height={1920}
+          >
+            <source
+              src="/videos/introduction.mp4"
+              type="video/mp4"
+              onError={showFallback}
+            />
+            お使いのブラウザは動画の再生に対応していません。
+          </video>
+          {!playing && <SampleShelf phone />}
+        </div>
+      </div>
+      {failed ? (
+        <p role="alert">
+          動画を読み込めませんでした。使い方のページでも登録手順を確認できます。
+        </p>
+      ) : (
+        <>
+          <button type="button" onClick={toggleDemo}>
+            {playing ? (
+              <MastIcon item="/bookshelf" />
+            ) : (
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 28 28"
+                width="26"
+                height="26"
+              >
+                <circle cx="14" cy="14" r="13" fill="currentColor" />
+                <path fill="#fffaec" d="M11 8v12l9-6Z" />
+              </svg>
+            )}
+            {playing ? "本棚の見本に戻る" : "登録の流れを動画で見る"}
+          </button>
+          <small>動画では旧デザインの画面を使用しています。</small>
+        </>
+      )}
+    </div>
+  );
+}
+
+function TitleOrnament() {
+  return (
+    <svg
+      className="guest-ornament"
+      viewBox="0 0 240 84"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path fill="#c18a3a" d="M122 3a19 19 0 1 0 16 30Q111 33 122 3" />
+      <path
+        className="guest-star"
+        fill="#b7792e"
+        d="M137 4q1 10 8 12-7 2-8 12-1-10-8-12 7-2 8-12"
+      />
+      {[false, true].map((mirror) => (
+        <g
+          key={String(mirror)}
+          transform={mirror ? "translate(240 0) scale(-1 1)" : undefined}
+        >
+          <path d="M120 79q-20-13-54-10V46q29-1 54 14Z" />
+          <path
+            fill="#fff4d3"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            d="M120 74Q98 60 71 63V41q29 0 49 15Z"
+          />
+          <path
+            fill="none"
+            stroke="#ba833e"
+            strokeWidth="1.4"
+            d="M77 57q18-1 37 9m-37-15q17 0 37 9M59 65Q33 61 10 38"
+          />
+          <path
+            fill="#9a682c"
+            d="M6 34q13 2 15 12Q11 45 6 34m18 1q10 4 8 17-9-7-8-17m-10 20q9-5 20 1-12 5-20-1m24-12q12 4 10 17-9-4-10-17m-9 24q10-8 21-3-8 7-21 3M85 16q1 9 7 10-6 1-7 10-1-9-7-10 6-1 7-10"
+          />
+          <circle cx="60" cy="32" r="2.2" fill="#bd8435" />
+        </g>
+      ))}
+      <path fill="#b65432" d="M91 61v21l6-4 6 5V65Z" />
+    </svg>
+  );
+}
+
+function StartShelf() {
+  return (
+    <LoginButton
+      className="guest-start"
+      label={
+        <>
+          <MastIcon item="/bookshelf" />
+          無料で本棚をつくる
+          <RiArrowRightLine aria-hidden="true" />
+        </>
+      }
+    />
+  );
+}
 
 export default function GuestHome() {
+  preload("/reading-shelf.webp", { as: "image", fetchPriority: "high" });
+
   return (
-    <div className="-m-3 bg-paper text-ink">
-      <section className="mx-auto grid max-w-310 items-center gap-8 px-5 py-9 sm:px-8 sm:py-14 md:grid-cols-[44fr_56fr] md:gap-6 lg:gap-10 lg:py-17">
-        <div className="max-md:mx-auto lg:pl-3">
-          <p className="flex items-center gap-3 text-xs font-medium tracking-[.14em] text-muted sm:text-sm">
-            <span className="ribbon" aria-hidden="true" />
-            読書記録・積読管理アプリ
-          </p>
-          <h1 className="mt-4 font-literary text-[clamp(1.7rem,9vw,3.35rem)] leading-normal font-semibold tracking-[.035em] md:text-[clamp(1.875rem,3.95vw,3.125rem)]">
-            読みたい本も、
+    <div className="guest-home">
+      <section className="guest-opening" aria-labelledby="guest-title">
+        <div className="guest-title">
+          <TitleOrnament />
+          <p>読書記録・積読管理アプリ</p>
+          <h1 id="guest-title">
+            読みたい本も、読んだ本も、
             <br />
-            読んだ本も、
-            <br />
-            自分だけの本棚に。
+            <span>
+              自分だけの<em>本棚</em>に。
+            </span>
           </h1>
-          <p className="mt-4 text-sm leading-7 tracking-wide text-muted lg:text-base lg:leading-8">
-            気になる本を集めて、積読を整理して。
+        </div>
+        <SampleShelf />
+        <div className="guest-invite">
+          <p>
+            一冊ずつ、好きな表紙が並んでいく。
             <br />
-            読み終えた一冊には、その日の感想を。
+            読み終えた日も、その日の気持ちも一緒に。
           </p>
-          <div className="mt-6 flex flex-wrap items-center gap-3 min-[360px]:gap-5 lg:mt-8 lg:gap-8">
-            <LoginButton
-              label="無料で本棚をつくる"
-              className="primary-action min-h-13 px-4 min-[360px]:px-5 tracking-wide lg:min-h-14 lg:px-8 lg:text-base"
-            />
-            <Link
-              href="/books/search"
-              className="inline-flex min-h-12 items-center gap-2 text-sm font-medium underline-offset-6 hover:underline"
-            >
-              <RiSearchLine className="text-lg" aria-hidden="true" />
+          <div className="guest-actions">
+            <StartShelf />
+            <Link href="/books/search">
+              <MastIcon item="/books/search" />
               本を探す
             </Link>
           </div>
-          <p className="mt-4 flex items-center gap-2 text-xs text-muted">
-            <RiLockLine aria-hidden="true" className="text-base" />
+          <small>
+            <MastIcon item="/privacy" />
             本棚は非公開・Googleアカウントで開始
-          </p>
+          </small>
         </div>
-        <Image
-          src="/reading-shelf.webp"
-          width={1448}
-          height={1086}
-          priority
-          alt="木の棚に色とりどりの装丁が並ぶ本棚のイメージ"
-          className="h-auto w-full rounded-sm"
-        />
       </section>
 
-      <section className="bg-linen" aria-label="つみほんでできること">
-        <ul className="mx-auto grid max-w-310 divide-y divide-ink/15 px-6 py-3 md:grid-cols-3 md:divide-x md:divide-y-0 md:py-12">
-          {features.map(({ icon, title, description }) => (
-            <li
-              key={title}
-              className="grid grid-cols-[3rem_1fr] gap-4 py-6 md:block md:px-6 md:py-0 lg:px-10"
-            >
-              <svg
-                viewBox="0 0 64 60"
-                className="w-12 md:mb-4 md:w-14"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.65"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-                aria-hidden="true"
-              >
-                {icon}
-              </svg>
-              <div>
-                <h2 className="text-balance font-literary text-lg font-semibold lg:text-xl">
-                  {title}
-                </h2>
-                <p className="mt-2 text-sm leading-7 text-muted">
-                  {description}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section
-        className="bg-paper px-5 py-12 sm:px-8 sm:py-16"
-        aria-labelledby="guest-guide"
-      >
-        <div className="mx-auto grid max-w-265 items-center gap-7 md:grid-cols-[0.8fr_1fr] md:gap-12">
-          <div>
-            <h2
-              id="guest-guide"
-              className="mb-5 font-literary text-2xl font-semibold leading-relaxed sm:text-3xl"
-            >
+      <section className="guest-guide" aria-labelledby="guest-guide">
+        <div className="guide-spread">
+          <header>
+            <GrowingBook />
+            <h2 id="guest-guide">
               スマホで、一冊ずつ。
               <br />
               自分の本棚を育てる。
             </h2>
-            <p className="text-sm leading-7 text-[#526158]">
-              検索結果から読みたい本を選んで、読書状況を設定するだけ。実際の操作を動画で見られます。
-            </p>
-            <Link
-              href="/guides"
-              className="mt-5 flex w-fit min-h-11 items-center gap-2 text-sm font-medium text-[#344941] underline underline-offset-4 hover:text-[#263a33]"
-            >
-              使い方を読む <RiArrowRightLine aria-hidden="true" />
+          </header>
+          <ShelfDemo />
+          <div className="guide-steps">
+            <ol>
+              {features.map(({ icon, title, text }) => (
+                <li key={title}>
+                  <MastIcon item={icon} />
+                  <div>
+                    <h3>{title}</h3>
+                    <p>{text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <Link href="/guides">
+              <MastIcon item="/guides" />
+              使い方を読む
+              <RiArrowRightLine aria-hidden="true" />
             </Link>
-          </div>
-          <div className="flex items-center justify-center gap-4 sm:gap-7">
-            <Image
-              src="/shelf-preview.webp"
-              width={390}
-              height={702}
-              alt="スマホの本棚画面。読書状況ごとに絞り込み、表紙とタイトルを一覧で確認できます。"
-              className="w-[44%] max-w-56 rounded-xl border-4 border-ink shadow-cover"
-            />
-            <video
-              controls
-              playsInline
-              preload="metadata"
-              aria-label="本を検索して本棚に登録する操作の動画"
-              width={1080}
-              height={1920}
-              className="max-h-112 w-[44%] max-w-56 rounded-xl border border-[#293630]/15 bg-[#293630] shadow-sm"
-            >
-              <source src="/videos/introduction.mp4" type="video/mp4" />
-              お使いのブラウザは動画の再生に対応していません。
-            </video>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-225 px-5 py-12 sm:px-8 sm:py-16">
+      <div className="reading-room guest-journal">
         <Link
           href="/reading-quiz"
-          aria-labelledby="guest-reading-quiz"
-          aria-describedby="guest-reading-quiz-description"
-          className="group mb-9 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-y border-ink/20 px-4 py-5 transition-colors hover:border-[#aab9a9] hover:bg-[#f0ebdf] sm:gap-6 sm:px-7 sm:py-6"
+          className="guest-quiz"
+          aria-labelledby="guest-reading-quiz quiz-invitation"
+          aria-describedby="quiz-format guest-reading-quiz-description"
         >
+          <BookshopCat pose="navigator" />
           <div>
-            <h2
-              id="guest-reading-quiz"
-              className="font-serif-jp text-xl leading-snug font-semibold sm:text-2xl"
-            >
-              読書タイプ診断
-            </h2>
-            <p
-              id="guest-reading-quiz-description"
-              className="mt-2 text-sm leading-7 text-[#526158]"
-            >
-              本の選び方や読み方から、自分に近い読書タイプを見つけてみませんか。
+            <small id="quiz-format">
+              全{readingQuestions.length}問　・　{readingTypes.length}タイプ
+            </small>
+            <h2 id="guest-reading-quiz">読書タイプ診断</h2>
+            <p id="guest-reading-quiz-description">
+              物語に泊まる読書家？
+              <br className="quiz-break" />
+              それとも、一文を集める読書家？
             </p>
-            <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-[#344941] underline decoration-[#85988a] underline-offset-4 group-hover:decoration-current">
-              診断をはじめる
-              <RiArrowRightLine className="shrink-0" aria-hidden="true" />
-            </span>
           </div>
-          <Image
-            src="/loose-checklist.png"
-            alt=""
-            width={112}
-            height={112}
-            className="size-18 object-contain min-[380px]:size-22 sm:size-28"
-          />
+          <span id="quiz-invitation">
+            診断をはじめる <RiArrowRightLine aria-hidden="true" />
+          </span>
         </Link>
-        <RecentBooks />
-        <HomeNews className="text-left" />
-      </section>
+        <RecentBooks readingRoom />
+        <HomeNews className="room-news" readingRoom />
+      </div>
 
-      <section
-        className="bg-ink px-5 py-11 text-center text-[#fffbef] sm:px-8 sm:py-14"
-        aria-labelledby="guest-start"
-      >
-        <h2
-          id="guest-start"
-          className="font-serif-jp text-2xl font-semibold sm:text-3xl"
-        >
-          まずは、気になる一冊から。
-        </h2>
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-          <LoginButton
-            label="無料で本棚をつくる"
-            className="min-h-12 rounded-lg bg-[#fffbef] px-5 py-3 text-sm font-medium text-[#344941] transition-colors hover:bg-[#e7ebdc]"
-          />
-          <Link
-            href="/faq"
-            className="inline-flex min-h-12 items-center gap-2 px-2 text-sm underline underline-offset-4 hover:text-[#e7ebdc]"
-          >
+      <section className="guest-ending" aria-labelledby="guest-start">
+        <BookshopCat pose="keeper" />
+        <h2 id="guest-start">まずは、気になる一冊から。</h2>
+        <div className="guest-actions">
+          <StartShelf />
+          <Link href="/faq">
             よくある質問 <RiArrowRightLine aria-hidden="true" />
           </Link>
         </div>
+        <MoonSprig />
       </section>
     </div>
   );

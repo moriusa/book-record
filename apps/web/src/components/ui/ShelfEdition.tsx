@@ -11,7 +11,7 @@ const headings: Record<FilterStatus, string> = {
 };
 
 // The first seven titles form a small, repeatable printer's ornament.
-function Constellation({ books }: { books: Book[] }) {
+function Constellation({ books }: { books: Pick<Book, "title">[] }) {
   const stars = books.slice(0, 7).map(({ title }, index, row) => {
     let seed = 0;
     for (const char of title) seed = (seed * 31 + char.charCodeAt(0)) % 997;
@@ -49,7 +49,7 @@ export default function ShelfEdition({
   viewMode = "GRID",
   children,
 }: {
-  books?: Book[];
+  books?: Pick<Book, "title">[];
   filterStatus: FilterStatus;
   viewMode?: ViewMode;
   children: ReactNode;
