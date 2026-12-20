@@ -1,0 +1,743 @@
+.page {
+  --pine: #103b34;
+  --gold: #eac686;
+  --rust: #97472c;
+  --line: #d8cbb2;
+  max-width: 65rem;
+  margin: auto;
+  padding-block: clamp(8px, 2.5vw, 34px) 72px;
+  color: var(--pine);
+  overflow-wrap: anywhere;
+}
+
+.page :is(h1, h2, h3) {
+  font-family: var(--font-literary);
+  font-weight: 600;
+}
+
+.page :is(summary, a):focus-visible {
+  outline: 3px solid #b16136;
+  outline-offset: 2px;
+}
+
+.cover {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #0d3935;
+  color: #fff6dd;
+  text-align: center;
+  padding: 24px 14px 32vw;
+}
+
+.cover::after {
+  content: "";
+  position: absolute;
+  inset: 7px 7px 0;
+  border: solid #c29f60;
+  border-width: 1px 1px 0;
+  pointer-events: none;
+}
+
+.scene {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+}
+
+.scene svg {
+  position: absolute;
+  bottom: 0;
+  width: 50%;
+}
+
+.scene svg:first-child {
+  left: 0;
+}
+
+.scene svg:last-child {
+  right: 0;
+}
+
+.heading svg {
+  margin: 0 auto 5px;
+  width: clamp(86px, 12vw, 132px);
+  color: var(--gold);
+}
+
+.heading h1 {
+  font-size: clamp(2rem, 5.2vw, 3.35rem);
+  line-height: 1.4;
+  letter-spacing: 0.2em;
+  text-indent: 0.2em;
+}
+
+.heading p {
+  margin: 8px auto 0;
+  font-size: clamp(0.8rem, 1.6vw, 0.95rem);
+  line-height: 1.85;
+  letter-spacing: 0.045em;
+  color: #faecd0;
+}
+
+.heading p span {
+  display: inline-block;
+}
+
+.latest {
+  position: relative;
+  padding: 0 clamp(17px, 5vw, 62px) clamp(24px, 4vw, 44px);
+  border: 1px solid #c7b690;
+  border-top: 3px double #cba56a;
+  background: #fffbf1;
+  box-shadow:
+    0 3px #f5efe1,
+    0 4px #cfc4aa,
+    0 7px #f5efe1,
+    0 8px #dcd1b9;
+}
+
+.issue,
+.label,
+.date,
+.changes dt,
+.index h2,
+.monthHeading,
+.monthHeading a,
+.back {
+  display: flex;
+  align-items: center;
+}
+
+.issue {
+  gap: clamp(12px, 3vw, 32px);
+  flex-wrap: wrap;
+  padding-top: 18px;
+  font-size: 0.875rem;
+}
+
+.label {
+  gap: 9px;
+  color: var(--rust);
+  font: 600 1em var(--font-literary);
+  letter-spacing: 0.08em;
+}
+
+.label::before {
+  content: "";
+  width: 1.55em;
+  height: 2.8em;
+  margin: -21px 0 -3px;
+  align-self: flex-start;
+  background: #ac5030;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+
+.date {
+  font:
+    1rem/1.5 Georgia,
+    "Times New Roman",
+    serif;
+  letter-spacing: 0.05em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.date span {
+  font:
+    0.75rem/1.2 "Noto Sans JP",
+    sans-serif;
+  letter-spacing: 0.04em;
+  margin-left: 10px;
+  border-left: 1px solid #c6b594;
+  padding-left: 10px;
+}
+
+.latest h2 {
+  font-size: clamp(1.25rem, 3vw, 1.85rem);
+  letter-spacing: 0.035em;
+  line-height: 1.6;
+  text-wrap: balance;
+  word-break: auto-phrase;
+  margin: 14px 0 0;
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--line);
+}
+
+.postmark {
+  display: none;
+}
+
+.changes {
+  font-size: 0.9rem;
+  color: #30453d;
+  line-height: 1.95;
+}
+
+.changes > div {
+  --kind: #17604e;
+  display: grid;
+  align-items: start;
+  gap: 7px;
+  margin-top: 18px;
+}
+
+.changes [data-kind="改善"] {
+  --kind: #365974;
+}
+
+.changes [data-kind="修正"] {
+  --kind: var(--rust);
+}
+
+.changes dt {
+  gap: 6px;
+  font-weight: 500;
+  font-size: 0.875rem;
+  color: var(--kind);
+  letter-spacing: 0.06em;
+}
+
+.changes dt svg {
+  font-size: 1.25rem;
+}
+
+.changes li {
+  position: relative;
+  padding-left: 16px;
+}
+
+.changes li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.975em;
+  width: 5px;
+  height: 5px;
+  background: var(--kind);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.changes li + li {
+  margin-top: 10px;
+}
+
+.archive,
+.month {
+  scroll-margin-top: 1.5rem;
+}
+
+.archive {
+  margin: clamp(48px, 6vw, 76px) clamp(5px, 3vw, 36px) 32px;
+}
+
+.index {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px 28px;
+}
+
+.index h2 {
+  font-size: clamp(1.35rem, 2.8vw, 1.75rem);
+  letter-spacing: 0.09em;
+  gap: 0.5em;
+}
+
+.index h2 svg {
+  width: 2.8em;
+}
+
+.index nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(5.25rem, 29%), 1fr));
+  gap: clamp(8px, 2vw, 18px);
+  width: 100%;
+}
+
+.stamp {
+  filter: drop-shadow(0 2px 0 #3a26122b);
+}
+
+/* Punch the four edges of the printed area, keeping the whole link tappable. */
+.stamp > span {
+  --holes: transparent 1.6px, #000 2px;
+  mask:
+    radial-gradient(circle at top, var(--holes)) top / 8px 100% repeat-x,
+    radial-gradient(circle at bottom, var(--holes)) bottom / 8px 100% repeat-x,
+    radial-gradient(circle at left, var(--holes)) left / 100% 8px repeat-y,
+    radial-gradient(circle at right, var(--holes)) right / 100% 8px repeat-y;
+  mask-composite: intersect;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px;
+  padding: 9px;
+  color: #fff7dc;
+  background: var(--ink);
+  outline: 1px solid #ffdb9287;
+  outline-offset: -6px;
+}
+
+.stamp svg:first-child {
+  grid-column: 1 / -1;
+  width: 100%;
+  max-height: 74px;
+}
+
+.stamp svg:last-child {
+  color: var(--gold);
+  width: 0.9rem;
+}
+
+.denomination {
+  display: grid;
+  justify-items: center;
+  font-family: var(--font-literary);
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  font-size: 0.875rem;
+}
+
+.denomination > span:first-child {
+  font:
+    0.75rem/1.4 Georgia,
+    serif;
+  letter-spacing: 0.04em;
+  color: #ffdfa0;
+}
+
+.denomination b {
+  font:
+    1.5rem/1.15 Georgia,
+    serif;
+  margin-right: 0.1em;
+}
+
+.monthHeading {
+  gap: 10px;
+  margin-top: 30px;
+  color: var(--ink);
+}
+
+.monthHeading::before {
+  content: "";
+  flex: 1;
+  height: 4px;
+  border-block: 1px solid #c2ac81;
+}
+
+.monthHeading h3 {
+  order: -1;
+  font-size: clamp(1.125rem, 2.2vw, 1.375rem);
+  letter-spacing: 0.07em;
+}
+
+.monthHeading span {
+  order: -1;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+
+.monthHeading h3::before {
+  display: inline-block;
+  content: "";
+  background: var(--ink);
+  width: 0.62em;
+  height: 1.25em;
+  vertical-align: -0.18em;
+  margin-right: 0.5em;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+
+.monthHeading a {
+  font-size: 0.8rem;
+  gap: 6px;
+  min-height: 44px;
+  color: inherit;
+  text-underline-offset: 4px;
+  text-decoration: underline #b89f72;
+}
+
+.monthHeading a svg {
+  font-size: 1rem;
+}
+
+.month details {
+  border-bottom: 1px solid var(--line);
+}
+
+.month summary {
+  scroll-margin-block: 7rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 5px 9px;
+  align-items: center;
+  padding: 14px clamp(10px, 3vw, 22px);
+  list-style: none;
+  cursor: pointer;
+}
+
+.month summary::-webkit-details-marker {
+  display: none;
+}
+
+.mail {
+  color: var(--ink);
+  width: 1.35rem;
+}
+
+.month details[open] .mail use:first-child,
+.month details:not([open]) .mail use:last-child {
+  display: none;
+}
+
+.title {
+  grid-column: 1 / 3;
+  font: 600 1.025rem/1.75 var(--font-literary);
+  letter-spacing: 0.018em;
+  text-wrap: balance;
+  word-break: auto-phrase;
+}
+
+.toggle {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  border: 1px solid #b2b7a6;
+  border-radius: 50%;
+}
+
+.toggle::before,
+.toggle::after {
+  content: "";
+  grid-area: 1 / 1;
+  width: 12px;
+  height: 1.5px;
+  background: currentColor;
+}
+
+.toggle::after {
+  transform: rotate(90deg);
+}
+
+.month details[open] .toggle::after {
+  transform: none;
+}
+
+.month details[open] {
+  margin-bottom: 16px;
+  border-bottom: 0;
+  filter: drop-shadow(0 2px 0 #ded4be);
+}
+
+.month details[open] summary {
+  color: #fff8e4;
+  background: var(--ink);
+  box-shadow:
+    inset 0 -1px var(--gold),
+    inset 0 -3px var(--ink),
+    inset 0 -4px var(--gold);
+}
+
+.month details[open] .date,
+.month details[open] .toggle {
+  color: #ffe2a9;
+  border-color: #e5c484;
+}
+
+.month details[open] .changes {
+  position: relative;
+  padding: 1px 16px 0;
+  background: #fffbf2;
+  border: 1px solid var(--line);
+  border-top: none;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 22px),
+    calc(100% - 22px) 100%,
+    0 100%
+  );
+}
+
+.month .changes > div + div {
+  padding-top: 16px;
+  border-top: 1px solid #e4d9c2;
+}
+
+.month .changes dt::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+  margin-left: 6px;
+}
+
+.month .changes::after {
+  content: "";
+  display: block;
+  width: 84px;
+  height: 14px;
+  margin: 17px auto;
+  background: #b68442;
+  clip-path: polygon(
+    0 50%,
+    40% 45%,
+    40% 55%,
+    0 50%,
+    46% 50%,
+    50% 0,
+    54% 50%,
+    50% 100%,
+    46% 50%,
+    60% 50%,
+    60% 45%,
+    100% 50%,
+    60% 55%,
+    60% 50%
+  );
+}
+
+.month .changes::before {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  right: -1px;
+  border: 11px solid #e4d5b6;
+  border-right-color: var(--color-paper);
+  border-bottom-color: var(--color-paper);
+}
+
+.back {
+  margin: auto;
+  width: fit-content;
+  min-height: 46px;
+  gap: 10px;
+  font-size: 0.9rem;
+  border-bottom: 1px solid #ae915c;
+}
+
+@media (hover: hover) {
+  .page a:hover,
+  .month details:not([open]) summary:hover {
+    color: var(--rust);
+  }
+
+  .month summary:hover .toggle {
+    color: var(--pine);
+    background: var(--gold);
+    border-color: var(--gold);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .portrait {
+    transform-origin: 0 54px;
+    transition: transform 450ms ease;
+  }
+
+  .cover:hover .portrait {
+    transform: rotate(12deg);
+  }
+
+  .toggle::after {
+    transition: transform 200ms ease;
+  }
+
+  .stamp > span {
+    transition: transform 220ms ease;
+  }
+
+  .stamp:is(:hover, :focus-visible) > span {
+    transform: translateY(-4px) rotate(-2deg);
+  }
+
+  .stamp:active > span {
+    transform: translateY(1px);
+  }
+
+  .month details[open] .changes {
+    animation: unfold 230ms ease-out;
+  }
+}
+
+@keyframes unfold {
+  from {
+    opacity: 0.5;
+    transform: translateY(-5px);
+  }
+}
+
+@media (max-width: 380px) {
+  .latest h2 {
+    font-size: clamp(1.125rem, 5.6vw, 1.25rem);
+    letter-spacing: 0.015em;
+  }
+
+  .issue {
+    gap: 8px;
+    font-size: 0.8rem;
+  }
+
+  .issue .date {
+    font-size: 0.875rem;
+  }
+
+  .issue .date span {
+    margin-left: 6px;
+    padding-left: 6px;
+  }
+}
+
+@media (min-width: 640px) {
+  .cover {
+    padding: 36px 26%;
+    min-height: clamp(195px, 22vw, 248px);
+    display: grid;
+    align-items: center;
+  }
+
+  .scene svg {
+    width: 34%;
+  }
+
+  .latest {
+    padding-top: 10px;
+  }
+
+  .label::before {
+    margin-top: -31px;
+    height: 3.65em;
+  }
+
+  .latest h2 {
+    padding-right: 19%;
+    padding-bottom: 22px;
+  }
+
+  .postmark {
+    position: absolute;
+    right: 5%;
+    top: 24px;
+    display: flex;
+    align-items: center;
+    width: 16%;
+    color: #ad6041;
+    transform: rotate(-12deg);
+  }
+
+  .postmark > svg {
+    width: 50%;
+  }
+
+  .postmark span {
+    display: grid;
+    place-items: center;
+    width: 50%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 4px double;
+    outline: 1px dashed;
+    outline-offset: -8px;
+  }
+
+  .postmark span svg {
+    width: 62%;
+    height: auto;
+  }
+
+  .changes {
+    font-size: 0.9625rem;
+  }
+
+  .changes > div {
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    margin-top: 22px;
+    gap: 18px;
+  }
+
+  .changes dt {
+    line-height: 2.1;
+  }
+
+  .changes dd {
+    border-left: 1px solid var(--line);
+    padding-left: 22px;
+  }
+
+  .archive {
+    margin-inline: 3%;
+  }
+
+  .stamp > span {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 9px;
+    padding: 12px;
+  }
+
+  .stamp svg:first-child {
+    grid-column: 1;
+    height: 64px;
+  }
+
+  .denomination b {
+    font-size: 1.75rem;
+  }
+
+  .month details[open] .changes {
+    padding-inline: 30px;
+  }
+
+  .month .changes dt::after {
+    display: none;
+  }
+}
+
+@media (min-width: 800px) {
+  .archive,
+  .month {
+    scroll-margin-top: 7rem;
+  }
+
+  .month summary {
+    grid-template-columns: auto 11.5rem minmax(0, 1fr) auto;
+    gap: 16px;
+    padding-block: 17px;
+  }
+
+  .mail {
+    width: 1.65rem;
+  }
+
+  .title {
+    grid-column: 3;
+    font-size: 1.125rem;
+  }
+
+  .toggle {
+    grid-column: 4;
+    grid-row: 1;
+    width: 34px;
+    height: 34px;
+  }
+}
+
+@media (min-width: 960px) {
+  .index nav {
+    width: 69%;
+  }
+  .index {
+    align-items: flex-start;
+  }
+  .index h2 {
+    min-height: 88px;
+  }
+}

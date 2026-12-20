@@ -462,7 +462,7 @@ function ContentsCat() {
   );
 }
 
-function FrontCollar() {
+export function FrontCollar() {
   return (
     <CatCollar
       band="M-21 54Q0 64 21 54q2 6 2 12-23 11-46 0 0-6 2-12Z"
@@ -472,7 +472,7 @@ function FrontCollar() {
   );
 }
 
-function FrontPortrait() {
+export function FrontPortrait() {
   return (
     <>
       <path

@@ -1,6 +1,15 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import {
+  RiArrowUpLine,
+  RiQuillPenLine,
+  RiSparkling2Line,
+  RiToolsLine,
+} from "react-icons/ri";
+import MastIcon from "@/components/layout/MastIcon";
 import updatesData from "@/data/updates.json";
+import NightPost from "./NightPost";
+import { LetterBundle, MonthStamp, monthInk } from "./ArchivePost";
+import styles from "./updates.module.css";
 
 export const metadata: Metadata = {
   title: "更新履歴",
@@ -17,92 +26,195 @@ type Update = {
   changes: { kind: UpdateKind; text: string }[];
 };
 
-const updates = updatesData as Update[];
+const [latest, ...previous] = updatesData as Update[];
+const months = Object.entries(
+  Object.groupBy(previous, ({ date }) => date.slice(0, 7)),
+);
 
-const kindClassNames: Record<UpdateKind, string> = {
-  新機能: "bg-[#dce8df] text-[#40584e]",
-  改善: "bg-[#e8e4d8] text-[#756641]",
-  修正: "bg-[#eee3df] text-[#8a5d53]",
+function monthName(month: string) {
+  const [year, number] = month.split(".");
+  return `${year}年${Number(number)}月`;
+}
+
+const icons = {
+  新機能: RiSparkling2Line,
+  改善: RiQuillPenLine,
+  修正: RiToolsLine,
 };
+
+function Changes({ changes }: Pick<Update, "changes">) {
+  // Combine adjacent labels without rearranging the release notes.
+  const groups: { kind: UpdateKind; texts: string[] }[] = [];
+  for (const { kind, text } of changes) {
+    const last = groups.at(-1);
+    if (last?.kind === kind) last.texts.push(text);
+    else groups.push({ kind, texts: [text] });
+  }
+
+  return (
+    <dl className={styles.changes}>
+      {groups.map(({ kind, texts }) => {
+        const Icon = icons[kind];
+        return (
+          <div key={texts[0]} data-kind={kind}>
+            <dt>
+              <Icon aria-hidden="true" />
+              {kind}
+            </dt>
+            <dd>
+              <ul>
+                {texts.map((text) => (
+                  <li key={text}>{text}</li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+function IssueDate({ update }: { update: Update }) {
+  return (
+    <span className={styles.date}>
+      <time dateTime={update.date.replaceAll(".", "-")}>{update.date}</time>
+      <span>{update.version}</span>
+    </span>
+  );
+}
+
+function Latest({ update }: { update: Update }) {
+  return (
+    <article className={styles.latest}>
+      <div className={styles.postmark} aria-hidden="true">
+        <svg
+          viewBox="0 0 68 32"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+        >
+          {[6, 16, 26].map((y) => (
+            <path key={y} d={`M0 ${y}q17-9 34 0t34 0`} />
+          ))}
+        </svg>
+        <span>
+          <MastIcon item="/updates" />
+        </span>
+      </div>
+      <div className={styles.issue}>
+        <span className={styles.label}>最新の更新</span>
+        <IssueDate update={update} />
+      </div>
+      <h2>{update.title}</h2>
+      <Changes changes={update.changes} />
+    </article>
+  );
+}
+
+function ArchiveEntry({ update }: { update: Update }) {
+  return (
+    <li>
+      <details>
+        <summary>
+          <svg className={styles.mail} viewBox="0 0 32 30" aria-hidden="true">
+            <use href="#sealed-letter" />
+            <use href="#open-letter" />
+          </svg>
+          <IssueDate update={update} />
+          <span className={styles.title}>{update.title}</span>
+          <span className={styles.toggle} aria-hidden="true" />
+        </summary>
+        <Changes changes={update.changes} />
+      </details>
+    </li>
+  );
+}
 
 export default function UpdatesPage() {
   return (
-    <main className="min-h-full bg-[#f7f5f0] text-[#293630]">
-      <div className="mx-auto max-w-220 px-5 pb-20 pt-7 sm:px-8 sm:pb-28 sm:pt-12">
-        <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-[#344941]/10 bg-[#ede9dc] px-4 py-5 sm:gap-8 sm:px-8 sm:py-6">
-          <div>
-            <h1 className="font-serif-jp text-3xl font-semibold tracking-[-0.045em] sm:text-[42px]">
-              更新履歴
-            </h1>
-            <p className="mt-2 max-w-105 text-sm leading-6 text-[#526158] sm:text-base sm:leading-7">
-              つみほんに加わった機能や、使いやすさの改善、不具合の修正をお知らせします。
-            </p>
-          </div>
-          <Image
-            src="/blog/categories/tsumihon.png"
-            alt=""
-            width={168}
-            height={168}
-            sizes="(min-width: 640px) 168px, 26vw"
-            className="size-[clamp(80px,26vw,112px)] object-contain sm:size-42"
-          />
-        </header>
-
-        <ol aria-label="更新履歴一覧" className="mt-7 ml-1.5 sm:mt-10">
-          {updates.map((update, index) => (
-            <li
-              key={update.version}
-              className="relative pl-4 before:absolute before:top-6 before:-bottom-6 before:left-0 before:w-px before:bg-[#344941]/18 last:before:hidden sm:pl-6"
-            >
-              <span
-                aria-hidden="true"
-                className={`absolute top-6 left-0 size-2.5 -translate-x-1/2 rounded-full border-2 border-[#f7f5f0] ${index === 0 ? "bg-[#344941]" : "bg-[#82988a]"}`}
-              />
-
-              <article
-                className={`px-3 pt-5 pb-6 sm:px-5 sm:pb-8 ${index === 0 ? "rounded-xl border border-[#344941]/12 bg-[#e8ece1]" : "border-b border-[#344941]/12"}`}
+    <div className={styles.page}>
+      <header className={styles.cover}>
+        <NightPost />
+        <div className={styles.heading}>
+          <svg aria-hidden="true" viewBox="0 0 160 28" fill="currentColor">
+            <path d="M0 14 58 13v2ZM160 14l-58-1v2ZM80 0q2 12 11 14-9 2-11 14-2-12-11-14 9-2 11-14ZM63 9l3 5-3 5-3-5Zm34 0 3 5-3 5-3-5Z" />
+          </svg>
+          <h1>更新履歴</h1>
+          <p>
+            <span>つみほんの新機能や改善、</span>
+            <span>修正をお届けします。</span>
+          </p>
+        </div>
+      </header>
+      {latest && <Latest update={latest} />}
+      {months.length > 0 && (
+        <section className={styles.archive} id="archive">
+          <svg width="0" height="0" className="absolute" aria-hidden="true">
+            <defs>
+              <g
+                id="sealed-letter"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinejoin="round"
               >
-                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#526158]">
-                  <time
-                    dateTime={update.date.replaceAll(".", "-")}
-                    className="tabular-nums"
-                  >
-                    {update.date}
-                  </time>
-                  <span className="rounded bg-[#faf9f5] px-1.5 py-0.5 font-medium tabular-nums">
-                    {update.version}
-                  </span>
-                  {index === 0 && (
-                    <span className="font-medium text-[#344941]">
-                      最新の更新
-                    </span>
-                  )}
-                </div>
-                <h2 className="mt-2 font-serif-jp text-lg font-semibold leading-snug sm:mt-3 sm:text-2xl">
-                  {update.title}
-                </h2>
-                <ul className="mt-3 space-y-2 sm:mt-4 sm:space-y-2.5">
-                  {update.changes.map((change) => (
-                    <li
-                      key={change.text}
-                      className="flex items-start gap-2.5 text-sm leading-6 text-[#43584e] sm:gap-3 sm:leading-7"
-                    >
-                      <span
-                        className={`mt-0.5 w-12 shrink-0 rounded-full px-1 py-0.5 text-center text-[11px] font-medium leading-4 sm:mt-1 ${kindClassNames[change.kind]}`}
-                      >
-                        {change.kind}
-                      </span>
-                      <span className="min-w-0 wrap-anywhere">
-                        {change.text}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            </li>
+                <path fill="#fff8e5" d="M2 6h28v19H2Z" />
+                <path fill="none" d="m2 25 14-11 14 11M2 6l14 11L30 6" />
+                <circle fill="#ad5134" stroke="none" cx="16" cy="16" r="3.6" />
+              </g>
+              <g
+                id="open-letter"
+                stroke="#eccc88"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              >
+                <path fill="#ba713d" d="M2 12 16 2l14 10v15H2Z" />
+                <path fill="#fffae7" d="M6 6h20v19H6Z" />
+                <path stroke="#97592e" d="M10 11h12m-12 4h8" />
+                <path fill="#f2ce8a" d="m2 12 14 9 14-9v15H2Z" />
+                <path fill="#ffeabe" d="m2 27 14-9 14 9Z" />
+              </g>
+            </defs>
+          </svg>
+          <div className={styles.index}>
+            <h2>
+              <LetterBundle />
+              過去の更新
+            </h2>
+            <nav aria-label="月別の更新履歴">
+              {months.map(([month]) => (
+                <MonthStamp key={month} month={month} />
+              ))}
+            </nav>
+          </div>
+          {months.map(([month, entries]) => (
+            <section
+              className={styles.month}
+              key={month}
+              id={`month-${month}`}
+              style={monthInk(month)}
+            >
+              <div className={styles.monthHeading}>
+                <h3>{monthName(month)}</h3>
+                <span>{entries?.length}件</span>
+                <a href="#archive">
+                  <RiArrowUpLine aria-hidden="true" />
+                  月を選ぶ
+                </a>
+              </div>
+              <ol>
+                {entries?.map((entry) => (
+                  <ArchiveEntry key={entry.version} update={entry} />
+                ))}
+              </ol>
+            </section>
           ))}
-        </ol>
-      </div>
-    </main>
+        </section>
+      )}
+      <a className={styles.back} href="#page-top">
+        <RiArrowUpLine aria-hidden="true" />
+        最新の更新へ
+      </a>
+    </div>
   );
 }
