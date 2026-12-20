@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { DawnBook } from "./RoomArt";
 import Image from "next/image";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -22,7 +23,11 @@ const mobilePreviewCount = 4;
 const bookCardWidth = "mx-auto w-4/5 max-w-48";
 const skeletonBlock = "rounded-sm bg-[#e4e2db]";
 
-export default function RecentBooks() {
+export default function RecentBooks({
+  readingRoom = false,
+}: {
+  readingRoom?: boolean;
+}) {
   const { user } = useAuth();
   const [isExpanded, setIsExpanded] = useState(false);
   const firstExtraBook = useRef<HTMLAnchorElement>(null);
@@ -63,20 +68,35 @@ export default function RecentBooks() {
   if (!isLoading && !books.length) return null;
 
   const personalized = Boolean(user && recommendation?.personalized);
+  const heading = personalized ? "あなたの関心に近い新刊" : "最近発売された本";
+  const description = personalized
+    ? "「読んでいる」「読みたい」や、お気に入り・評価をもとに選んだ本です。"
+    : "直近30日の新刊を中心に、最大60日以内の本を紹介します。";
   const extraCount = books.length - mobilePreviewCount;
   return (
-    <section className="mb-12" aria-labelledby="new-releases-heading">
-      <h2
-        id="new-releases-heading"
-        className="font-serif-jp text-2xl font-medium text-[#293630]"
-      >
-        {personalized ? "あなたの関心に近い新刊" : "最近発売された本"}
-      </h2>
-      <p className="mt-2 text-xs leading-5 text-[#647069]">
-        {personalized
-          ? "「読んでいる」「読みたい」や、お気に入り・評価をもとに選んだ本です。"
-          : "直近30日の新刊を中心に、最大60日以内の本を紹介します。"}
-      </p>
+    <section
+      className={readingRoom ? "room-releases" : "mb-12"}
+      aria-labelledby="new-releases-heading"
+    >
+      {readingRoom ? (
+        <header className="room-release-heading">
+          <DawnBook />
+          <div>
+            <h2 id="new-releases-heading">{heading}</h2>
+            <p>{description}</p>
+          </div>
+        </header>
+      ) : (
+        <>
+          <h2
+            id="new-releases-heading"
+            className="font-serif-jp text-2xl font-medium text-[#293630]"
+          >
+            {heading}
+          </h2>
+          <p className="mt-2 text-xs leading-5 text-[#647069]">{description}</p>
+        </>
+      )}
       {isLoading && (
         <p role="status" className="sr-only">
           新刊を読み込み中
@@ -135,8 +155,11 @@ export default function RecentBooks() {
                 dateTime={book.releaseDate}
                 className="mt-1 block text-xs text-[#647069]"
               >
-                {book.releaseDate.replaceAll("-", "/")}
+                {readingRoom
+                  ? book.releaseDate.replaceAll("-", ".")
+                  : book.releaseDate.replaceAll("-", "/")}
                 {book.approximate ? "頃" : ""}
+                {readingRoom && " 発売"}
               </time>
             </Link>
           </li>

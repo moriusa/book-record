@@ -1,5 +1,6 @@
 "use client";
 
+import { NightPost } from "./RoomArt";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { RiArrowRightLine } from "react-icons/ri";
@@ -46,7 +47,13 @@ const formatArticleDate = (date?: string) =>
 const getUpdateTimestamp = (date: string) =>
   new Date(date.replaceAll(".", "-")).getTime();
 
-export default function HomeNews({ className = "" }: { className?: string }) {
+export default function HomeNews({
+  className = "",
+  readingRoom = false,
+}: {
+  className?: string;
+  readingRoom?: boolean;
+}) {
   const [tab, setTab] = useState<Tab>("all");
   const [posts, setPosts] = useState<BlogPostSummary[]>([]);
   const [articleStatus, setArticleStatus] = useState<
@@ -118,6 +125,7 @@ export default function HomeNews({ className = "" }: { className?: string }) {
         >
           お知らせ
         </h2>
+        {readingRoom && <NightPost />}
         <div
           className="flex w-full gap-1 rounded-lg bg-[#eeece5] p-1 sm:w-auto sm:shrink-0"
           role="group"
@@ -140,6 +148,7 @@ export default function HomeNews({ className = "" }: { className?: string }) {
         <ul className="mt-3 divide-y divide-[#344941]/12 rounded-xl border border-[#344941]/12 bg-[#faf9f5]">
           {items.map((item) => (
             <li
+              data-kind={readingRoom ? item.type : undefined}
               key={item.id}
               className="first:[&>a]:rounded-t-xl last:[&>a]:rounded-b-xl"
             >
@@ -147,6 +156,12 @@ export default function HomeNews({ className = "" }: { className?: string }) {
                 href={item.href}
                 className="group flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-[#eeece5]/70 sm:px-5 sm:py-4"
               >
+                {readingRoom && (
+                  <time className="room-letter-date" dateTime={item.dateTime}>
+                    <span>{item.date.slice(0, 4)}</span>
+                    {item.date.slice(5).replace("/", ".")}
+                  </time>
+                )}
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#526158]">
                     <span
@@ -154,9 +169,11 @@ export default function HomeNews({ className = "" }: { className?: string }) {
                     >
                       {item.type === "updates" ? "更新履歴" : "ブログ"}
                     </span>
-                    <time dateTime={item.dateTime} className="tabular-nums">
-                      {item.date}
-                    </time>
+                    {!readingRoom && (
+                      <time dateTime={item.dateTime} className="tabular-nums">
+                        {item.date}
+                      </time>
+                    )}
                     {item.version && <span>{item.version}</span>}
                   </div>
                   <p className="mt-1.5 line-clamp-2 wrap-anywhere font-serif-jp text-sm font-semibold leading-snug underline-offset-4 group-hover:underline sm:text-base">

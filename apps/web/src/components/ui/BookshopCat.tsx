@@ -263,7 +263,88 @@ function Peek({ searching = false }: { searching?: boolean }) {
   );
 }
 
+function ReadingCat() {
+  return (
+    <>
+      <Tail d="M119 128C162 138 137 68 156 61Q169 56 169 71" />
+      <path
+        fill={ink}
+        stroke="#e6cf9f"
+        strokeWidth="1.6"
+        d="M63 69Q48 81 43 117L30 133H130Q150 99 92 54Z"
+      />
+      <path
+        fill={cream}
+        d="M66 77Q77 87 88 80L73 110L71 101L65 114Q58 99 66 77"
+      />
+      <path
+        fill="none"
+        stroke="#dcbf89"
+        d="M91 93L82 126M123 101Q101 101 106 128"
+      />
+      <g transform="translate(68 48) rotate(-22) translate(-493 -282)">
+        <Head />
+      </g>
+      <path fill="#ae5435" d="M4 121H116L124 143H0Z" />
+      <path
+        fill={cream}
+        d="M8 108Q42 106 58 123Q82 106 110 108L118 138Q83 133 59 142Q39 133 3 138Z"
+      />
+      <path
+        fill="none"
+        stroke="#bc9555"
+        strokeWidth="1.5"
+        d="M58 123L59 142M4 133Q35 129 55 138M64 138Q92 129 117 133"
+      />
+      <path fill={ribbon} d="M77 129L86 127L90 148L85 145L81 149Z" />
+      <g stroke="#ad8040" strokeWidth="1.5">
+        <g transform="translate(32 117) rotate(7)">
+          <Paw />
+        </g>
+        <g transform="translate(74 117) rotate(-7)">
+          <Paw />
+        </g>
+        <path d="M39 114v3m5-2v3m38-5v3m5-4v3" />
+      </g>
+      <path
+        fill={gold}
+        d="M18 49Q19 60 26 61Q19 62 18 73Q17 62 10 61Q17 60 18 49M122 19l3 7 5 2-5 2-3 7-2-7-6-2 6-2Z"
+      />
+    </>
+  );
+}
+
+function CurledCat() {
+  return (
+    <>
+      <path
+        fill={ink}
+        stroke="#e6cf9f"
+        strokeWidth="1.6"
+        d="M24 114C14 38 97 10 147 58C179 90 150 139 110 139H46Q26 136 24 114Z"
+      />
+      <path stroke="#d6b47b" fill="none" d="M124 74Q89 56 87 108" />
+      <path fill={cream} d="M84 99Q65 98 60 118L101 125Z" />
+      <g transform="translate(84 87) rotate(206) scale(1 -1) translate(-493 -282)">
+        <Head asleep />
+      </g>
+      <Tail d="M153 95C170 138 77 165 31 119C18 106 22 91 32 87" rim={17} />
+      <g transform="translate(94 121) rotate(-9)">
+        <Paw />
+      </g>
+      <path
+        fill={gold}
+        className="cat-star"
+        d="M128 5Q129 20 140 22Q129 24 128 39Q127 24 116 22Q127 20 128 5Z"
+      />
+      <path fill={gold} d="M155 26l2 6 5 2-5 2-2 6-2-6-5-2 5-2Z" />
+    </>
+  );
+}
+
 const views = {
+  reading: "0 0 180 149",
+  curled: "0 0 180 149",
   gaze: "0 0 600 450",
   reach: "394 226 214 218",
   nap: "0 0 161 84",
@@ -280,6 +361,8 @@ export default function BookshopCat({ pose }: { pose: keyof typeof views }) {
       strokeLinecap="round"
       strokeLinejoin="round"
     >
+      {pose === "reading" && <ReadingCat />}
+      {pose === "curled" && <CurledCat />}
       {pose === "gaze" && <SittingCat />}
       {pose === "reach" && <Reach />}
       {pose === "nap" && <Nap />}
