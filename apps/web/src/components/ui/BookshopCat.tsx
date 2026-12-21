@@ -625,7 +625,7 @@ function NightOrnaments() {
 function KeeperCat() {
   return (
     <>
-      <Tail d="M132 131c40 9 39-22 64-21 23 1 20 27 2 23" />
+      <Tail d="M140 125C190 130 167 75 201 75Q219 75 216 92" />
       <g transform="translate(38 134)">
         <Volume color="#376254" />
       </g>
@@ -634,12 +634,14 @@ function KeeperCat() {
       </g>
       <path
         fill={ink}
+        stroke="#ecd195"
+        strokeWidth="1.6"
         d="M73 134Q58 124 74 93L87 79 92 60H130L134 84Q168 127 149 134Z"
       />
       <g transform="translate(111 9) scale(1.1)">
         <FrontBib />
       </g>
-      <CatCollar band="M88 66Q111 76 134 72l2 13q-31 7-51-6Z" x={110} y={93} />
+      <CatCollar band="M88 70Q111 80 134 76l2 10q-29 6-51-5Z" x={111} y={94} />
       <g transform="translate(111 9) rotate(8 0 49) scale(1.1)">
         <FrontPortrait />
       </g>
@@ -652,14 +654,20 @@ function KeeperCat() {
           <FrontPaw />
         </g>
       </g>
-      <g className="keeper-key" stroke="#a96428" strokeWidth="4" fill="none">
-        <path d="M96 80Q72 95 45 84" stroke={ribbon} strokeWidth="3" />
-        <circle cx="40" cy="78" r="9" />
-        <path d="M40 88v30h9m-9-8h6" />
+      <g className="keeper-key" fill="none" stroke="#f6cf7e" strokeWidth="3.5">
+        <circle cx="111" cy="183" r="9" />
+        <path d="M111 193v20m0-3h10v-5h-4m-10-9h8" />
+        <path
+          d="M106 141h10v33q-5 6-10 0Z"
+          fill={ribbon}
+          stroke="#a64d30"
+          strokeWidth="1"
+        />
+        <circle cx="111" cy="173" r="1.8" fill="#f6cf7e" stroke="none" />
       </g>
       <path
-        fill="#bd8539"
-        d="M58 21q1 11 8 13-7 2-8 13-1-11-8-13 7-2 8-13M179 59q1 9 7 10-6 1-7 10-1-9-7-10 6-1 7-10"
+        fill="#ffdc94"
+        d="M58 21q1 11 8 13-7 2-8 13-1-11-8-13 7-2 8-13M191 40q1 9 7 10-6 1-7 10-1-9-7-10 6-1 7-10"
       />
     </>
   );
@@ -879,7 +887,7 @@ const views = {
   stargazer: "0 0 134 96",
   bookmark: "0 0 150 106",
   navigator: "0 0 340 228",
-  keeper: "0 0 232 175",
+  keeper: "0 0 232 218",
   welcome: "0 0 320 150",
   farewell: "0 0 320 150",
   contents: "0 0 148 108",

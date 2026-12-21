@@ -1,3 +1,5 @@
+import BookshopCat from "../ui/BookshopCat";
+
 // A moonlit grove framing the phone, kept clear of the video controls.
 export function ShelfGrove() {
   return (
@@ -82,6 +84,123 @@ export function GrowingBook() {
         fill="#bd8337"
         d="M20 6q1 9 7 10-6 1-7 10-1-9-7-10 6-1 7-10M95 10l4 7-4 7-4-7Z"
       />
+    </svg>
+  );
+}
+
+const cloth = ["#a85435", "#d09a56", "#477866", "#31595e"];
+const spineHeights = [57, 46, 62, 50, 58];
+
+function Bookcase({ right = false }: { right?: boolean }) {
+  return (
+    <g transform={right ? "translate(500 0) scale(-1 1)" : undefined}>
+      <path fill="#082a29" d="M0 0h94v272H0Z" />
+      <path fill="#174844" d="M81 0h13v272H81ZM0 16h81v8H0Z" />
+      <path fill="none" stroke="#bf9256" d="M0 24h81M81 0v272m9 0V0" />
+      {[95, 176, 257].map((base, row) => (
+        <g key={base} transform={`translate(0 ${base})`}>
+          {spineHeights.map((_, i) => {
+            const n = (i + row * 2 + (right ? 1 : 0)) % spineHeights.length;
+            const height = spineHeights[n];
+            return (
+              <g key={i} transform={`translate(${i * 15 + 3} ${-height})`}>
+                <rect
+                  width="13"
+                  height={height}
+                  rx="1"
+                  fill={cloth[(i + row + (right ? 2 : 0)) % cloth.length]}
+                />
+                <path
+                  fill="none"
+                  stroke="#f3c879"
+                  strokeWidth="1.5"
+                  d={`M2 6h9M2 ${height - 6}h9`}
+                />
+                {n % 2 === 0 && (
+                  <path fill="#f9d591" d="M2 9h9v2H2Zm4.5 10 3 5-3 5-3-5Z" />
+                )}
+              </g>
+            );
+          })}
+          <path fill="#23514a" d="M0 0h81v8H0Z" />
+          <path stroke="#ddb36b" strokeWidth="2" d="M0 0h81" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+export function ReadingStudy() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="guest-study"
+      viewBox="0 0 500 340"
+      preserveAspectRatio="xMidYMid slice"
+    >
+      <path fill="#0c3935" d="M0 0h500v340H0Z" />
+      <path
+        fill="#132d40"
+        stroke="#c59655"
+        strokeWidth="2"
+        d="M108 272V165a142 142 0 0 1 284 0v107Z"
+      />
+      <path
+        stroke="#c59655"
+        fill="none"
+        d="M101 272V165a149 149 0 0 1 298 0v107"
+      />
+      <path fill="#fdda90" d="M194 56a25 25 0 1 0 24 33Q187 93 194 56Z" />
+      <g fill="#ffdb8b" className="study-stars">
+        <path d="M211 57q1 8 7 9-6 1-7 10-1-9-7-10 6-1 7-9M320 82q1 12 9 14-8 2-9 14-1-12-9-14 8-2 9-14M146 134q1 9 7 10-6 1-7 10-1-9-7-10 6-1 7-10" />
+        <circle cx="232" cy="95" r="2" />
+        <circle cx="285" cy="77" r="2" />
+        <circle cx="163" cy="116" r="1.8" />
+        <circle cx="248" cy="49" r="1.7" />
+        <circle cx="361" cy="134" r="2" />
+        <circle cx="303" cy="128" r="1.8" />
+      </g>
+      <path fill="#37605e" d="M109 179l43-19 55 20 93-28 42 16 49-20v97H109Z" />
+      <path fill="#204c47" d="M109 177q48 4 80 29l110-24 92-17v79H109Z" />
+      <path fill="#133d40" d="M109 212h282v60H109Z" />
+      <path
+        stroke="#bc9d68"
+        strokeWidth="1.6"
+        d="M140 223h49m-34 6h27m-29 8h19m-42 10h34m187-19h22m-38 8h26"
+      />
+      <g fill="#092d2d">
+        {[
+          [126, 211, 0.79],
+          [145, 214, 0.59],
+          [158, 213, 0.43],
+          [352, 213, 0.48],
+          [370, 212, 0.94],
+        ].map(([x, y, s]) => (
+          <path
+            key={x}
+            transform={`translate(${x} ${y}) scale(${s})`}
+            d="M-3 0v-12h-17l12-22h-8l11-18h-6L0-79l11 27H5l11 18H8l12 22H3V0Z"
+          />
+        ))}
+        <path d="M109 201q26 4 59 14h-59Zm282-5q-35 7-63 19h63Z" />
+      </g>
+      <Bookcase />
+      <Bookcase right />
+      <path fill="#103d36" d="M0 272h500v68H0Z" />
+      <path fill="#a46a36" d="M0 272h500v10H0Z" />
+      <path stroke="#f6d082" strokeWidth="3" d="M0 272h500" />
+      <path stroke="#bd9759" d="M0 285h500M25 310h177m96 0h177" />
+      {[false, true].map((flip) => (
+        <path
+          key={String(flip)}
+          transform={flip ? "translate(500) scale(-1 1)" : undefined}
+          fill="#ecc57f"
+          d="M217 301q1 7 7 9-6 2-7 9-1-7-7-9 6-2 7-9M197 310q-14 1-16-12 11 1 16 12m-17 0q-7 12-17 9 4-10 17-9Z"
+        />
+      ))}
+      <svg x="139" y="102" width="232" height="218">
+        <BookshopCat pose="keeper" />
+      </svg>
     </svg>
   );
 }

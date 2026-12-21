@@ -12,7 +12,7 @@ import { daylight, type Daylight } from "./ReadingWindow";
 import RecentBooks from "./RecentBooks";
 import ReleaseShop from "./ReleaseShop";
 import { readingQuestions, readingTypes } from "../../lib/readingQuiz";
-import { GrowingBook, ShelfGrove } from "./GuestArt";
+import { GrowingBook, ReadingStudy, ShelfGrove } from "./GuestArt";
 import { MoonSprig } from "./RoomArt";
 import "../ui/shelves.css";
 import "./reading-room.css";
@@ -368,15 +368,24 @@ export default function GuestHome() {
       </div>
 
       <section className="guest-ending" aria-labelledby="guest-start">
-        <BookshopCat pose="keeper" />
-        <h2 id="guest-start">まずは、気になる一冊から。</h2>
-        <div className="guest-actions">
-          <StartShelf />
-          <Link href="/faq">
-            よくある質問 <RiArrowRightLine aria-hidden="true" />
-          </Link>
+        <div className="guest-endpaper">
+          <ReadingStudy />
+          <div className="guest-last-page">
+            <MoonSprig />
+            <h2 id="guest-start">まずは、気になる一冊から。</h2>
+            <div className="guest-actions">
+              <StartShelf />
+              <p>
+                <MastIcon item="/privacy" />
+                Googleアカウントで開始・本棚は非公開
+              </p>
+              <Link href="/faq">
+                <MastIcon item="/faq" />
+                よくある質問 <RiArrowRightLine aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
         </div>
-        <MoonSprig />
       </section>
     </div>
   );
