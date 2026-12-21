@@ -1,6 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 16 16">
-  <rect width="16" height="16" rx="3" fill="#093631"/>
-  <circle cx="8" cy="7" r="6" fill="#f0bf68"/>
-  <path fill="#093631" d="M3 10 4 3l3 2h2l3-2 1 7Z"/>
-  <path fill="#fff2d2" d="M5 6h2v1.6L5 7zm6 0H9v1.6L11 7zM2 8.5Q5 8.5 7.5 10v4Q5 12.5 2 12.5Zm12 0Q11 8.5 8.5 10v4q2.5-1.5 5.5-1.5Z"/>
+  <rect width="16" height="16" rx="3" fill="#102f39"/>
+  <circle cx="8" cy="7" r="6.5" fill="#e7cc91"/>
+  <path fill="#102f39" d="M8 1.25l1.2 1.25L8 3.7 6.8 2.5ZM2 10l1.5-6 2.5.8q1.5-.8 3.5-.6L12 2.4 14 9v3H2Z"/>
+  <path fill="#ffdb90" d="M3.6 6.3Q5 6.8 7 6.2Q5.7 9.2 3.6 6.3ZM9 5.7Q10.8 6 12.4 5Q11.5 8.3 9 5.7Z"/>
+  <path fill="#fff2d8" d="M8 6Q8.5 8 11 8L8 10 5.2 8.7Q7.5 8 8 6Z"/>
+  <path fill="#bb694f" d="M7 8h2L8 9.3Z"/>
+  <path fill="#bf6748" d="M1 10Q5 11 8 14Q11 11 15 10V14Q11 14 8 15.4Q5 14 1 14Z"/>
+  <path fill="#fff2d8" d="M2 9Q5 9 7.5 11.3V14Q5 13 2 13ZM14 9Q11 9 8.5 11.3V14Q11 13 14 13Z"/>
+  <path fill="#fff2d8" stroke="#102f39" stroke-width="1" d="M3.4 9.8c-.3-2 2.5-2.4 2.9-.5l.1.5c.4 1.9-2.5 2.3-2.9.5Zm7.1-.6c0-2 2.9-2 2.9 0s-2.9 2-2.9 0Z"/>
 </svg>
