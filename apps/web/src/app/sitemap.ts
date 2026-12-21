@@ -2,8 +2,37 @@ import type { MetadataRoute } from "next";
 import { guides } from "@/data/guides";
 import { getBlogPostIndex } from "@/lib/microcms";
 import { blogCategories } from "@/data/blogCategories";
+import { fetchBookWithRetry } from "@/lib/fetchBookWithRetry";
+import { isValidIsbn } from "@/lib/isValidIsbn";
+import { siteUrl } from "@/lib/siteUrl";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+// Only use the public catalog. The authenticated /books route includes private records.
+async function catalogEntries(): Promise<MetadataRoute.Sitemap> {
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+  if (!apiUrl) return [];
+
+  try {
+    const response = await fetchBookWithRetry(`${apiUrl}/books/catalog`, {
+      next: { revalidate: 3600 },
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const books: unknown = await response.json();
+    if (!Array.isArray(books)) throw new Error("Invalid catalog format");
+
+    const isbns = new Set<string>();
+    for (const book of books) {
+      if (typeof book?.isbn === "string" && isValidIsbn(book.isbn)) {
+        isbns.add(book.isbn);
+      }
+    }
+    return Array.from(isbns, (isbn) => ({
+      url: new URL(`/books/${isbn}`, siteUrl).href,
+    }));
+  } catch {
+    console.warn("公開書籍の一覧を取得できないため、他のページのみ掲載します。");
+    return [];
+  }
+}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseEntries: MetadataRoute.Sitemap = [
@@ -26,6 +55,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: new URL("/contact", siteUrl).toString(),
       changeFrequency: "yearly",
       priority: 0.3,
+    },
+    {
+      url: new URL("/updates", siteUrl).toString(),
+      changeFrequency: "weekly",
+      priority: 0.6,
     },
     {
       url: new URL("/faq", siteUrl).toString(),
@@ -54,7 +88,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  const blogPosts = await getBlogPostIndex();
+  const [blogPosts, books] = await Promise.all([
+    getBlogPostIndex(),
+    catalogEntries(),
+  ]);
   const categoryEntries: MetadataRoute.Sitemap = blogCategories
     .filter((category) =>
       blogPosts.some((post) => post.category?.includes(category.name)),
@@ -71,5 +108,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  return [...baseEntries, ...categoryEntries, ...blogEntries];
+  return [...baseEntries, ...categoryEntries, ...blogEntries, ...books];
 }
