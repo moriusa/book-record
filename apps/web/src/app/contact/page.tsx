@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { publicPageMetadata } from "@/lib/publicPageMetadata";
 import Link from "next/link";
 import { RiArrowRightLine } from "react-icons/ri";
 import MastIcon from "@/components/layout/MastIcon";
@@ -6,11 +6,11 @@ import ContactPanel from "./ContactPanel";
 import LetterCat from "./LetterCat";
 import styles from "./contact.module.css";
 
-export const metadata: Metadata = {
+export const metadata = publicPageMetadata({
   title: "お問い合わせ",
   description: "つみほんへのお問い合わせ窓口です。",
-  alternates: { canonical: "/contact" },
-};
+  path: "/contact",
+});
 
 export default function ContactPage() {
   return (

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { publicPageMetadata } from "@/lib/publicPageMetadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { RiArrowLeftLine } from "react-icons/ri";
@@ -15,11 +16,11 @@ export const generateStaticParams = () => guides.map(({ slug }) => ({ slug }));
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const guide = getGuide((await params).slug);
   if (!guide) return {};
-  return {
+  return publicPageMetadata({
     title: guide.title,
     description: guide.description,
-    alternates: { canonical: `/guides/${guide.slug}` },
-  };
+    path: `/guides/${guide.slug}`,
+  });
 }
 
 export default async function GuidePage({ params }: Props) {

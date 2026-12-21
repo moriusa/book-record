@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { publicPageMetadata } from "@/lib/publicPageMetadata";
 import GenreArt from "@/components/blog/GenreArt";
 import GenreIndex from "@/components/blog/GenreIndex";
 import { binding } from "@/components/blog/JournalArt";
@@ -41,11 +42,11 @@ export async function generateMetadata({
   });
   const title = `${category.name}の記事`;
   return {
-    title: page === 1 ? title : `${title}（${page}ページ目）`,
-    description: `${category.description}にまつわる記事を紹介します。`,
-    alternates: {
-      canonical: getBlogPageHref(`/blog/category/${category.slug}`, page),
-    },
+    ...publicPageMetadata({
+      title: page === 1 ? title : `${title}（${page}ページ目）`,
+      description: `${category.description}にまつわる記事を紹介します。`,
+      path: getBlogPageHref(`/blog/category/${category.slug}`, page),
+    }),
     robots: { index: !error && posts.length > 0, follow: true },
   };
 }

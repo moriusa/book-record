@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { publicPageMetadata } from "@/lib/publicPageMetadata";
 import Form from "next/form";
 import MastIcon from "@/components/layout/MastIcon";
 import { LoadError } from "@/components/ui/Recovery";
@@ -51,12 +52,12 @@ export async function generateMetadata({
     };
   }
   const page = getBlogPageNumber(value) ?? 1;
-  return {
+  return publicPageMetadata({
     title: page === 1 ? "ブログ" : `ブログ（${page}ページ目）`,
     description:
       "つみほんの読書記録、積読、本棚づくりにまつわる記事をお届けします。",
-    alternates: { canonical: getBlogPageHref("/blog", page) },
-  };
+    path: getBlogPageHref("/blog", page),
+  });
 }
 
 export default async function BlogPage({ searchParams }: Props) {

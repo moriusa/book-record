@@ -1,15 +1,15 @@
-import type { Metadata } from "next";
+import { publicPageMetadata } from "@/lib/publicPageMetadata";
 import Link from "next/link";
 import LegalDocument, {
   type LegalSection,
 } from "@/components/legal/LegalDocument";
 import LegalPageLayout from "@/components/legal/LegalPageLayout";
 
-export const metadata: Metadata = {
+export const metadata = publicPageMetadata({
   title: "利用規約",
   description: "つみほんの利用規約です。",
-  alternates: { canonical: "/terms" },
-};
+  path: "/terms",
+});
 
 const sections: LegalSection[] = [
   {

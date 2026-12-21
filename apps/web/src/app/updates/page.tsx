@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { publicPageMetadata } from "@/lib/publicPageMetadata";
 import {
   RiArrowUpLine,
   RiQuillPenLine,
@@ -11,11 +11,11 @@ import NightPost from "./NightPost";
 import { LetterBundle, MonthStamp, monthInk } from "./ArchivePost";
 import styles from "./updates.module.css";
 
-export const metadata: Metadata = {
+export const metadata = publicPageMetadata({
   title: "更新履歴",
   description: "つみほんの新機能、改善、修正のお知らせです。",
-  alternates: { canonical: "/updates" },
-};
+  path: "/updates",
+});
 
 type UpdateKind = "新機能" | "改善" | "修正";
 

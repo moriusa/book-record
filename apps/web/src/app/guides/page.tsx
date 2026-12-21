@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { publicPageMetadata } from "@/lib/publicPageMetadata";
 import Link from "next/link";
 import { RiArrowRightLine } from "react-icons/ri";
 import GuideIcon from "@/components/guides/GuideIcon";
@@ -7,12 +7,12 @@ import styles from "@/components/guides/guide.module.css";
 import MastIcon from "@/components/layout/MastIcon";
 import { guides, type Guide } from "@/data/guides";
 
-export const metadata: Metadata = {
+export const metadata = publicPageMetadata({
   title: "つみほんの使い方",
   description:
     "本の探し方、登録方法、本棚の整理など、つみほんの機能と使い方を紹介します。",
-  alternates: { canonical: "/guides" },
-};
+  path: "/guides",
+});
 
 const guideGroups: { id: string; title: string; icons: Guide["icon"][] }[] = [
   {

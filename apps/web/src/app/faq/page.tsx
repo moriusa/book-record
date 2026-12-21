@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { publicPageMetadata } from "@/lib/publicPageMetadata";
 import Link from "next/link";
 import {
   RiArrowDownLine,
@@ -224,12 +224,12 @@ const faqStructuredData = {
   })),
 };
 
-export const metadata: Metadata = {
+export const metadata = publicPageMetadata({
   title: "よくある質問",
   description:
     "つみほんの料金やログイン、本の登録、読書記録、お気に入り・リストや本10選について、よくある質問にお答えします。",
-  alternates: { canonical: "/faq" },
-};
+  path: "/faq",
+});
 
 function TopicIndex() {
   return (
