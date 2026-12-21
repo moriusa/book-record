@@ -1,7 +1,13 @@
 "use client";
 
-import { useState, type RefObject } from "react";
-import { RiDownloadLine } from "react-icons/ri";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import NextImage from "next/image";
+import {
+  RiDownloadLine,
+  RiImageLine,
+  RiShareLine,
+  RiArrowLeftLine,
+} from "react-icons/ri";
 import { rakutenNoImageUrl } from "@/components/ui/BookCard";
 import type { BookCollectionItem } from "@/types/collection";
 import { bindings, CARD_TITLE, SIZE, slot } from "./TenPlate";
@@ -107,84 +113,137 @@ async function createShareCard(
   return blob;
 }
 
-const downloadCard = (blob: Blob) => {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `${CARD_TITLE}.png`;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
-};
-
-const isIOS = () =>
-  /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-  (navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1);
-
-const saveOrShareCard = async (blob: Blob) => {
-  const file = new File([blob], `${CARD_TITLE}.png`, { type: "image/png" });
-
-  if (isIOS() && navigator.canShare?.({ files: [file] })) {
-    await navigator.share({
-      files: [file],
-      title: CARD_TITLE,
-    });
-    return "shared" as const;
-  }
-
-  downloadCard(blob);
-  return "downloaded" as const;
-};
+type Card = { file: File; url: string; shareable: boolean };
 
 export default function BookTenShareActions({ items, plateRef }: Props) {
-  const [message, setMessage] = useState<string | null>(null);
-  const [isCreatingCard, setIsCreatingCard] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [card, setCard] = useState<Card | null>(null);
+  const [feedback, setFeedback] = useState("");
+  const [sharing, setSharing] = useState(false);
+  const [selection, setSelection] = useState<BookCollectionItem[] | null>(null);
 
-  const saveCard = async () => {
-    if (!plateRef.current || items.length !== SIZE || isCreatingCard) return;
-    setMessage(null);
-    setIsCreatingCard(true);
+  // A second tap on the finished card keeps the native share sheet within a user gesture.
+  useEffect(() => {
+    if (!selection || !plateRef.current) return;
+    let cancelled = false;
+    let url: string | undefined;
+    createShareCard(selection, plateRef.current)
+      .then((blob) => {
+        if (cancelled) return;
+        const file = new File([blob], `${CARD_TITLE}.png`, {
+          type: "image/png",
+        });
+        const shareable =
+          !!navigator.share && !!navigator.canShare?.({ files: [file] });
+        url = URL.createObjectURL(file);
+        setCard({ file, url, shareable });
+      })
+      .catch(() => {
+        if (!cancelled)
+          setFeedback(
+            "画像を作れませんでした。本棚に戻って、もう一度お試しください。",
+          );
+      });
+    return () => {
+      cancelled = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [selection, plateRef]);
 
+  const share = async () => {
+    if (!card || sharing) return;
+    setFeedback("");
+    setSharing(true);
     try {
-      const card = await createShareCard(items, plateRef.current);
-      const saveMethod = await saveOrShareCard(card);
-      setMessage(
-        saveMethod === "shared"
-          ? "共有メニューから「画像を保存」を選ぶと、写真アプリに保存できます。"
-          : "画像をダウンロードしました。",
-      );
+      await navigator.share({ files: [card.file], title: CARD_TITLE });
     } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") {
-        return;
+      if (!(error instanceof DOMException && error.name === "AbortError")) {
+        setFeedback(
+          "共有メニューを開けませんでした。「画像を保存」から保存してお使いください。",
+        );
       }
-
-      setMessage(
-        error instanceof Error ? error.message : "画像を作成できませんでした。",
-      );
     } finally {
-      setIsCreatingCard(false);
+      setSharing(false);
     }
   };
 
   return (
     <>
       <p>
-        本棚を正方形の画像で保存できます。
+        10冊の表紙を、一枚の正方形の画像に。
         <br />
-        読書記録や感想は入りません。
+        感想や評価は入りません。
       </p>
       <button
         type="button"
         className={styles.action}
-        onClick={saveCard}
-        disabled={isCreatingCard}
+        aria-haspopup="dialog"
+        onClick={() => {
+          if (!plateRef.current || items.length !== SIZE) return;
+          dialog.current?.showModal();
+          setSelection(items);
+        }}
       >
-        <RiDownloadLine aria-hidden="true" />
-        {isCreatingCard ? "画像を作成中…" : "画像を保存・共有"}
+        <RiImageLine aria-hidden="true" />
+        画像を保存・共有
       </button>
-      <p role="status" className={styles.note}>
-        {message ??
-          "iPhoneでは、共有メニューの「画像を保存」から写真アプリに保存できます。"}
-      </p>
+      <p className={styles.note}>次の画面で仕上がりを確認できます。</p>
+      <dialog
+        ref={dialog}
+        className={styles.proof}
+        aria-labelledby="proof-title"
+        onClose={() => {
+          setSelection(null);
+          setCard(null);
+          setFeedback("");
+        }}
+      >
+        <h2 id="proof-title">わたしの本10選</h2>
+        {card ? (
+          <NextImage
+            src={card.url}
+            alt="保存・共有する10冊の本棚"
+            width={1200}
+            height={1200}
+            unoptimized
+          />
+        ) : null}
+        <p role="status">
+          {feedback ||
+            (!card
+              ? "表紙を並べています…"
+              : "感想・評価を含まない正方形の画像です。")}
+        </p>
+        {card && (
+          <div className={styles.exports}>
+            <a download={card.file.name} href={card.url}>
+              <RiDownloadLine aria-hidden="true" />
+              画像を保存
+            </a>
+            {card.shareable && (
+              <button type="button" onClick={share} disabled={sharing}>
+                <RiShareLine aria-hidden="true" />
+                共有する
+              </button>
+            )}
+          </div>
+        )}
+        {card && !feedback && (
+          <p className={styles.note}>
+            {card.shareable
+              ? "共有先は端末のメニューで選べます。"
+              : "保存した画像をSNSの投稿に添付できます。"}
+          </p>
+        )}
+        <button
+          type="button"
+          className={styles.back}
+          onClick={() => dialog.current?.close()}
+        >
+          <RiArrowLeftLine aria-hidden="true" />
+          10選に戻る
+        </button>
+      </dialog>
     </>
   );
 }

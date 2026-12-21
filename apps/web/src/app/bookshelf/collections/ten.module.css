@@ -252,6 +252,94 @@
   font-size: 0.8rem;
   max-width: 23em;
 }
+body:has(.proof[open]) {
+  overflow: hidden;
+}
+.proof {
+  width: min(94vw, 29rem);
+  max-width: none;
+  max-height: 94dvh;
+  margin: auto;
+  padding: 1rem clamp(1rem, 4vw, 1.5rem) 0.5rem;
+  overscroll-behavior: contain;
+  color: var(--pine);
+  background: var(--cream);
+  box-shadow:
+    inset 0 0 0 5px var(--cream),
+    inset 0 0 0 6px var(--line);
+}
+.proof::backdrop {
+  background: #061e1dd6;
+}
+.proof h2 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7em;
+  font-size: 1.15rem;
+}
+.proof h2::before,
+.proof h2::after {
+  content: "";
+  height: 1px;
+  width: 2rem;
+  background: var(--line);
+}
+.proof img {
+  width: min(100%, 54dvh);
+  margin: 0.75rem auto;
+  box-shadow: 0 3px 0 #cda767;
+}
+.exports {
+  display: flex;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+}
+.exports > *,
+.back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  font-size: 0.9rem;
+  font-weight: 500;
+  min-height: 48px;
+  border-radius: 3px;
+}
+.exports > * {
+  flex: 1 0 8.25em;
+  border: 1px solid var(--pine);
+}
+.exports > :last-child {
+  background: var(--pine);
+  color: var(--cream);
+  box-shadow:
+    inset 0 0 0 3px var(--pine),
+    inset 0 0 0 4px var(--gold);
+}
+.exports svg {
+  font-size: 1.15rem;
+  color: var(--copper);
+}
+.exports > :last-child svg {
+  color: var(--gold);
+}
+.exports > :hover {
+  background: #22594d;
+  color: white;
+}
+.exports > :hover svg {
+  color: var(--gold);
+}
+.back {
+  margin: 0.25rem auto 0;
+  padding-inline: 1rem;
+}
+.back:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 @media (min-width: 36rem) {
   .page {
     padding: 1rem 1rem 6rem;
