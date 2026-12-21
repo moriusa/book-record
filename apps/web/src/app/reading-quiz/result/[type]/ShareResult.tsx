@@ -1,7 +1,10 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { RiShareLine } from "react-icons/ri";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { RiShareLine, RiLink, RiQuillPenLine } from "react-icons/ri";
+
+const subscribe = () => () => {};
+const supportsShare = () => typeof navigator.share === "function";
 
 export default function ShareResult({
   resultName,
@@ -10,66 +13,80 @@ export default function ShareResult({
   resultName: string;
   children: ReactNode;
 }) {
+  const native = useSyncExternalStore(subscribe, supportsShare, () => false);
   const [feedback, setFeedback] = useState("");
-  const [manualUrl, setManualUrl] = useState("");
+  const [manualText, setManualText] = useState("");
 
-  async function share() {
+  async function share(linkOnly: boolean) {
     setFeedback("");
-    setManualUrl("");
+    setManualText("");
     const url = new URL(
       window.location.pathname,
       window.location.origin,
     ).toString();
+    const text = `私の読書タイプは「${resultName}」でした。\n#つみほん #読書タイプ診断`;
 
-    if (navigator.share) {
+    if (native && !linkOnly) {
       try {
-        await navigator.share({
-          title: "つみほんの読書タイプ診断",
-          text: `私の読書タイプは「${resultName}」でした。`,
-          url,
-        });
-        return;
+        await navigator.share({ title: "つみほんの読書タイプ診断", text, url });
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError")
           return;
+        setFeedback(
+          "共有できませんでした。「リンクをコピー」をお試しください。",
+        );
       }
+      return;
     }
 
+    const value = linkOnly ? url : `${text}\n${url}`;
     try {
-      await navigator.clipboard.writeText(url);
-      setFeedback("結果のリンクをコピーしました。");
+      await navigator.clipboard.writeText(value);
+      setFeedback(
+        linkOnly
+          ? "結果のリンクをコピーしました。"
+          : "投稿文と結果のリンクをコピーしました。",
+      );
     } catch {
-      setManualUrl(url);
-      setFeedback("下のリンクを選択してコピーできます。");
+      setManualText(value);
+      setFeedback("下の欄を選択してコピーできます。");
     }
   }
 
   return (
     <div className="quiz-share">
       <div className="quiz-actions">
-        <button type="button" onClick={share} className="quiz-primary">
-          <RiShareLine aria-hidden="true" />
-          結果を共有
+        <button
+          type="button"
+          onClick={() => share(false)}
+          className="quiz-primary"
+        >
+          {native ? (
+            <RiShareLine aria-hidden="true" />
+          ) : (
+            <RiQuillPenLine aria-hidden="true" />
+          )}
+          {native ? "結果を共有" : "投稿文をコピー"}
         </button>
-        {children}
+        <button type="button" onClick={() => share(true)} className="quiz-link">
+          <RiLink aria-hidden="true" />
+          リンクをコピー
+        </button>
       </div>
-      <p
-        role="status"
-        className={
-          feedback ? "mt-2 text-center text-sm text-[#526158]" : "sr-only"
-        }
-      >
-        {feedback}
+      <p role="status" className="quiz-share-note">
+        {feedback || "リンク先には診断結果だけが表示されます。"}
       </p>
-      {manualUrl && (
-        <input
-          aria-label="結果のリンク"
+      {manualText && (
+        <textarea
+          aria-label="コピー用の診断結果"
+          rows={manualText.includes("\n") ? 5 : 2}
           readOnly
-          value={manualUrl}
+          value={manualText}
           onFocus={(event) => event.currentTarget.select()}
-          className="mt-2 w-full rounded-md border border-[#dedacf] bg-white px-3 py-2 text-sm"
+          className="mt-2 w-full rounded-sm border border-[#b8ad98] bg-white p-2 text-base"
         />
       )}
+      {children}
     </div>
   );
 }
