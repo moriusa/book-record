@@ -10,7 +10,6 @@ import "./book-detail.css";
 type Props = {
   title: ReactNode;
   imageUrl?: string | null;
-  isCoverLoading?: boolean;
   children?: ReactNode;
   recordLinkLabel?: string;
   action?: ReactNode;
@@ -19,7 +18,6 @@ type Props = {
 export default function BookDetailHeader({
   title,
   imageUrl,
-  isCoverLoading = false,
   children,
   recordLinkLabel,
   action,
@@ -63,13 +61,9 @@ export default function BookDetailHeader({
             />
           ) : (
             <div className="window-binding" aria-hidden="true">
-              {!isCoverLoading && (
-                <>
-                  <RiBookOpenLine />
-                  <span className="line-clamp-4 wrap-anywhere">{title}</span>
-                  <span>✦</span>
-                </>
-              )}
+              <RiBookOpenLine />
+              <span className="line-clamp-4 wrap-anywhere">{title}</span>
+              <span>✦</span>
             </div>
           )}
         </div>

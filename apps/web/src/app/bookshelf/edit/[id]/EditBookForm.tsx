@@ -10,7 +10,7 @@ import BookFormFields, {
   BookFormValues,
 } from "@/components/ui/BookFormFields";
 import BookRecordSummary from "@/components/ui/BookRecordSummary";
-import { EditBookSkeleton } from "@/components/ui/LoadingSkeleton";
+import ReadingLoader from "@/components/ui/ReadingLoader";
 import { useUpdateBook } from "./hooks/useUpdateBook";
 import { useRouter } from "next/navigation";
 import { Book } from "@/types/book";
@@ -76,7 +76,7 @@ const EditBookForm = ({ id }: Props) => {
   };
 
   if (isPending) {
-    return <EditBookSkeleton />;
+    return <ReadingLoader size="section">読書記録を開いています</ReadingLoader>;
   }
 
   if (isError || !book) {

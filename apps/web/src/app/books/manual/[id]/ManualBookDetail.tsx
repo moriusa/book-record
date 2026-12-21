@@ -14,7 +14,7 @@ import BookDetailSection, {
 import BookReadingRecord from "@/components/ui/BookReadingRecord";
 import BookReadingRecordActions from "@/components/ui/BookReadingRecordActions";
 import ReadingListControls from "@/components/ui/ReadingListControls";
-import { BookDetailSkeleton } from "@/components/ui/LoadingSkeleton";
+import ReadingLoader from "@/components/ui/ReadingLoader";
 import { authFetcher } from "@/lib/fetcher";
 import {
   getBookAuthorLabel,
@@ -45,7 +45,7 @@ export default function ManualBookDetail({ id }: Props) {
   });
 
   if (isPending) {
-    return <BookDetailSkeleton />;
+    return <ReadingLoader>本の情報を読み込んでいます</ReadingLoader>;
   }
 
   if (isError || !book || book.source !== "manual") {

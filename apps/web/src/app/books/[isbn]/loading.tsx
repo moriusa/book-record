@@ -1,5 +1,5 @@
-import { BookDetailSkeleton } from "@/components/ui/LoadingSkeleton";
+import ReadingLoader from "@/components/ui/ReadingLoader";
 
 export default function Loading() {
-  return <BookDetailSkeleton source="catalog" />;
+  return <ReadingLoader>本の情報を読み込んでいます</ReadingLoader>;
 }

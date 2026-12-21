@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { BookRowsSkeleton } from "@/components/ui/LoadingSkeleton";
+import ReadingLoader from "@/components/ui/ReadingLoader";
 import { getBookAuthorLabel } from "@/lib/getBookAuthorLabel";
 import { getBookHref } from "@/lib/getBookHref";
 import {
@@ -424,7 +424,7 @@ export default function ReadingStatistics() {
   if (isPending) {
     return (
       <div className="mt-6">
-        <BookRowsSkeleton />
+        <ReadingLoader size="section">読書記録を読み込んでいます</ReadingLoader>
       </div>
     );
   }

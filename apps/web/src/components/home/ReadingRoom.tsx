@@ -18,6 +18,7 @@ import { getBookHref } from "@/lib/getBookHref";
 import type { Book } from "@/types/book";
 import { ShelfCover } from "../ui/BookCard";
 import BookshopCat from "../ui/BookshopCat";
+import loaderStyles from "../ui/ReadingLoader.module.css";
 import { filterOptions, StatusStamp } from "../ui/StatusStamp";
 import { MoonSprig } from "./RoomArt";
 import HomeNews from "./HomeNews";
@@ -84,7 +85,10 @@ function ReadingDesk({
               <ShelfCover {...book} />
             </Link>
           ) : loading ? (
-            <span className="room-placeholder motion-safe:animate-pulse" />
+            <span
+              className={`room-placeholder ${loaderStyles.cover}`}
+              aria-hidden="true"
+            />
           ) : null}
           {!loading && <BookshopCat pose={asleep ? "curled" : "reading"} />}
         </div>

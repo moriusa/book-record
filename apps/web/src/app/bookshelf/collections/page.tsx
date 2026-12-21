@@ -10,7 +10,7 @@ import {
 import BookTenShareActions from "./BookTenShareActions";
 import { useGetCollections } from "./hooks/useGetCollections";
 import { getBookAuthorLabel } from "@/lib/getBookAuthorLabel";
-import { BookRowsSkeleton } from "@/components/ui/LoadingSkeleton";
+import ReadingLoader from "@/components/ui/ReadingLoader";
 
 export default function BookCollectionsPage() {
   const { data: collections = [], isLoading, error } = useGetCollections();
@@ -36,7 +36,7 @@ export default function BookCollectionsPage() {
 
       {isLoading ? (
         <div className="mt-6">
-          <BookRowsSkeleton />
+          <ReadingLoader size="section">本10選を開いています</ReadingLoader>
         </div>
       ) : error ? (
         <p className="mt-8 text-sm text-[#526158]">

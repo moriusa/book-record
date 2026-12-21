@@ -1,0 +1,248 @@
+.loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  min-height: max(18rem, calc(100svh - 6rem));
+  padding: 28px 8px 86px;
+  color: #103b34;
+  text-align: center;
+  font: 600 clamp(1.07rem, 4.6vw, 1.32rem)/1.6 var(--font-literary);
+  letter-spacing: 0.07em;
+  overflow-wrap: anywhere;
+}
+.train {
+  width: min(100%, 22rem, 52svh);
+  height: auto;
+}
+@media (max-height: 440px) {
+  .loader {
+    gap: 10px;
+    padding-block: 10px 25px;
+  }
+}
+.books {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 4px 2px;
+  border-bottom: 1px solid #a77539;
+}
+.books i {
+  width: 5px;
+  height: 14px;
+  background: #22574e;
+  border-radius: 1px;
+  box-shadow:
+    inset 0 3px #22574e,
+    inset 0 4px #ffdd91;
+}
+.books i:nth-child(2),
+.books i:nth-child(4) {
+  background: #af5136;
+  height: 11px;
+  box-shadow:
+    inset 0 -2px #af5136,
+    inset 0 -3px #ffdd91;
+}
+.books i:nth-child(3) {
+  height: 17px;
+}
+.books i:last-child {
+  transform-origin: bottom;
+  transform: rotate(-14deg);
+  margin-left: 3px;
+}
+.loader[data-size="section"] {
+  min-height: 16rem;
+  padding-block: 24px 36px;
+  gap: 12px;
+  font-size: 1rem;
+}
+.loader[data-size="section"] .train {
+  width: min(100%, 14rem);
+}
+.loader[data-size="inline"] {
+  min-height: 64px;
+  padding: 12px 6px;
+  font-size: 0.9rem;
+  gap: 10px;
+  letter-spacing: 0.04em;
+}
+.cover {
+  display: grid;
+  place-items: center;
+  background: #254e46;
+  border-left: 4px solid #173b35;
+  outline: 1px solid #dcb477;
+  outline-offset: -6px;
+}
+.cover::before {
+  content: "";
+  width: 17%;
+  aspect-ratio: 3 / 4;
+  background: #ffda8c;
+  clip-path: polygon(
+    50% 0,
+    62% 38%,
+    100% 50%,
+    62% 62%,
+    50% 100%,
+    38% 62%,
+    0 50%,
+    38% 38%
+  );
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cover::before {
+    animation: glint 1.4s ease-in-out infinite alternate;
+  }
+  :nth-child(even) > .cover::before {
+    animation-delay: -0.7s;
+  }
+  .loader {
+    animation: appear 160ms 140ms backwards;
+  }
+  .steam {
+    animation: rise 2.1s ease-out infinite;
+  }
+  .steam:nth-child(2) {
+    animation-delay: -0.7s;
+  }
+  .steam:nth-child(3) {
+    animation-delay: -1.4s;
+  }
+  .wheel,
+  .driver {
+    animation: roll 1.2s linear infinite;
+  }
+  .driver {
+    animation-duration: 1.8s;
+  }
+  .carriage {
+    animation: sway 0.9s ease-in-out infinite alternate;
+  }
+  .watch {
+    transform-origin: 0 54px;
+    animation: tilt 3.6s ease-in-out infinite;
+  }
+  .wave {
+    transform-origin: 15px -9px;
+    animation: wave 2.8s ease-in-out infinite;
+  }
+  .moon {
+    transform-origin: 0 -21px;
+    animation: lookUp 3.6s ease-in-out infinite alternate;
+  }
+  .read {
+    transform-origin: 0 55px;
+    animation: read 2.4s ease-in-out infinite;
+  }
+  .nap {
+    transform-origin: -13px -8px;
+    animation: breathe 1.9s ease-in-out infinite alternate;
+  }
+  .books i {
+    animation: shelve 2s ease-in-out infinite;
+  }
+  .books i:nth-child(2) {
+    animation-delay: 0.12s;
+  }
+  .books i:nth-child(3) {
+    animation-delay: 0.24s;
+  }
+  .books i:nth-child(4) {
+    animation-delay: 0.36s;
+  }
+  .books i:nth-child(5) {
+    animation-delay: 0.48s;
+  }
+}
+@keyframes tilt {
+  20%,
+  54% {
+    transform: rotate(6deg);
+  }
+  75%,
+  100% {
+    transform: rotate(0);
+  }
+}
+@keyframes wave {
+  12%,
+  36% {
+    transform: rotate(5deg);
+  }
+  24%,
+  48% {
+    transform: rotate(-1deg);
+  }
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+}
+@keyframes lookUp {
+  75%,
+  100% {
+    transform: rotate(5deg);
+  }
+}
+@keyframes read {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  65%,
+  80% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes breathe {
+  to {
+    transform: rotate(-3deg);
+  }
+}
+@keyframes glint {
+  from {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes roll {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+    transform: translate(26px, -34px);
+    r: 9px;
+  }
+}
+@keyframes sway {
+  to {
+    transform: translateY(-1.6px);
+  }
+}
+@keyframes shelve {
+  0%,
+  34%,
+  100% {
+    translate: 0;
+  }
+  17% {
+    translate: 0 -5px;
+  }
+}

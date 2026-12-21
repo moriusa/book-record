@@ -13,7 +13,7 @@ import {
 } from "react-icons/ri";
 import { authFetcher } from "@/lib/fetcher";
 import BookListItem from "@/components/ui/BookListItem";
-import { ReadingListSkeleton } from "@/components/ui/LoadingSkeleton";
+import ReadingLoader from "@/components/ui/ReadingLoader";
 import type { ReadingList } from "@/types/readingList";
 
 export default function ReadingListDetailPage() {
@@ -63,7 +63,7 @@ export default function ReadingListDetailPage() {
     },
   });
 
-  if (isLoading) return <ReadingListSkeleton />;
+  if (isLoading) return <ReadingLoader>リストを開いています</ReadingLoader>;
   if (isError || !list)
     return (
       <main className="p-8 text-sm text-[#75817b]">

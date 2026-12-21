@@ -24,7 +24,7 @@ import {
 } from "../../books/[isbn]/register/hooks/useCreateBook";
 import { useGetBooks } from "@/app/bookshelf/hooks/useGetBooks";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { BookRowsSkeleton } from "@/components/ui/LoadingSkeleton";
+import ReadingLoader from "@/components/ui/ReadingLoader";
 import LoginButton from "@/components/ui/LoginButton";
 import BookshopCat from "@/components/ui/BookshopCat";
 import { StatusStamp } from "@/components/ui/StatusStamp";
@@ -314,7 +314,7 @@ const SearchPage = () => {
           )}
           {isLoading && books.length === 0 ? (
             <div className="mt-3">
-              <BookRowsSkeleton />
+              <ReadingLoader size="section">本を探しています</ReadingLoader>
             </div>
           ) : books.length === 0 && !isError ? (
             <div className="finder-empty">
@@ -364,7 +364,9 @@ const SearchPage = () => {
             >
               {isLoading && (
                 <div className="w-full">
-                  <BookRowsSkeleton count={1} />
+                  <ReadingLoader size="inline">
+                    続きを読み込んでいます
+                  </ReadingLoader>
                 </div>
               )}
               {!hasMore && !isLoading && !isError && (
@@ -541,9 +543,7 @@ const SearchPage = () => {
 };
 
 const Page = () => (
-  <Suspense
-    fallback={<main className="mx-auto min-h-80 max-w-6xl px-4 py-8" />}
-  >
+  <Suspense fallback={<ReadingLoader />}>
     <SearchPage />
   </Suspense>
 );

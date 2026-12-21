@@ -139,9 +139,6 @@
   width: min(38%, 136px);
   aspect-ratio: 2/3;
 }
-.room-placeholder {
-  background: #244a42;
-}
 .room-paging {
   margin: 3px 0 -26px;
   justify-self: center;
