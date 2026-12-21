@@ -1,16 +1,25 @@
 "use client";
 
 import type { BookStatus } from "@/types/book";
+import { useEffect, useRef } from "react";
 import {
   Controller,
   type Control,
   type UseFormRegister,
   type UseFormWatch,
 } from "react-hook-form";
-import { LuBookPlus } from "react-icons/lu";
 import { RiCheckLine } from "react-icons/ri";
 import { getToday } from "./recordDate";
-import { StatusStamp, filterOptions } from "./StatusStamp";
+import { bookStatusOptions, StatusHint } from "./StatusStamp";
+import { StatusSeal } from "./StatusSeal";
+import {
+  BindingBook,
+  BindingSprig,
+  Daybreak,
+  MemoQuill,
+  RatingLandscape,
+} from "./JournalDetails";
+import { JournalHorizon } from "./JournalLandscape";
 
 export type BookFormValues = {
   status: BookStatus;
@@ -57,18 +66,21 @@ export function BookSubmit({
         </p>
       )}
       <button type="submit" disabled={pending} aria-busy={pending}>
-        {editing ? (
-          <RiCheckLine aria-hidden="true" />
-        ) : (
-          <LuBookPlus aria-hidden="true" />
-        )}
-        {editing
-          ? pending
-            ? "保存中…"
-            : "変更を保存"
-          : pending
-            ? "登録中…"
-            : "本棚に追加"}
+        <BindingSprig />
+        <span className="record-form-imprint">
+          <BindingBook editing={editing} pending={pending} />
+          <span>
+            {editing
+              ? pending
+                ? "保存中…"
+                : "変更を保存"
+              : pending
+                ? "登録中…"
+                : "本棚に追加"}
+          </span>
+        </span>
+        <BindingSprig />
+        <span className="record-form-ribbon" aria-hidden="true" />
       </button>
     </div>
   );
@@ -76,6 +88,39 @@ export function BookSubmit({
 
 export default function BookFormFields({ control, register, watch }: Props) {
   const status = watch("status");
+  const selectedStar = useRef<HTMLButtonElement>(null);
+
+  // A software keyboard may shrink only the visual viewport after the browser
+  // has already scrolled the focused field into view.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    let frame = 0;
+    const revealField = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const input = document.activeElement;
+        if (
+          viewport.scale !== 1 ||
+          !input?.matches(".record-form-sheet :is(input, textarea)")
+        )
+          return;
+        const rect = input.getBoundingClientRect();
+        const bottom = viewport.offsetTop + viewport.height;
+        if (rect.height + 32 <= viewport.height && rect.bottom > bottom - 16) {
+          window.scrollBy({
+            top: rect.bottom - bottom + 16,
+            behavior: "instant",
+          });
+        }
+      });
+    };
+    viewport.addEventListener("resize", revealField);
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport.removeEventListener("resize", revealField);
+    };
+  }, []);
 
   return (
     <>
@@ -88,26 +133,37 @@ export default function BookFormFields({ control, register, watch }: Props) {
           control={control}
           render={({ field }) => (
             <div className="record-form-options">
-              {filterOptions.map(
-                ({ value, label }) =>
-                  value !== "ALL" && (
-                    <button
-                      key={value}
-                      type="button"
-                      aria-pressed={field.value === value}
-                      onClick={() => field.onChange(value)}
-                    >
-                      <StatusStamp status={value} />
-                      {label}
-                      {field.value === value && (
-                        <RiCheckLine aria-hidden="true" />
-                      )}
-                    </button>
-                  ),
-              )}
+              {bookStatusOptions.map(({ value, label, compact }) => (
+                <button
+                  key={value}
+                  ref={field.value === value ? field.ref : undefined}
+                  type="button"
+                  data-status={value}
+                  aria-pressed={field.value === value}
+                  onClick={() => field.onChange(value)}
+                >
+                  <StatusSeal status={value} className="record-form-seal" />
+                  <span className={compact ? "record-form-long" : undefined}>
+                    {label}
+                  </span>
+                  {compact && (
+                    <span className="record-form-short">{compact}</span>
+                  )}
+                  <span className="record-form-landscape" aria-hidden="true">
+                    <JournalHorizon status={value} />
+                  </span>
+                  {field.value === value && (
+                    <RiCheckLine
+                      className="record-form-check"
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+              ))}
             </div>
           )}
         />
+        <StatusHint />
         {status === "COMPLETED" && (
           <Controller
             name="completedAt"
@@ -139,6 +195,7 @@ export default function BookFormFields({ control, register, watch }: Props) {
                     type="button"
                     onClick={() => field.onChange(getToday())}
                   >
+                    <Daybreak />
                     今日
                   </button>
                 </div>
@@ -152,25 +209,36 @@ export default function BookFormFields({ control, register, watch }: Props) {
         name="rating"
         control={control}
         render={({ field }) => (
-          <div role="group" aria-labelledby="rating-label">
+          <div
+            className="record-form-score"
+            role="group"
+            aria-labelledby="rating-label"
+          >
             <div className="record-form-rating">
               <span className="record-form-label" id="rating-label">
                 この本の評価 <BookFieldBadge />
               </span>
-              {field.value && (
-                <button
-                  className="record-form-clear"
-                  type="button"
-                  onClick={() => field.onChange(null)}
-                >
-                  評価を消す
-                </button>
-              )}
+              <span className="record-form-points" aria-hidden="true">
+                {field.value ? `${field.value}点` : null}
+              </span>
+              <button
+                className="record-form-clear"
+                type="button"
+                disabled={!field.value}
+                onClick={() => {
+                  selectedStar.current?.focus({ preventScroll: true });
+                  field.onChange(null);
+                }}
+              >
+                評価を消す
+              </button>
             </div>
             <div className="record-form-stars">
+              <RatingLandscape rating={field.value} />
               {[1, 2, 3, 4, 5].map((rating) => (
                 <button
                   key={rating}
+                  ref={field.value === rating ? selectedStar : undefined}
                   type="button"
                   onClick={() =>
                     field.onChange(field.value === rating ? null : rating)
@@ -183,15 +251,9 @@ export default function BookFormFields({ control, register, watch }: Props) {
                     <path
                       d="M20 4 24.9 14.7 36.5 16 28 24 30.2 35.2 20 29.5 9.8 35.2 12 24 3.5 16 15.1 14.7Z"
                       stroke="currentColor"
-                      strokeWidth="1.8"
+                      strokeWidth="2.25"
                       strokeLinejoin="round"
                     />
-                    {field.value === rating && (
-                      <path
-                        fill="currentColor"
-                        d="M33 0Q34 5 37 6 34 7 33 12 32 7 29 6 32 5 33 0M4 26l2 4-2 4-2-4Z"
-                      />
-                    )}
                   </svg>
                 </button>
               ))}
@@ -204,13 +266,16 @@ export default function BookFormFields({ control, register, watch }: Props) {
         <span className="record-form-label">
           感想・メモ <BookFieldBadge />
         </span>
-        <textarea
-          id="review"
-          rows={4}
-          {...register("review")}
-          className="record-form-input"
-          placeholder={prompts[status]}
-        />
+        <span className="record-form-paper">
+          <textarea
+            id="review"
+            rows={4}
+            {...register("review")}
+            className="record-form-input"
+            placeholder={prompts[status]}
+          />
+          <MemoQuill />
+        </span>
       </label>
     </>
   );

@@ -1,0 +1,234 @@
+.plate {
+  --frame: #bc9f63;
+  display: grid;
+  position: relative;
+  grid-template-columns: clamp(92px, 30vw, 134px) minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  min-width: 0;
+  gap: 6px clamp(12px, 4vw, 26px);
+  padding: 16px clamp(15px, 4vw, 24px);
+  color: var(--ivory);
+  background: #0c3834;
+  outline: 1px solid var(--frame);
+  outline-offset: -7px;
+}
+.arch {
+  position: relative;
+  grid-row: span 2;
+  color: var(--gold);
+}
+.window {
+  display: block;
+  width: 100%;
+}
+/* The ledge sits at y=345 in the 280 × 360 window. */
+.portrait {
+  position: absolute;
+  width: 64.2857%;
+  aspect-ratio: 2/3;
+  bottom: 4.1667%;
+  left: 50%;
+  transform: translateX(-50%);
+  filter: drop-shadow(1px 3px 4px #001512a1);
+}
+.portrait img {
+  object-position: center bottom;
+}
+.cover {
+  position: absolute;
+  inset: 0;
+  background: #2a445e;
+  border-left: 4px double #cbaa6f;
+  outline: 1px solid #dec27b99;
+  outline-offset: -5px;
+  color: #ffe3a8;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: center;
+  text-align: center;
+  font: 600 0.64rem/1.5 var(--font-literary);
+  overflow: hidden;
+}
+.cover span {
+  padding-inline: 9%;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.cover svg {
+  width: 63%;
+  margin: 0 auto 17%;
+}
+.caption {
+  align-self: end;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.caption[data-preview="true"] :is(h2, p, small) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+@media (width < 700px) {
+  /* Reserve one line per field so typing the author or publisher doesn't move the inputs. */
+  .caption[data-preview="true"] {
+    min-height: 7.75rem;
+    align-content: center;
+  }
+}
+.preview {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--gold);
+  letter-spacing: 0.1em;
+  margin-bottom: 0.3rem;
+}
+.caption h2 {
+  font: 600 clamp(1.04rem, 4.8vw, 1.35rem)/1.52 var(--font-literary);
+  letter-spacing: 0.04em;
+  text-wrap: balance;
+}
+.flourish {
+  color: var(--gold);
+  width: 74px;
+  margin: 6px 0;
+}
+.caption p {
+  color: #ffefce;
+  font-size: 0.9rem;
+  line-height: 1.65;
+  letter-spacing: 0.04em;
+}
+.caption small {
+  display: block;
+  color: #d0dfd5;
+  font-size: 0.8rem;
+  line-height: 1.65;
+  margin-top: 2px;
+}
+.desk {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  color: var(--gold);
+  align-self: start;
+}
+.desk::before,
+.desk::after {
+  content: "";
+  flex: 1;
+  border-bottom: 1px solid var(--frame);
+  margin-bottom: 4px;
+}
+.desk::after {
+  display: none;
+}
+.keeper {
+  width: clamp(80px, 22vw, 102px);
+  flex: none;
+}
+.head {
+  transform-origin: 0 57px;
+  transform: rotate(-10deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .head,
+  .glimmer {
+    transition: transform 0.45s ease-in-out;
+  }
+  .glimmer {
+    transform-origin: 40px 40px;
+  }
+  .plate:has(+ :focus-within) .head {
+    transform: translateY(1px) rotate(6deg);
+  }
+  .plate:has(+ :focus-within) .glimmer {
+    transform: scale(1.15);
+  }
+}
+@media (min-width: 700px) and (max-width: 859px) {
+  .plate {
+    grid-template-columns: 142px minmax(0, 1fr) min(19vw, 144px);
+    grid-template-rows: auto;
+    padding: 20px 28px;
+  }
+  .arch {
+    grid-row: auto;
+  }
+  .caption {
+    align-self: center;
+  }
+  .desk {
+    align-self: end;
+  }
+  .desk::before {
+    display: none;
+  }
+  .keeper {
+    width: 100%;
+  }
+}
+@media (min-width: 860px) {
+  .plate {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    gap: clamp(20px, 2.4vw, 32px);
+    padding: 58px 20px 24px;
+    text-align: center;
+    outline-offset: -10px;
+  }
+  .plate::after {
+    position: absolute;
+    content: "";
+    top: 0;
+    right: 9%;
+    height: 52px;
+    width: 26px;
+    background: #b45735;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+  }
+  .arch {
+    width: min(100%, 280px);
+  }
+  .cover {
+    font-size: 1.1rem;
+    outline-offset: -9px;
+  }
+  .caption {
+    align-self: center;
+    width: 96%;
+  }
+  .caption h2 {
+    font-size: clamp(1.38rem, 2.25vw, 1.65rem);
+  }
+  .flourish {
+    width: 110px;
+    margin: 14px auto 11px;
+  }
+  .caption p {
+    font-size: 1rem;
+  }
+  .caption small {
+    font-size: 0.875rem;
+    margin-top: 6px;
+  }
+  .desk {
+    align-self: stretch;
+    gap: 10px;
+    margin-inline: 6px;
+  }
+  .desk::before,
+  .desk::after {
+    display: block;
+    margin-bottom: 7px;
+  }
+  .keeper {
+    width: min(66%, 178px);
+  }
+}
