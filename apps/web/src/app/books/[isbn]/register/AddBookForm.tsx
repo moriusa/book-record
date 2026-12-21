@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useForm, SubmitHandler } from "react-hook-form";
-import { prepareNewBook } from "@/components/ui/recordDate";
+import { prepareBookRecord } from "@/components/ui/recordDate";
 import { useRouter } from "next/navigation";
 import BookFormFields, {
   BookSubmit,
@@ -41,7 +41,7 @@ export const AddBookForm = ({ bookData }: Props) => {
   const onSubmit: SubmitHandler<BookFormValues> = (data) => {
     setErrorMessage(null);
     createBookMutation.mutate(
-      { ...bookData, ...prepareNewBook(data) },
+      { ...bookData, ...prepareBookRecord(data) },
       {
         onSuccess: () => router.push("/bookshelf"),
         onError: (error) => setErrorMessage(error.message),

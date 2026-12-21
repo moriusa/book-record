@@ -11,7 +11,7 @@ export const getToday = () => {
 };
 
 // Keep the date in the form while switching statuses, not in an unfinished book.
-export function prepareNewBook<
+export function prepareBookRecord<
   T extends { status: BookStatus; completedAt: string | null },
 >(draft: T) {
   return {

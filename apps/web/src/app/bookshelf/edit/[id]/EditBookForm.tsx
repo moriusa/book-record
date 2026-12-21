@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { authFetcher } from "@/lib/fetcher";
 import { getBookHref } from "@/lib/getBookHref";
+import { prepareBookRecord } from "@/components/ui/recordDate";
 import { useQuery } from "@tanstack/react-query";
 import BookFormFields, {
   BookSubmit,
@@ -71,7 +72,7 @@ const EditBookForm = ({ id }: Props) => {
     updateBookMutation.mutate(
       {
         id,
-        ...data,
+        ...prepareBookRecord(data),
       },
       {
         onSuccess: (updatedBook) => {

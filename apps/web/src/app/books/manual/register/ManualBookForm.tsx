@@ -9,7 +9,7 @@ import {
   type UseFormRegister,
   type UseFormWatch,
 } from "react-hook-form";
-import { prepareNewBook } from "@/components/ui/recordDate";
+import { prepareBookRecord } from "@/components/ui/recordDate";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import BookFormFields, {
@@ -124,7 +124,7 @@ export default function ManualBookForm() {
 
   const onSubmit: SubmitHandler<ManualBookFormValues> = (data) => {
     setErrorMessage(null);
-    createManualBookMutation.mutate(prepareNewBook(data), {
+    createManualBookMutation.mutate(prepareBookRecord(data), {
       onError: (error) => setErrorMessage(error.message),
     });
   };
