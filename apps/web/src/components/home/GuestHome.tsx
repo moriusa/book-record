@@ -6,16 +6,14 @@ import MastIcon from "../layout/MastIcon";
 import BookshopCat from "../ui/BookshopCat";
 import LoginButton from "../ui/LoginButton";
 import ShelfEdition from "../ui/ShelfEdition";
-import HomeNews from "./HomeNews";
+import HomeNews, { type Update } from "./HomeNews";
 import PostOffice from "./PostOffice";
-import { daylight, type Daylight } from "./ReadingWindow";
+import { daylight, type Daylight } from "./daylight";
 import RecentBooks from "./RecentBooks";
-import ReleaseShop from "./ReleaseShop";
-import { readingQuestions, readingTypes } from "../../lib/readingQuiz";
 import { GrowingBook, ReadingStudy, ShelfGrove } from "./GuestArt";
 import { MoonSprig } from "./RoomArt";
 import "../ui/shelves.css";
-import "./reading-room.css";
+import "./home.css";
 import "./guest-home.css";
 
 // Cover origins in the existing 1448 × 1086 sample photo. Both shelves share one request.
@@ -257,7 +255,17 @@ function StartShelf() {
   );
 }
 
-export default function GuestHome() {
+export type GuestHomeProps = {
+  updates: Update[];
+  questionCount: number;
+  typeCount: number;
+};
+
+export default function GuestHome({
+  updates,
+  questionCount,
+  typeCount,
+}: GuestHomeProps) {
   preload("/reading-shelf.webp", { as: "image", fetchPriority: "high" });
 
   return (
@@ -337,7 +345,7 @@ export default function GuestHome() {
           <BookshopCat pose="navigator" />
           <div>
             <small id="quiz-format">
-              全{readingQuestions.length}問　・　{readingTypes.length}タイプ
+              全{questionCount}問　・　{typeCount}タイプ
             </small>
             <h2 id="guest-reading-quiz">読書タイプ診断</h2>
             <p id="guest-reading-quiz-description">
@@ -351,7 +359,6 @@ export default function GuestHome() {
           </span>
         </Link>
         <RecentBooks
-          storefront={<ReleaseShop />}
           footer={
             <Link className="guest-book-search" href="/books/search">
               <MastIcon item="/books/search" />
@@ -360,11 +367,7 @@ export default function GuestHome() {
             </Link>
           }
         />
-        <HomeNews
-          className="room-bulletin"
-          readingRoom
-          masthead={<GuestPostOffice />}
-        />
+        <HomeNews updates={updates} masthead={<GuestPostOffice />} />
       </div>
 
       <section className="guest-ending" aria-labelledby="guest-start">

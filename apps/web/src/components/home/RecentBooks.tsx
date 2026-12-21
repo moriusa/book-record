@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { BookParcel, MoonlitShop } from "./RoomArt";
+import ReleaseShop from "./ReleaseShop";
 import { ShelfCover } from "../ui/BookCard";
 import { RiArrowDownSLine } from "react-icons/ri";
 import Link from "next/link";
@@ -60,10 +60,8 @@ function ReleaseDate({ book }: { book: RecentBook }) {
 }
 
 export default function RecentBooks({
-  storefront,
   footer,
 }: {
-  storefront?: ReactNode;
   footer?: ReactNode;
 }) {
   const { user } = useAuth();
@@ -117,11 +115,11 @@ export default function RecentBooks({
   return (
     <section
       className="room-releases"
-      data-shop={storefront ? "" : undefined}
+      data-shop=""
       aria-labelledby="new-releases-heading"
     >
       <header className="room-release-heading">
-        {storefront ?? <MoonlitShop />}
+        <ReleaseShop />
         <div>
           <svg viewBox="0 0 154 26" fill="currentColor" aria-hidden="true">
             <path d="M5 13h48m48 0h48" stroke="currentColor" />
@@ -146,7 +144,6 @@ export default function RecentBooks({
             )}
           </p>
         </div>
-        {!storefront && <BookParcel />}
       </header>
       {isLoading && (
         <p role="status" className="sr-only">
@@ -173,7 +170,7 @@ export default function RecentBooks({
               title={[book.title, book.author].filter(Boolean).join(" ／ ")}
             >
               <div className="room-display" aria-hidden="true">
-                {storefront && <span className="release-niche" />}
+                <span className="release-niche" />
                 <ShelfCover
                   source="catalog"
                   title={book.title}

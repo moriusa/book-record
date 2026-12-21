@@ -9,7 +9,7 @@ import {
 import type { Book } from "@/types/book";
 import { getBookAuthorLabel } from "@/lib/getBookAuthorLabel";
 import { getBookHref } from "@/lib/getBookHref";
-import type { Daylight } from "./ReadingWindow";
+import type { Daylight } from "./daylight";
 
 const prompts: Record<Daylight, string> = {
   morning: "この先、何が起こると思う？",

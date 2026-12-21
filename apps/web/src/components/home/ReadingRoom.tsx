@@ -8,29 +8,23 @@ import {
   RiArrowRightSLine,
   RiSearchLine,
 } from "react-icons/ri";
-import { useGetBooks } from "@/app/bookshelf/hooks/useGetBooks";
+import type { useGetBooks } from "@/app/bookshelf/hooks/useGetBooks";
 import { getBookAuthorLabel } from "@/lib/getBookAuthorLabel";
 import { getBookHref } from "@/lib/getBookHref";
 import type { Book } from "@/types/book";
 import { ShelfCover } from "../ui/BookCard";
 import { useAuth } from "../providers/AuthProvider";
-import {
-  DayMark,
-  WindowCat,
-  WindowView,
-  daylight,
-  type Daylight,
-} from "./ReadingWindow";
+import { DayMark, WindowCat, WindowView } from "./ReadingWindow";
+import { daylight, type Daylight } from "./daylight";
 import { LoadError } from "../ui/Recovery";
 import loaderStyles from "../ui/ReadingLoader.module.css";
 import { bookStatusOptions } from "../ui/StatusStamp";
 import { StatusSeal } from "../ui/StatusSeal";
 import { ShelfCrest, ShelfMark, ShelfCorners } from "./LibraryArt";
 import DeskJournal from "./DeskJournal";
-import HomeNews from "./HomeNews";
+import HomeNews, { type Update } from "./HomeNews";
 import PostOffice from "./PostOffice";
 import RecentBooks from "./RecentBooks";
-import ReleaseShop from "./ReleaseShop";
 import "../ui/shelves.css";
 import "./reading-room.css";
 
@@ -335,8 +329,14 @@ function Arrivals({ recent, loading }: { recent: Book[]; loading: boolean }) {
   );
 }
 
-export default function ReadingRoom() {
-  const { data: books, isLoading, error, refetch } = useGetBooks();
+export default function ReadingRoom({
+  shelf,
+  updates,
+}: {
+  shelf: ReturnType<typeof useGetBooks>;
+  updates: Update[];
+}) {
+  const { data: books, isLoading, error, refetch } = shelf;
   const now = useLocalDay();
   const time = daylight(now.getHours());
   const recent = [...(books ?? [])]
@@ -444,12 +444,8 @@ export default function ReadingRoom() {
         <Arrivals recent={recent} loading={isLoading} />
       )}
 
-      <RecentBooks storefront={<ReleaseShop />} />
-      <HomeNews
-        className="room-bulletin"
-        readingRoom
-        masthead={<PostOffice time={time} />}
-      />
+      <RecentBooks />
+      <HomeNews updates={updates} masthead={<PostOffice time={time} />} />
     </div>
   );
 }

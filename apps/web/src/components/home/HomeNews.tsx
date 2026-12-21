@@ -1,6 +1,5 @@
 "use client";
 
-import { NightPost } from "./RoomArt";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
@@ -9,12 +8,11 @@ import {
   RiHistoryLine,
   RiQuillPenLine,
 } from "react-icons/ri";
-import updatesData from "@/data/updates.json";
 import type { BlogPostSummary } from "@/lib/microcms";
 
 type Tab = "all" | "updates" | "articles";
 
-type Update = {
+export type Update = {
   date: string;
   version: string;
   title: string;
@@ -30,8 +28,6 @@ type NewsItem = {
   timestamp: number;
   href: string;
 };
-
-const updates = updatesData as Update[];
 
 const newsTabs = [
   ["all", "すべて", RiMailLine],
@@ -53,13 +49,11 @@ const getUpdateTimestamp = (date: string) =>
   new Date(date.replaceAll(".", "-")).getTime();
 
 export default function HomeNews({
-  className = "",
-  readingRoom = false,
+  updates,
   masthead,
 }: {
-  className?: string;
-  readingRoom?: boolean;
-  masthead?: ReactNode;
+  updates: Update[];
+  masthead: ReactNode;
 }) {
   const [tab, setTab] = useState<Tab>("all");
   const [posts, setPosts] = useState<BlogPostSummary[]>([]);
@@ -89,7 +83,7 @@ export default function HomeNews({
   }, []);
 
   const items = useMemo(() => {
-    const updateItems: NewsItem[] = updates.slice(0, 3).map((update) => ({
+    const updateItems: NewsItem[] = updates.map((update) => ({
       id: `update-${update.version}`,
       type: "updates",
       date: update.date.replaceAll(".", "/"),
@@ -121,10 +115,10 @@ export default function HomeNews({
     }
 
     return allItems.filter((item) => item.type === tab).slice(0, 3);
-  }, [posts, tab]);
+  }, [posts, tab, updates]);
 
   return (
-    <section className={className} aria-labelledby="home-news-heading">
+    <section className="room-bulletin" aria-labelledby="home-news-heading">
       <header className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
         <h2
           id="home-news-heading"
@@ -132,7 +126,7 @@ export default function HomeNews({
         >
           お知らせ
         </h2>
-        {masthead ?? (readingRoom && <NightPost />)}
+        {masthead}
         <div
           className="flex w-full gap-1 rounded-lg bg-[#eeece5] p-1 sm:w-auto sm:shrink-0"
           role="group"
@@ -147,7 +141,7 @@ export default function HomeNews({
               onClick={() => setTab(value)}
               className={`min-h-10 flex-1 whitespace-nowrap rounded-md px-2 text-xs font-medium transition-colors sm:flex-none sm:px-4 sm:text-sm ${tab === value ? "bg-[#344941] text-white" : "text-[#526158] hover:bg-[#faf9f5]"}`}
             >
-              {masthead && <Icon aria-hidden="true" />}
+              <Icon aria-hidden="true" />
               {label}
             </button>
           ))}
@@ -160,7 +154,7 @@ export default function HomeNews({
         >
           {items.map((item) => (
             <li
-              data-kind={readingRoom ? item.type : undefined}
+              data-kind={item.type}
               key={item.id}
               className="first:[&>a]:rounded-t-xl last:[&>a]:rounded-b-xl"
             >
@@ -168,12 +162,10 @@ export default function HomeNews({
                 href={item.href}
                 className="group flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-[#eeece5]/70 sm:px-5 sm:py-4"
               >
-                {readingRoom && (
-                  <time className="room-letter-date" dateTime={item.dateTime}>
-                    <span>{item.date.slice(0, 4)}</span>
-                    {item.date.slice(5).replace("/", ".")}
-                  </time>
-                )}
+                <time className="room-letter-date" dateTime={item.dateTime}>
+                  <span>{item.date.slice(0, 4)}</span>
+                  {item.date.slice(5).replace("/", ".")}
+                </time>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#526158]">
                     <span
@@ -181,11 +173,6 @@ export default function HomeNews({
                     >
                       {item.type === "updates" ? "更新履歴" : "ブログ"}
                     </span>
-                    {!readingRoom && (
-                      <time dateTime={item.dateTime} className="tabular-nums">
-                        {item.date}
-                      </time>
-                    )}
                     {item.version && <span>{item.version}</span>}
                   </div>
                   <p className="mt-1.5 line-clamp-2 wrap-anywhere font-serif-jp text-sm font-semibold leading-snug underline-offset-4 group-hover:underline sm:text-base">

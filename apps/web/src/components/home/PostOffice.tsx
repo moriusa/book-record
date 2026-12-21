@@ -1,5 +1,5 @@
 import { FrontBib, FrontCollar, FrontPortrait } from "../ui/BookshopCat";
-import type { Daylight } from "./ReadingWindow";
+import type { Daylight } from "./daylight";
 import "./post-office.css";
 
 function Town({ time }: { time: Daylight }) {

@@ -18,6 +18,7 @@
   grid-area: 1/1;
 }
 .post-sky {
+  content-visibility: auto;
   --sky: #194c51;
   position: relative;
   height: clamp(87px, 19cqw, 148px);
@@ -146,6 +147,7 @@
   background: #f7efdf;
 }
 .room-bulletin .room-letter-date {
+  text-align: center;
   min-width: 0;
   display: grid;
   align-content: center;

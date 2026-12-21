@@ -9,6 +9,7 @@
   box-shadow: inset 0 -4px #edc884;
 }
 .release-shop {
+  content-visibility: auto;
   position: absolute;
   inset: 0 0 4px;
   z-index: -1;
