@@ -6,6 +6,104 @@
   --site-paper: #fffaf0;
   --site-copper: #aa4e30;
 }
+/* The endpaper stays behind the page, outside the individual book displays. */
+@media screen and (forced-colors: none) {
+  .site-page {
+    --bough: clamp(var(--min-bough, 2.5rem), 50vw - 35rem, 15rem);
+    --moon: url("/endpaper/moon.svg");
+    --stars: url("/endpaper/stars.svg");
+    --starlight: none;
+    background:
+      var(--moon) left top / var(--bough) auto no-repeat,
+      var(--stars) right top / var(--bough) auto no-repeat,
+      url("/endpaper/hills.svg") center bottom / 100% clamp(3.25rem, 8vw, 10rem)
+        no-repeat,
+      var(--starlight) left top / 4.75rem auto repeat-y,
+      var(--starlight) right 0 top 8rem / 4.75rem auto repeat-y,
+      var(--color-paper) url("/endpaper/paper.svg") repeat;
+  }
+  /* The home cover and magazine masthead have centered titles on phones. */
+  .site-page:has(> div > :is(.guest-home, .journal-index)) {
+    --min-bough: clamp(3rem, 14vw, 4rem);
+  }
+  @media (min-width: 83rem) {
+    .site-page {
+      --starlight: url("/endpaper/starlight.svg");
+    }
+  }
+}
+/* Some browsers don't forward motion preferences to SVG backgrounds.
+   Only the #breeze fragment enables the pendulums inside the artwork. */
+@media screen and (forced-colors: none) and (prefers-reduced-motion: no-preference) {
+  .site-page {
+    --moon: url("/endpaper/moon.svg#breeze");
+    --stars: url("/endpaper/stars.svg#breeze");
+    --comet-inset: 5px;
+    --comet-tilt: 2deg;
+  }
+  /* Keep the whole path inside the 12px gutter on narrow screens. */
+  .site-page::before,
+  .site-page::after {
+    content: "";
+    position: fixed;
+    pointer-events: none;
+    width: 6px;
+    height: 36px;
+    background: #bc8835;
+    clip-path: polygon(
+      50% 0,
+      62% 76%,
+      100% 84%,
+      65% 88%,
+      50% 100%,
+      35% 88%,
+      0 84%,
+      38% 76%
+    );
+    transform-origin: 50% 84%;
+    opacity: 0;
+    animation: endpaper-comet 52s linear infinite;
+  }
+  .site-page::before {
+    top: 41svh;
+    left: var(--comet-inset);
+    animation-delay: 6s;
+  }
+  .site-page::after {
+    top: 56svh;
+    right: var(--comet-inset);
+    --comet-tilt: -2deg;
+    animation-delay: 33s;
+  }
+  @media (min-width: 83rem) {
+    .site-page {
+      --comet-inset: clamp(3rem, 50vw - 38rem, 7rem);
+      --comet-tilt: 24deg;
+    }
+    .site-page::before,
+    .site-page::after {
+      width: 9px;
+      height: 52px;
+    }
+    .site-page::after {
+      --comet-tilt: -24deg;
+    }
+  }
+  @keyframes endpaper-comet {
+    0% {
+      transform: rotate(var(--comet-tilt)) translateY(0);
+      opacity: 0;
+    }
+    1.2% {
+      opacity: 0.65;
+    }
+    3.5%,
+    100% {
+      transform: rotate(var(--comet-tilt)) translateY(180%);
+      opacity: 0;
+    }
+  }
+}
 .site-head {
   --brand-accent: #b87829;
   color: var(--site-green);

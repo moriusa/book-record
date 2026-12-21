@@ -1,0 +1,84 @@
+<svg id="breeze" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 262">
+  <defs>
+    <g id="leaf">
+      <path d="M0 0Q1-17 29-18Q21 1 0 0"/>
+      <path fill="none" stroke="#fcf5dc" stroke-width="1.2" d="M1-1Q13-9 22-14"/>
+    </g>
+    <path id="star" d="M0-10Q1-2 7 0Q1 2 0 10Q-1 2-7 0Q-1-2 0-10"/>
+  </defs>
+  <style>
+    .sprig { display: none }
+    @media (max-width: 47px) {
+      .sprig { display: inline }
+      .branch { display: none }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      #breeze:target :is(.sprig, .branch) { animation: breeze 6.4s -2s ease-in-out infinite alternate }
+      #breeze:target .pendant { animation: swing 5.2s -1s ease-in-out infinite alternate }
+      #breeze:target .small { animation-duration: 4.1s; animation-delay: -2.5s }
+      @keyframes breeze {
+        from { transform: rotate(-.85deg) }
+        to { transform: rotate(1.1deg) }
+      }
+      @keyframes swing {
+        from { transform: rotate(-4deg) }
+        to { transform: rotate(4deg) }
+      }
+    }
+  </style>
+  <g class="sprig">
+    <path fill="none" stroke="#819988" stroke-width="4" d="M0 8Q62 40 134 16M1 2Q24 26 26 66"/>
+    <path fill="#839b89" d="M36 21Q38 4 71 3 62 24 36 21M59 26Q90 22 97 48 65 44 59 26M115 21Q135 0 164 10 152 25 115 21M25 65Q17 35 0 37 5 60 25 65"/>
+    <g class="pendant" style="transform-origin:26px 66px">
+      <path stroke="#819988" stroke-width="4" d="M26 65v41"/>
+      <path fill="#c0995c" d="M26 105a18 18 0 1 0 13 28Q17 127 26 105"/>
+    </g>
+    <circle fill="#c0995c" cx="111" cy="37" r="6"/>
+  </g>
+  <g class="branch">
+    <g fill="none" stroke="#718977" stroke-linecap="round">
+      <path stroke-width="3" d="M-6 11C46 6 79 57 154 23M-3-4Q35 34 18 106"/>
+      <path stroke-width="2" d="M43 21Q51 51 80 71M23 69Q42 79 47 105"/>
+    </g>
+    <g fill="#819988">
+      <use href="#leaf" transform="translate(23 14) rotate(-3)"/>
+      <use href="#leaf" transform="translate(45 22) rotate(-3) scale(.89)"/>
+      <use href="#leaf" transform="translate(70 31) rotate(-15) scale(.83)"/>
+      <use href="#leaf" transform="translate(91 34) rotate(65) scale(.85)"/>
+      <use href="#leaf" transform="translate(116 33) rotate(48) scale(.72)"/>
+      <use href="#leaf" transform="translate(15 27) rotate(76) scale(1 -1)"/>
+      <use href="#leaf" transform="translate(22 55) rotate(-24) scale(.83)"/>
+      <use href="#leaf" transform="translate(20 80) rotate(34) scale(.8)"/>
+      <use href="#leaf" transform="translate(17 104) rotate(141) scale(.8)"/>
+      <use href="#leaf" transform="translate(39 84) rotate(51) scale(.72)"/>
+    </g>
+    <g fill="#b4b899">
+      <use href="#leaf" transform="translate(104 33) rotate(-16) scale(.77)"/>
+      <use href="#leaf" transform="translate(130 30) rotate(-8) scale(.63)"/>
+      <use href="#leaf" transform="translate(144 27) rotate(17) scale(.85)"/>
+      <use href="#leaf" transform="translate(56 48) rotate(32) scale(.8)"/>
+      <use href="#leaf" transform="translate(59 51) rotate(51) scale(.71 -.71)"/>
+      <use href="#leaf" transform="translate(72 65) rotate(49) scale(.75)"/>
+      <use href="#leaf" transform="translate(22 65) rotate(102) scale(.88 -.88)"/>
+      <use href="#leaf" transform="translate(46 98) rotate(95) scale(.7)"/>
+    </g>
+    <g fill="#c19956">
+      <circle cx="89" cy="13" r="3"/><circle cx="97" cy="17" r="2"/>
+      <circle cx="39" cy="62" r="3.5"/><circle cx="47" cy="69" r="2.5"/>
+      <circle cx="10" cy="95" r="3"/>
+      <use href="#star" transform="translate(81 138) scale(.7)"/>
+      <use href="#star" transform="translate(28 222) scale(.65)"/>
+      <circle cx="41" cy="245" r="1.5"/><circle cx="107" cy="100" r="1.8"/>
+    </g>
+    <g class="pendant small" style="transform-origin:126px 31px">
+      <path stroke="#b88e4b" stroke-width="1.1" d="M126 31v49"/>
+      <use href="#star" fill="#c19956" x="126" y="84"/>
+    </g>
+    <g class="pendant" style="transform-origin:55px 113px">
+      <path stroke="#b88e4b" stroke-width="1.1" d="M55 113v42"/>
+      <circle cx="55" cy="144" r="2.7" fill="#faf6eb" stroke="#b88e4b"/>
+      <path fill="#c19956" d="M59 153a19 19 0 1 0 15 30Q49 180 59 153"/>
+      <use href="#star" fill="#ceab71" transform="translate(68 163) scale(.68)"/>
+    </g>
+  </g>
+</svg>

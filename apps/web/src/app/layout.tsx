@@ -79,7 +79,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <AuthProvider>
           <QueryProvider>
             <Header />
-            <main className="flex-1 bg-paper">
+            <main className="site-page flex-1 bg-paper">
               <div className="p-3">{children}</div>
             </main>
             <Footer />
