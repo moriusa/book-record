@@ -36,7 +36,7 @@ export default function BookListItem({
         </p>
         <div className={styles.meta}>
           {status && (
-            <span>
+            <span data-status={book.status}>
               <StatusStamp status={book.status} />
               {status.compact ?? status.label}
             </span>

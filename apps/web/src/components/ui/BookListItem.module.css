@@ -48,10 +48,13 @@
   font-size: 0.78rem;
   margin-top: 0.55rem;
 }
+.meta [data-status] {
+  color: var(--status-ink);
+}
 .meta :global(.shelf-stamp) {
   width: 1.25rem;
   aspect-ratio: 1;
-  background: #276051;
+  background: currentColor;
   mask: url("/shelf-stamps.webp") no-repeat;
   mask-size: 500% 100%;
   margin-right: 0.35rem;

@@ -1,0 +1,53 @@
+.status-seal {
+  display: grid;
+  place-items: center;
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  outline: 1px dotted currentColor;
+  outline-offset: -4px;
+}
+.status-seal .shelf-stamp {
+  width: 65%;
+  aspect-ratio: 1;
+  background: currentColor;
+  mask: url("/shelf-stamps.webp") no-repeat;
+  mask-size: 500% 100%;
+}
+.marker-stars {
+  display: none;
+  position: absolute;
+  top: -6%;
+  right: -10%;
+  width: 32%;
+  overflow: visible;
+  fill: currentColor;
+  stroke: var(--paper);
+  stroke-width: 6;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+[aria-pressed="true"] > .status-seal {
+  color: var(--gold);
+  background: var(--paper);
+  box-shadow:
+    0 0 0 1px var(--paper),
+    0 0 0 2px currentColor;
+}
+[aria-pressed="true"] > .status-seal .marker-stars {
+  display: block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [aria-pressed="true"] > .status-seal .marker-stars {
+    animation: marker-glint 320ms 140ms ease-out backwards;
+  }
+}
+@keyframes marker-glint {
+  from {
+    transform: scale(0);
+  }
+  65% {
+    transform: scale(1.2);
+  }
+}

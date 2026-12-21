@@ -13,6 +13,21 @@
 }
 
 @layer components {
+  .status-hint {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.125rem 0.875rem;
+    margin-top: 0.75rem;
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+    line-height: 1.65;
+  }
+  .status-hint strong {
+    color: var(--status-ink);
+    font-weight: 500;
+  }
+
   .ribbon {
     display: inline-block;
     width: 0.78em;
@@ -27,6 +42,34 @@
 }
 
 @layer base {
+  /* Shared by the shelf, reading room, journal and statistics. */
+  :root {
+    --status-want: #233958;
+    --status-reading: #0c3937;
+    --status-completed: #432d3b;
+    --status-hold: #342f4c;
+    --ink-want: #365878;
+    --ink-reading: #21584d;
+    --ink-completed: #964625;
+    --ink-hold: #5b486a;
+  }
+  [data-status="WANT_TO_READ"] {
+    --status-cover: var(--status-want);
+    --status-ink: var(--ink-want);
+  }
+  [data-status="READING"] {
+    --status-cover: var(--status-reading);
+    --status-ink: var(--ink-reading);
+  }
+  [data-status="COMPLETED"] {
+    --status-cover: var(--status-completed);
+    --status-ink: var(--ink-completed);
+  }
+  [data-status="ON_HOLD"] {
+    --status-cover: var(--status-hold);
+    --status-ink: var(--ink-hold);
+  }
+
   body {
     background: #f5f3ed;
     color: #293630;

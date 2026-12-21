@@ -23,18 +23,11 @@ import {
   RiQuillPenLine,
 } from "react-icons/ri";
 import { ShelfCover } from "@/components/ui/BookCard";
-import { StatusStamp } from "@/components/ui/StatusStamp";
+import { bookStatusOptions, StatusStamp } from "@/components/ui/StatusStamp";
 import "@/components/ui/shelves.css";
 import { AtlasCat, Logbook, StarOrbit } from "./JournalArt";
 import Observatory from "./Observatory";
 import styles from "./statistics.module.css";
-
-const shelfStatuses = [
-  { key: "WANT_TO_READ", label: "読みたい", color: "#306558" },
-  { key: "READING", label: "読んでいる", color: "#406481" },
-  { key: "COMPLETED", label: "読み終わった", color: "#a74c32" },
-  { key: "ON_HOLD", label: "積読", color: "#956d30" },
-] satisfies { key: BookStatus; label: string; color: string }[];
 
 const booksPerPage = 8;
 const dateLabel = new Intl.DateTimeFormat("en-US", {
@@ -44,9 +37,9 @@ const dateLabel = new Intl.DateTimeFormat("en-US", {
 
 function getShelfDial(counts: Record<BookStatus, number>, total: number) {
   let offset = 0;
-  const sectors = shelfStatuses
-    .filter(({ key }) => counts[key] > 0)
-    .map(({ key, color }) => {
+  const sectors = bookStatusOptions
+    .filter(({ value }) => counts[value] > 0)
+    .map(({ value: key, color }) => {
       const start = offset / total;
       offset += counts[key];
       const end = offset / total;
@@ -99,7 +92,7 @@ function ShelfIndex({
         </div>
       </div>
       <ul>
-        {shelfStatuses.map(({ key, label, color }) => (
+        {bookStatusOptions.map(({ value: key, label, color }) => (
           <li key={key}>
             <Link data-status={key} href={`/bookshelf?status=${key}`}>
               <span className={styles.stamp} style={{ color }}>
