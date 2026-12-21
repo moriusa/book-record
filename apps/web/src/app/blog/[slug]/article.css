@@ -235,23 +235,10 @@
     center / contain no-repeat;
 }
 .blog-content h4 {
-  position: relative;
   margin-top: 1.8rem;
-  padding-left: 1.15em;
   font:
     600 1.06rem/1.7 "Noto Sans JP",
     sans-serif;
-}
-.blog-content h4::before {
-  content: "";
-  position: absolute;
-  top: 0.52em;
-  left: 0.18em;
-  width: 0.58em;
-  height: 0.58em;
-  transform: rotate(45deg);
-  border: 1px solid var(--pine);
-  background: var(--leaf);
 }
 .blog-content > :is(.chapter-heading, h3, h4):first-child {
   margin-top: 0;
@@ -291,34 +278,17 @@
   padding-inline-start: 1.45em;
 }
 .blog-content ul > li::marker {
-  color: transparent;
+  color: var(--sky);
 }
-.blog-content ul > li::before {
-  content: "";
-  position: absolute;
-  top: 0.925em;
-  left: -1.34em;
-  transform: translateY(-50%);
-  width: 0.74em;
-  height: 0.94em;
-  background: var(--sky);
-  clip-path: var(--star);
-}
-.blog-content li ul > li::before {
-  width: 0.42em;
-  height: 0.42em;
-  left: -1.18em;
-  background: transparent;
-  border: 1px solid var(--brass);
-  transform: translateY(-50%) rotate(45deg);
-  clip-path: none;
+.blog-content li ul {
+  list-style: circle;
 }
 .blog-content ol {
-  padding-inline-start: 2.45em;
+  padding-inline-start: 2em;
   list-style-type: decimal-leading-zero;
 }
 .blog-content ol > li {
-  padding-inline-start: 0.85em;
+  padding-inline-start: 0.4em;
 }
 .blog-content ol > li::marker {
   color: var(--midnight);
@@ -326,28 +296,11 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.blog-content ol > li::before {
-  content: "";
-  position: absolute;
-  left: 0.14em;
-  top: 0.43em;
-  bottom: 0.43em;
-  width: 1px;
-  background: #c8b58f;
-}
 .blog-content li > figure {
   max-width: 100%;
 }
 .blog-content li > figure + p {
   margin-top: 0.75em;
-}
-@media (forced-colors: active) {
-  .blog-content ul > li::marker {
-    color: CanvasText;
-  }
-  .blog-content ul > li::before {
-    display: none;
-  }
 }
 .blog-content img {
   height: auto;
@@ -379,14 +332,10 @@
 .blog-content blockquote {
   position: relative;
   --inset: clamp(18px, 4vw, 38px);
-  margin-block: 2.4rem;
-  padding: max(3rem, 50px) var(--inset) 1.65rem;
-  background: var(--paper) url("/blog/letter-stamp.svg") right 12px top 6px /
-    68px auto no-repeat;
-  border-block: 1px solid #c2a574;
-  box-shadow:
-    0 3px var(--paper),
-    0 4px #d8c9a9;
+  margin-block: 2rem;
+  padding: 1.15rem var(--inset);
+  background: var(--paper);
+  border-inline-start: 3px solid var(--brass);
   color: var(--midnight);
   font-family: var(--font-literary);
   font-weight: 500;
@@ -395,24 +344,16 @@
   line-height: 2.05;
   line-break: strict;
 }
-.blog-content blockquote::before,
-.blog-content blockquote::after {
+.blog-content blockquote::before {
   content: "";
   position: absolute;
-  width: 28px;
-  height: 19px;
+  left: var(--inset);
+  top: -6px;
+  width: 22px;
+  height: 15px;
   background: var(--brass);
   mask: url("data:image/svg+xml,%3Csvg viewBox='0 0 32 21' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M14 0Q0 3 0 15a6 6 0 1 0 7-6q1-4 7-6ZM32 0Q18 3 18 15a6 6 0 1 0 7-6q1-4 7-6Z'/%3E%3C/svg%3E")
     center / contain no-repeat;
-}
-.blog-content blockquote::before {
-  left: var(--inset);
-  top: 1.05rem;
-}
-.blog-content blockquote::after {
-  right: var(--inset);
-  bottom: -8px;
-  transform: rotate(180deg);
 }
 .blog-content blockquote > * + * {
   margin-top: 0.85rem;
@@ -427,9 +368,7 @@
   letter-spacing: 0.02em;
 }
 .blog-content blockquote > :is(cite, footer) {
-  margin-top: 1rem;
-  border-top: 1px dashed #c9bc9e;
-  padding-top: 0.75rem;
+  margin-top: 0.75rem;
 }
 
 /* microCMS emits a row of th elements inside tbody, without a thead. */
@@ -542,10 +481,6 @@
   color: #fff8e5;
   border-color: #ffffff40;
   border-bottom: 2px solid #bd9b5f;
-  box-shadow:
-    inset 0 3px var(--midnight),
-    inset 0 4px #d2b37c;
-  padding-top: calc(0.85rem + 4px);
   font-weight: 600;
   letter-spacing: 0.04em;
 }
@@ -618,7 +553,6 @@
   }
   .blog-content th {
     letter-spacing: normal;
-    padding-top: calc(0.8rem + 4px);
   }
 }
 
