@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { preload } from "react-dom";
 import Link from "next/link";
 import { RiArrowRightLine } from "react-icons/ri";
@@ -7,7 +7,10 @@ import BookshopCat from "../ui/BookshopCat";
 import LoginButton from "../ui/LoginButton";
 import ShelfEdition from "../ui/ShelfEdition";
 import HomeNews from "./HomeNews";
+import PostOffice from "./PostOffice";
+import { daylight, type Daylight } from "./ReadingWindow";
 import RecentBooks from "./RecentBooks";
+import ReleaseShop from "./ReleaseShop";
 import { readingQuestions, readingTypes } from "../../lib/readingQuiz";
 import { GrowingBook, ShelfGrove } from "./GuestArt";
 import { MoonSprig } from "./RoomArt";
@@ -209,6 +212,36 @@ function TitleOrnament() {
   );
 }
 
+// The public homepage is prerendered. Keep its night scene until hydration.
+function watchGuestSky(refresh: () => void) {
+  let timer: number;
+  const schedule = () => {
+    window.clearTimeout(timer);
+    const next = new Date();
+    next.setHours(next.getHours() + 1, 0, 0, 0);
+    timer = window.setTimeout(
+      schedule,
+      Math.max(0, next.getTime() - Date.now()),
+    );
+    refresh();
+  };
+  schedule();
+  window.addEventListener("focus", schedule);
+  return () => {
+    window.clearTimeout(timer);
+    window.removeEventListener("focus", schedule);
+  };
+}
+
+function GuestPostOffice() {
+  const time = useSyncExternalStore<Daylight>(
+    watchGuestSky,
+    () => daylight(new Date().getHours()),
+    () => "night",
+  );
+  return <PostOffice time={time} />;
+}
+
 function StartShelf() {
   return (
     <LoginButton
@@ -317,8 +350,21 @@ export default function GuestHome() {
             診断をはじめる <RiArrowRightLine aria-hidden="true" />
           </span>
         </Link>
-        <RecentBooks readingRoom />
-        <HomeNews className="room-news" readingRoom />
+        <RecentBooks
+          storefront={<ReleaseShop />}
+          footer={
+            <Link className="guest-book-search" href="/books/search">
+              <MastIcon item="/books/search" />
+              ほかの本も探す
+              <RiArrowRightLine aria-hidden="true" />
+            </Link>
+          }
+        />
+        <HomeNews
+          className="room-bulletin"
+          readingRoom
+          masthead={<GuestPostOffice />}
+        />
       </div>
 
       <section className="guest-ending" aria-labelledby="guest-start">

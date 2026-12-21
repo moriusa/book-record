@@ -1,0 +1,292 @@
+.room-bulletin {
+  container-type: inline-size;
+  --inset: clamp(10px, 3.5cqw, 34px);
+  --copper: #954326;
+  border: 1px solid #b69966;
+  background: var(--leaf);
+  box-shadow:
+    0 3px #fff9e9,
+    0 4px #b69966;
+}
+.room-bulletin header {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+.post-sky,
+.room-bulletin h2 {
+  grid-area: 1/1;
+}
+.post-sky {
+  --sky: #194c51;
+  position: relative;
+  height: clamp(87px, 19cqw, 148px);
+  background: linear-gradient(var(--sky) 12%, #0a3531 100%);
+  overflow: hidden;
+  pointer-events: none;
+}
+.post-sky[data-sky="morning"] {
+  --sky: #3a695d;
+}
+.post-sky[data-sky="evening"] {
+  --sky: #744739;
+}
+.post-sky[data-sky="night"] {
+  --sky: #10283e;
+}
+.post-sky::after {
+  content: "";
+  position: absolute;
+  inset: 5px 5px 0;
+  border: 1px solid #f3d39380;
+  border-bottom: 0;
+}
+.post-sky svg {
+  position: absolute;
+  width: min(34cqw, 279px);
+  bottom: 0;
+}
+.post-sky .post-counter {
+  right: 0;
+}
+.post-sky .post-emblem {
+  width: clamp(78px, 20cqw, 144px);
+  top: 20%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ffda92;
+}
+.room-bulletin h2 {
+  position: relative;
+  z-index: 1;
+  place-self: center;
+  color: #fff7df;
+  padding-top: clamp(22px, 5cqw, 42px);
+  letter-spacing: 0.13em;
+  text-indent: 0.13em;
+  font: 600 clamp(1.12rem, 4.8cqw, 2rem)/1.45 var(--font-literary);
+}
+.room-bulletin [role="group"] {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  width: 100%;
+  padding: 0;
+  background: #efe7d6;
+  border-radius: 0;
+  border-block: 1px solid #c1a369;
+}
+.room-bulletin button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(4px, 1.25cqw, 10px);
+  position: relative;
+  min-height: 46px;
+  color: #364d44;
+  background: none;
+  border-radius: 0;
+  font-size: clamp(0.8rem, 2.4cqw, 0.95rem);
+  padding: 4px;
+}
+.room-bulletin button svg {
+  font-size: 1.25em;
+}
+.room-bulletin button[aria-pressed="true"] svg {
+  color: var(--foil);
+}
+.room-bulletin button + button {
+  border-left: 1px solid #c9b697;
+}
+.room-bulletin button:hover {
+  background: #f8f1e2;
+}
+.room-bulletin button[aria-pressed="true"] {
+  background: var(--night);
+  color: #fff9e6;
+  box-shadow: inset 0 -3px var(--foil);
+}
+.room-bulletin button[aria-pressed="true"]::after {
+  content: "";
+  background: var(--foil);
+  width: 12px;
+  height: 12px;
+  position: absolute;
+  bottom: -6px;
+  left: calc(50% - 6px);
+  transform: rotate(45deg);
+  border: 3px solid var(--night);
+}
+.room-bulletin :is(a, button):focus-visible {
+  outline: 3px solid #ce8523;
+  outline-offset: -3px;
+}
+.room-bulletin ul {
+  margin: 6px 0 0;
+  border: none;
+  background: none;
+}
+.room-bulletin li {
+  --ink: #245846;
+  margin-inline: var(--inset);
+  border-color: #ddceb0;
+}
+.room-bulletin li[data-kind="articles"] {
+  --ink: var(--copper);
+}
+.room-bulletin li > a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: clamp(10px, 2.7cqw, 26px);
+  border-radius: 0;
+  padding: clamp(16px, 2.2cqw, 22px) 0;
+  scroll-margin-block: 100px;
+}
+.room-bulletin li a:is(:hover, :focus-visible) {
+  background: #f7efdf;
+}
+.room-bulletin .room-letter-date {
+  min-width: 0;
+  display: grid;
+  align-content: center;
+  place-items: center;
+  position: relative;
+  width: clamp(57px, 10cqw, 76px);
+  aspect-ratio: 1;
+  border: 1px solid;
+  border-radius: 50%;
+  padding: 0;
+  color: var(--ink);
+  font:
+    clamp(0.97rem, 2.5cqw, 1.28rem)/1.22 Georgia,
+    serif;
+  font-variant-numeric: lining-nums;
+}
+.room-bulletin .room-letter-date::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: inherit;
+  border: 1px dashed;
+  opacity: 0.65;
+}
+.room-bulletin .room-letter-date span {
+  font-size: clamp(0.72rem, 1.7cqw, 0.8rem);
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid;
+}
+.room-bulletin li .font-medium {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+}
+.room-bulletin li .font-medium::before {
+  content: "";
+  width: 9px;
+  height: 14px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%);
+}
+.room-bulletin li p {
+  margin-top: 4px;
+  font-size: clamp(0.92rem, 2.35cqw, 1.12rem);
+  line-height: 1.65;
+  line-clamp: 3;
+  -webkit-line-clamp: 3;
+}
+.room-bulletin li > a > svg {
+  width: clamp(20px, 4cqw, 32px);
+  height: auto;
+  color: var(--ink);
+}
+.room-bulletin > p {
+  margin: 0;
+  padding: 32px 16px;
+  border: none;
+  text-align: center;
+  background: none;
+}
+.room-bulletin > div {
+  display: flex;
+  gap: 0;
+  margin-top: 0;
+  border-top: 3px double #cab68e;
+  background: #f5eedf;
+}
+.room-bulletin > div a {
+  flex: 1;
+  justify-content: center;
+  min-height: 52px;
+  text-decoration: none;
+  font-size: clamp(0.8rem, 2.6cqw, 0.925rem);
+  font-weight: 500;
+  color: var(--night);
+}
+.room-bulletin > div a + a {
+  border-left: 1px solid #cab68e;
+}
+.room-bulletin > div a:hover {
+  text-decoration: underline;
+}
+.room-bulletin > div svg {
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  color: var(--copper);
+  border-radius: 50%;
+  border: 1px solid #ba9763;
+}
+.room-bulletin::after {
+  content: "";
+  display: block;
+  height: 5px;
+  background: repeating-linear-gradient(
+    -50deg,
+    #235447 0 12px,
+    transparent 12px 21px,
+    #af5c39 21px 33px,
+    transparent 33px 42px
+  );
+}
+@container (width < 450px) {
+  .room-bulletin li > a > svg {
+    width: 17px;
+  }
+  .room-bulletin li > a {
+    gap: 9px;
+  }
+  .post-sky svg:not(.post-emblem) {
+    width: 39cqw;
+  }
+  .post-sky .post-town {
+    left: -4cqw;
+  }
+  .post-sky .post-counter {
+    right: -2cqw;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .post-flight {
+    animation: post-flight 5s ease-in-out infinite alternate;
+  }
+  @keyframes post-flight {
+    to {
+      transform: translate(4px, -6px);
+    }
+  }
+  .room-bulletin .room-letter-date {
+    transition: transform 0.25s ease;
+  }
+  .room-bulletin li a:is(:hover, :focus-visible) .room-letter-date {
+    transform: rotate(-6deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-bulletin * {
+    transition: none;
+  }
+}

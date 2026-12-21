@@ -2,8 +2,13 @@
 
 import { NightPost } from "./RoomArt";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { RiArrowRightLine } from "react-icons/ri";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  RiArrowRightLine,
+  RiMailLine,
+  RiHistoryLine,
+  RiQuillPenLine,
+} from "react-icons/ri";
 import updatesData from "@/data/updates.json";
 import type { BlogPostSummary } from "@/lib/microcms";
 
@@ -29,9 +34,9 @@ type NewsItem = {
 const updates = updatesData as Update[];
 
 const newsTabs = [
-  ["all", "すべて"],
-  ["updates", "更新履歴"],
-  ["articles", "ブログ記事"],
+  ["all", "すべて", RiMailLine],
+  ["updates", "更新履歴", RiHistoryLine],
+  ["articles", "ブログ記事", RiQuillPenLine],
 ] as const;
 
 const formatArticleDate = (date?: string) =>
@@ -50,9 +55,11 @@ const getUpdateTimestamp = (date: string) =>
 export default function HomeNews({
   className = "",
   readingRoom = false,
+  masthead,
 }: {
   className?: string;
   readingRoom?: boolean;
+  masthead?: ReactNode;
 }) {
   const [tab, setTab] = useState<Tab>("all");
   const [posts, setPosts] = useState<BlogPostSummary[]>([]);
@@ -125,27 +132,32 @@ export default function HomeNews({
         >
           お知らせ
         </h2>
-        {readingRoom && <NightPost />}
+        {masthead ?? (readingRoom && <NightPost />)}
         <div
           className="flex w-full gap-1 rounded-lg bg-[#eeece5] p-1 sm:w-auto sm:shrink-0"
           role="group"
           aria-label="お知らせの種類"
         >
-          {newsTabs.map(([value, label]) => (
+          {newsTabs.map(([value, label, Icon]) => (
             <button
               key={value}
               type="button"
+              aria-controls="home-news-items"
               aria-pressed={tab === value}
               onClick={() => setTab(value)}
               className={`min-h-10 flex-1 whitespace-nowrap rounded-md px-2 text-xs font-medium transition-colors sm:flex-none sm:px-4 sm:text-sm ${tab === value ? "bg-[#344941] text-white" : "text-[#526158] hover:bg-[#faf9f5]"}`}
             >
+              {masthead && <Icon aria-hidden="true" />}
               {label}
             </button>
           ))}
         </div>
       </header>
       {items.length > 0 ? (
-        <ul className="mt-3 divide-y divide-[#344941]/12 rounded-xl border border-[#344941]/12 bg-[#faf9f5]">
+        <ul
+          id="home-news-items"
+          className="mt-3 divide-y divide-[#344941]/12 rounded-xl border border-[#344941]/12 bg-[#faf9f5]"
+        >
           {items.map((item) => (
             <li
               data-kind={readingRoom ? item.type : undefined}
@@ -190,6 +202,7 @@ export default function HomeNews({
         </ul>
       ) : (
         <p
+          id="home-news-items"
           role="status"
           className="mt-3 rounded-xl border border-[#344941]/12 bg-[#faf9f5] px-4 py-5 text-sm text-[#526158] sm:px-5"
         >

@@ -1,0 +1,193 @@
+/* Shop window shared by the public and personal bookshelves. */
+.room-releases[data-shop] .room-release-heading {
+  --awning: clamp(16px, 3.4cqw, 28px);
+  background: #113e37;
+  min-height: clamp(144px, 22cqw, 210px);
+  padding: calc(var(--awning) + 12px) 0 18px;
+  outline: none;
+  border-bottom: 5px solid #896138;
+  box-shadow: inset 0 -4px #edc884;
+}
+.release-shop {
+  position: absolute;
+  inset: 0 0 4px;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(transparent 75%, #0a302c);
+}
+.release-shop::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--awning);
+  --stripe: calc(100cqw / 17);
+  background: repeating-linear-gradient(
+    90deg,
+    #d8b474 0 var(--stripe),
+    #327261 var(--stripe) calc(2 * var(--stripe))
+  );
+  mask: radial-gradient(ellipse 51% 100% at 50% 0, #000 97%, transparent 100%)
+    left top / var(--stripe) 100%;
+}
+.release-shop svg {
+  position: absolute;
+  bottom: 0;
+  max-width: none;
+}
+.release-bookseller {
+  right: 1%;
+  width: 43%;
+}
+.release-lamp {
+  display: none;
+}
+.room-releases[data-shop] .room-release-heading > div:not(.release-shop) {
+  grid-column: 1;
+  padding-left: 6px;
+}
+.room-releases[data-shop] .room-release-heading p {
+  margin-top: 4px;
+}
+@container (min-width:540px) {
+  .release-shop::before {
+    --stripe: calc(100cqw / 23);
+  }
+  .room-releases[data-shop] .room-release-heading > div:not(.release-shop) {
+    grid-column: 2;
+    padding: 0;
+  }
+  .release-lamp {
+    display: block;
+    left: 0;
+    width: min(29cqw, 295px);
+  }
+  .release-bookseller {
+    width: min(29cqw, 292px);
+    right: 1.5%;
+  }
+}
+.room-releases[data-shop] .room-display {
+  padding-top: clamp(34px, 5.5cqw, 58px);
+}
+.room-releases[data-shop] li:nth-child(odd) .room-display::before {
+  background: #ede6d7;
+  border-top-color: #cfbb94;
+}
+.release-niche {
+  --curve: clamp(31px, 6cqw, 68px);
+  position: absolute;
+  inset: clamp(10px, 2cqw, 18px) 6% 7px;
+  max-width: 218px;
+  margin-inline: auto;
+  background: #faf5e9;
+  border-radius: 50% 50% 0 0 / var(--curve) var(--curve) 0 0;
+  border: 1px solid #cdbb94;
+  outline: 1px solid #e5d6b8;
+  outline-offset: -5px;
+  pointer-events: none;
+}
+.release-niche::before {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 14px;
+  left: calc(50% - 5px);
+  top: -7px;
+  background: #a66c32;
+  clip-path: polygon(
+    50% 0,
+    65% 35%,
+    100% 50%,
+    65% 65%,
+    50% 100%,
+    35% 65%,
+    0 50%,
+    35% 35%
+  );
+}
+.room-releases[data-shop] .shelf-cover {
+  position: relative;
+}
+.room-releases[data-shop] .room-imprint {
+  padding: 14px clamp(10px, 2cqw, 20px) 16px;
+  text-align: center;
+}
+.room-releases[data-shop] .room-imprint h3 {
+  order: -1;
+  grid-row: 1;
+  margin: 0 0 5px;
+  font-size: clamp(0.9375rem, 2.65cqw, 1.15rem);
+}
+.room-releases[data-shop] .room-imprint p {
+  grid-row: 2;
+  justify-content: center;
+  margin-bottom: 10px;
+  font-size: clamp(0.81rem, 2cqw, 0.92rem);
+  color: #3c5a50;
+}
+.room-releases[data-shop] .room-imprint p svg {
+  color: #99502a;
+  width: 1.08em;
+}
+.room-releases[data-shop] .room-release-date {
+  padding-top: 9px;
+  border-top: 1px solid #e4d5b6;
+  justify-content: center;
+  gap: clamp(4px, 1.5cqw, 14px);
+  text-align: left;
+}
+.room-releases[data-shop] .room-release-date::before {
+  display: none;
+}
+.room-releases[data-shop] .room-release-date time {
+  color: #854023;
+  text-wrap: balance;
+}
+.room-releases[data-shop] .room-release-date svg {
+  color: var(--night);
+}
+.room-releases[data-shop]
+  a:is(:hover, :focus-visible, :active)
+  .room-release-date
+  svg {
+  color: var(--leaf);
+}
+.room-releases[data-shop] button {
+  gap: 14px;
+  min-height: 60px;
+  background: #16473e;
+  border-block: 1px solid #b99b61;
+}
+.room-releases[data-shop] button:is(:hover, :focus-visible) {
+  background: #20564c;
+}
+.room-releases[data-shop] button::before,
+.room-releases[data-shop] button::after {
+  content: "";
+  width: clamp(12px, 7cqw, 38px);
+  border-top: 1px solid var(--foil);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .release-butterfly {
+    transform-origin: 86px 50px;
+    animation: release-flight 5.5s ease-in-out infinite alternate;
+  }
+  @keyframes release-flight {
+    50% {
+      transform: translate(6px, -7px) rotate(12deg);
+    }
+    to {
+      transform: translate(-7px, -2px) rotate(-10deg);
+    }
+  }
+  .room-releases[data-shop] .release-niche {
+    transition:
+      background-color 0.2s,
+      border-color 0.2s;
+  }
+}
+.room-releases[data-shop] a:is(:hover, :focus-visible) .release-niche {
+  background: #fff8dc;
+  border-color: #ad8543;
+}
