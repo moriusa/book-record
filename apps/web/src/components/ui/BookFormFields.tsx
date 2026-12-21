@@ -112,6 +112,7 @@ export default function BookFormFields({ control, register, watch }: Props) {
           <Controller
             name="completedAt"
             control={control}
+            defaultValue={getToday()}
             render={({ field }) => (
               <div className="record-form-date">
                 <label className="record-form-label" htmlFor="completedAt">

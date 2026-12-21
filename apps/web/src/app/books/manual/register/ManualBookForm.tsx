@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   useForm,
   useWatch,
@@ -9,7 +9,7 @@ import {
   type UseFormRegister,
   type UseFormWatch,
 } from "react-hook-form";
-import { getToday } from "@/components/ui/recordDate";
+import { prepareNewBook } from "@/components/ui/recordDate";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import BookFormFields, {
@@ -51,7 +51,6 @@ export default function ManualBookForm() {
     control,
     register,
     watch,
-    setValue,
     handleSubmit,
     formState: { errors },
   } = useForm<ManualBookFormValues>({
@@ -60,22 +59,10 @@ export default function ManualBookForm() {
       author: "",
       publisherName: "",
       status: "WANT_TO_READ",
-      completedAt: null,
       rating: null,
       review: null,
     },
   });
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const status = watch("status");
-
-  useEffect(() => {
-    if (status === "COMPLETED") {
-      setValue("completedAt", getToday());
-    } else {
-      setValue("completedAt", null);
-      setValue("rating", null);
-    }
-  }, [status, setValue]);
 
   const createManualBookMutation = useMutation({
     mutationFn: (input: ManualBookFormValues) =>
@@ -91,7 +78,7 @@ export default function ManualBookForm() {
 
   const onSubmit: SubmitHandler<ManualBookFormValues> = (data) => {
     setErrorMessage(null);
-    createManualBookMutation.mutate(data, {
+    createManualBookMutation.mutate(prepareNewBook(data), {
       onError: (error) => setErrorMessage(error.message),
     });
   };

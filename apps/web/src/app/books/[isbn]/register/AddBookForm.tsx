@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm, SubmitHandler } from "react-hook-form";
-import { getToday } from "@/components/ui/recordDate";
+import { prepareNewBook } from "@/components/ui/recordDate";
 import { useRouter } from "next/navigation";
 import BookFormFields, {
   BookSubmit,
@@ -28,33 +28,20 @@ type Props = {
 export const AddBookForm = ({ bookData }: Props) => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const router = useRouter();
-  const { control, register, watch, setValue, handleSubmit } =
-    useForm<BookFormValues>({
-      defaultValues: {
-        status: "WANT_TO_READ",
-        completedAt: null,
-        rating: null,
-        review: null,
-      },
-    });
+  const { control, register, watch, handleSubmit } = useForm<BookFormValues>({
+    defaultValues: {
+      status: "WANT_TO_READ",
+      rating: null,
+      review: null,
+    },
+  });
 
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const status = watch("status");
   const createBookMutation = useCreateBook();
-
-  useEffect(() => {
-    if (status === "COMPLETED") {
-      setValue("completedAt", getToday());
-    } else {
-      setValue("completedAt", null);
-      setValue("rating", null);
-    }
-  }, [status, setValue]);
 
   const onSubmit: SubmitHandler<BookFormValues> = (data) => {
     setErrorMessage(null);
     createBookMutation.mutate(
-      { ...bookData, ...data },
+      { ...bookData, ...prepareNewBook(data) },
       {
         onSuccess: () => router.push("/bookshelf"),
         onError: (error) => setErrorMessage(error.message),

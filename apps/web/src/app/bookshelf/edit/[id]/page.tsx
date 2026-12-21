@@ -16,7 +16,7 @@ const Page = async ({ params }: Props) => {
         backLabel="本棚に戻る"
       />
 
-      <EditBookForm id={id} />
+      <EditBookForm key={id} id={id} />
     </main>
   );
 };

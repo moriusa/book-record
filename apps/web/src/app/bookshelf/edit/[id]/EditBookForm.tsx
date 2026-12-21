@@ -37,18 +37,25 @@ const EditBookForm = ({ id }: Props) => {
     queryFn: () => authFetcher<Book>(`/books/${id}`),
   });
 
-  const { control, register, watch, reset, handleSubmit } =
-    useForm<BookFormValues>({
-      defaultValues: {
-        status: "WANT_TO_READ",
-        completedAt: null,
-        rating: null,
-        review: null,
-      },
-    });
+  const {
+    control,
+    register,
+    watch,
+    reset,
+    handleSubmit,
+    formState: { isDirty },
+  } = useForm<BookFormValues>({
+    defaultValues: {
+      status: "WANT_TO_READ",
+      completedAt: null,
+      rating: null,
+      review: null,
+    },
+  });
 
   useEffect(() => {
-    if (!book) return;
+    // A background refetch must not replace the reader's unsaved changes.
+    if (!book || isDirty) return;
 
     reset({
       status: book.status,
@@ -56,7 +63,7 @@ const EditBookForm = ({ id }: Props) => {
       rating: book.rating,
       review: book.review,
     });
-  }, [book, reset]);
+  }, [book, isDirty, reset]);
 
   const updateBookMutation = useUpdateBook();
 
@@ -81,7 +88,7 @@ const EditBookForm = ({ id }: Props) => {
     return <ReadingLoader size="section">読書記録を開いています</ReadingLoader>;
   }
 
-  if (isError || !book) {
+  if (!book || (isError && !isDirty)) {
     return (
       <LoadError onRetry={refetch}>本の情報を読み込めませんでした</LoadError>
     );

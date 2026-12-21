@@ -1,3 +1,5 @@
+import type { BookStatus } from "@/types/book";
+
 export const getToday = () => {
   const today = new Date();
 
@@ -7,3 +9,14 @@ export const getToday = () => {
     String(today.getDate()).padStart(2, "0"),
   ].join("-");
 };
+
+// Keep the date in the form while switching statuses, not in an unfinished book.
+export function prepareNewBook<
+  T extends { status: BookStatus; completedAt: string | null },
+>(draft: T) {
+  return {
+    ...draft,
+    completedAt:
+      draft.status === "COMPLETED" ? draft.completedAt || null : null,
+  };
+}
