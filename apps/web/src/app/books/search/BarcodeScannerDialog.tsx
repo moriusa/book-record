@@ -1,7 +1,6 @@
 "use client";
 
 import type { IScannerControls } from "@zxing/browser";
-import { BarcodeFormat, DecodeHintType } from "@zxing/library";
 import { useEffect, useRef, useState } from "react";
 import {
   RiArrowRightLine,
@@ -48,7 +47,14 @@ export const BarcodeScannerDialog = ({
 
     const startScanner = async () => {
       try {
-        const { BrowserMultiFormatOneDReader } = await import("@zxing/browser");
+        // Keep the dialog responsive while the decoder loads on first use.
+        const [
+          { BrowserMultiFormatOneDReader },
+          { BarcodeFormat, DecodeHintType },
+        ] = await Promise.all([import("@zxing/browser"), import("@zxing/library")]);
+        const video = videoRef.current;
+        if (!video || isDisposed) return;
+
         const hints = new Map();
         hints.set(DecodeHintType.POSSIBLE_FORMATS, [
           BarcodeFormat.EAN_13,
@@ -58,11 +64,6 @@ export const BarcodeScannerDialog = ({
         const reader = new BrowserMultiFormatOneDReader(hints, {
           delayBetweenScanAttempts: 150,
         });
-        const video = videoRef.current;
-
-        if (!video || isDisposed) {
-          return;
-        }
 
         const controls = await reader.decodeFromConstraints(
           {
