@@ -256,7 +256,7 @@ body:has(.scan-dialog[open]) {
 .scan-status .shelf-stamp {
   width: 1.625rem;
   aspect-ratio: 1;
-  background: currentColor;
+  background: var(--status-ink);
   mask: url("/shelf-stamps.webp") no-repeat;
   mask-size: 500% 100%;
 }

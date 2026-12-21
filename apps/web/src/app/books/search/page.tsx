@@ -1,5 +1,7 @@
 "use client";
 import { SearchBox } from "./SearchBox";
+import { FinderSky } from "./FinderSky";
+import { WordWindows } from "./WordWindows";
 import {
   Suspense,
   useCallback,
@@ -28,19 +30,16 @@ import ReadingLoader from "@/components/ui/ReadingLoader";
 import { LoadError } from "@/components/ui/Recovery";
 import LoginButton from "@/components/ui/LoginButton";
 import BookshopCat from "@/components/ui/BookshopCat";
-import { StatusStamp } from "@/components/ui/StatusStamp";
+import {
+  bookStatusOptions,
+  StatusHint,
+  StatusStamp,
+} from "@/components/ui/StatusStamp";
 import { ShelfCover } from "@/components/ui/BookCard";
 import "@/components/ui/shelves.css";
 import "./search.css";
 import Link from "next/link";
 import { RiArrowRightLine, RiBarcodeLine, RiEditLine } from "react-icons/ri";
-
-const bookStatusOptions: { value: BookStatus; label: string }[] = [
-  { value: "WANT_TO_READ", label: "読みたい" },
-  { value: "READING", label: "読んでいる" },
-  { value: "COMPLETED", label: "読み終わった" },
-  { value: "ON_HOLD", label: "積読" },
-];
 
 type ScannedBook = {
   isbn: string;
@@ -236,21 +235,9 @@ const SearchPage = () => {
   };
 
   return (
-    <main className="book-finder" data-results={hasSearched || undefined}>
+    <div className="book-finder" data-results={hasSearched || undefined}>
       <section className="finder-desk" aria-labelledby="book-search-heading">
-        <header className="finder-title">
-          <h1 id="book-search-heading">
-            <svg className="finder-sky" viewBox="0 0 128 24" aria-hidden="true">
-              <path stroke="currentColor" d="M2 12h33m58 0h33" />
-              <path
-                fill="currentColor"
-                d="M67 2a10 10 0 1 0 7 16A12 12 0 0 1 67 2ZM45 6q1 5 5 6-4 1-5 6-1-5-5-6 4-1 5-6M83 6q1 5 5 6-4 1-5 6-1-5-5-6 4-1 5-6"
-              />
-            </svg>
-            本を探す
-          </h1>
-          <BookshopCat pose="search" />
-        </header>
+        <FinderSky compact={hasSearched} />
         <SearchBox
           key={`${searchField}-${searchKeyword}`}
           onSearch={executeSearch}
@@ -277,7 +264,7 @@ const SearchPage = () => {
           <Link href="/books/manual/register">
             <RiEditLine aria-hidden="true" />
             <span>
-              手動で追加<small>検索にない本や同人誌を登録</small>
+              手動で追加<small>検索にない本も登録できる</small>
             </span>
             <RiArrowRightLine aria-hidden="true" />
           </Link>
@@ -289,6 +276,7 @@ const SearchPage = () => {
         )}
       </section>
 
+      <WordWindows visible={!hasSearched} onSearch={executeSearch} />
       {hasSearched && (
         <section
           className="finder-results"
@@ -373,9 +361,13 @@ const SearchPage = () => {
                 </div>
               )}
               {!hasMore && !isLoading && !isError && (
-                <p className="catalogue-finish">
-                  すべての検索結果を表示しました
-                </p>
+                <div className="catalogue-finish">
+                  <p>すべての検索結果を表示しました</p>
+                  <Link href="/books/search">
+                    ほかの言葉から探す
+                    <RiArrowRightLine aria-hidden="true" />
+                  </Link>
+                </div>
               )}
             </div>
           )}
@@ -391,7 +383,7 @@ const SearchPage = () => {
             if (!registeringIsbn) setBookToRegister(null);
           }}
         >
-          <h2 id="book-status-dialog-title">読書状況を選択</h2>
+          <h2 id="book-status-dialog-title">読書ステータスを選択</h2>
           <div className="finder-selected">
             <ShelfCover
               source="catalog"
@@ -407,6 +399,7 @@ const SearchPage = () => {
             {bookStatusOptions.map((option) => (
               <button
                 key={option.value}
+                data-status={option.value}
                 type="button"
                 onClick={() => void registerBook(bookToRegister, option.value)}
                 disabled={Boolean(registeringIsbn)}
@@ -416,6 +409,7 @@ const SearchPage = () => {
               </button>
             ))}
           </div>
+          <StatusHint />
           {createBookMutation.isError && (
             <p role="alert">登録できませんでした。もう一度お試しください。</p>
           )}
@@ -488,7 +482,7 @@ const SearchPage = () => {
               </>
             ) : (
               <>
-                <label className="scan-status">
+                <label className="scan-status" data-status={bulkStatus}>
                   <StatusStamp status={bulkStatus} />
                   読書状況
                   <select
@@ -541,7 +535,7 @@ const SearchPage = () => {
           </div>
         </ScanDialog>
       )}
-    </main>
+    </div>
   );
 };
 

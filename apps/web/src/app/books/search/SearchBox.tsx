@@ -73,7 +73,10 @@ export const SearchBox = ({
             <button
               key={option.value}
               type="button"
-              onClick={() => setSearchField(option.value)}
+              onClick={(event) => {
+                setSearchField(option.value);
+                if (event.detail > 0) inputRef.current?.select();
+              }}
               aria-pressed={isActive}
             >
               <Icon aria-hidden="true" />
