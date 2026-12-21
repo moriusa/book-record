@@ -93,11 +93,17 @@ const sections: LegalSection[] = [
 export default function TermsPage() {
   return (
     <LegalPageLayout
-      illustration="/legal/terms-contract.png"
+      kind="terms"
+      updatedAt="2026-11-27"
       title="利用規約"
-      description="つみほんの利用条件と、登録した内容や外部サービスの取扱いについて説明します。"
+      description={
+        <>
+          つみほんの利用条件と、登録した内容や
+          <span>外部サービスの取扱いについて説明します。</span>
+        </>
+      }
     >
-      <LegalDocument sections={sections} updatedAt="2026-11-27" />
+      <LegalDocument sections={sections} />
     </LegalPageLayout>
   );
 }

@@ -109,11 +109,23 @@ const sections: LegalSection[] = [
 export default function PrivacyPage() {
   return (
     <LegalPageLayout
-      illustration="/legal/privacy-lock.png"
-      title="プライバシーポリシー"
-      description="つみほんが取得する情報と、その利用・管理方法について説明します。"
+      kind="privacy"
+      updatedAt="2026-12-05"
+      title={
+        <>
+          プライバシー
+          <wbr />
+          ポリシー
+        </>
+      }
+      description={
+        <>
+          つみほんが取得する情報と、
+          <span>その利用・管理方法について説明します。</span>
+        </>
+      }
     >
-      <LegalDocument sections={sections} updatedAt="2026-12-05" />
+      <LegalDocument sections={sections} />
     </LegalPageLayout>
   );
 }
