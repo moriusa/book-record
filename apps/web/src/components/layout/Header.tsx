@@ -47,6 +47,7 @@ export default function Header() {
   const { user, isLoading } = useAuth();
   const pathname = usePathname();
   const contents = useRef<HTMLDialogElement>(null);
+  const contentsNav = useRef<HTMLElement>(null);
   const items = user ? memberItems : guestItems;
   const shortcuts = user ? [...memberItems, ...libraryLinks] : [home, search];
   const sections = [
@@ -94,7 +95,10 @@ export default function Header() {
             aria-haspopup="dialog"
             aria-controls="site-contents"
             aria-current={inContents ? "location" : undefined}
-            onClick={() => contents.current?.showModal()}
+            onClick={() => {
+              contents.current?.showModal();
+              contentsNav.current?.scrollTo(0, 0);
+            }}
           >
             <MastIcon item="contents" />
             目次
@@ -105,7 +109,15 @@ export default function Header() {
             (user ? (
               <AuthButton compact />
             ) : (
-              <LoginButton className="site-signin" />
+              <LoginButton
+                className="site-signin"
+                label={
+                  <>
+                    <MastIcon item="login" />
+                    ログイン
+                  </>
+                }
+              />
             ))}
         </div>
       </div>
@@ -119,15 +131,19 @@ export default function Header() {
           if (event.target === event.currentTarget) contents.current?.close();
         }}
       >
-        <div>
+        <div className="contents-sheet">
           <div className="contents-title">
-            <svg aria-hidden="true" viewBox="0 0 104 58" fill="currentColor">
-              <path d="M42 8a20 20 0 1 0 20 27Q40 35 42 8M17 6q1 8 6 9-5 1-6 9-1-8-6-9 5-1 6-9M74 20q1 9 7 10-6 1-7 10-1-9-7-10 6-1 7-10" />
-              <circle cx="88" cy="12" r="2" />
-              <circle cx="13" cy="42" r="1.5" />
-              <path d="M51 50q18-3 47-17-22 14-47 17" />
+            <svg aria-hidden="true" viewBox="0 0 108 60" fill="currentColor">
+              <path d="M41 7a19 19 0 1 0 21 25Q39 34 41 7" />
+              <path d="M15 12q1 7 6 8-5 1-6 8-1-7-6-8 5-1 6-8M73 9q1 9 7 10-6 1-7 10-1-9-7-10 6-1 7-10" />
+              <circle cx="57" cy="12" r="1.5" />
+              <circle cx="91" cy="28" r="1.5" />
+              <circle cx="16" cy="43" r="1.5" />
+              <path d="M43 54Q76 49 104 29Q83 48 43 54" />
             </svg>
-            <h2 id="contents-title">目次</h2>
+            <h2 id="contents-title" tabIndex={-1}>
+              目次
+            </h2>
             <BookshopCat pose="contents" />
             <button
               type="button"
@@ -137,9 +153,14 @@ export default function Header() {
               <RiCloseLine aria-hidden="true" />
             </button>
           </div>
-          <nav aria-label="サイト内の目次">
+          <nav ref={contentsNav} aria-label="サイト内の目次">
             <section className="contents-library">
-              <h3>{user ? "わたしの書斎" : "つみほん"}</h3>
+              <div className="contents-account">
+                <h3>{user ? "わたしの書斎" : "つみほん"}</h3>
+                {user && (
+                  <AuthButton onLoggedOut={() => contents.current?.close()} />
+                )}
+              </div>
               <ul>
                 {shortcuts.map(({ href, label }) => (
                   <li key={href}>
@@ -149,14 +170,14 @@ export default function Header() {
                       onClick={() => contents.current?.close()}
                     >
                       <MastIcon item={href} />
-                      {label}
+                      <span>{label}</span>
                     </Link>
                   </li>
                 ))}
               </ul>
             </section>
             {sections.map(({ label, links }) => (
-              <section key={label}>
+              <section key={label} className="contents-index">
                 <h3>{label}</h3>
                 <ul>
                   {links.map(({ href, label: name }) => (
@@ -175,31 +196,28 @@ export default function Header() {
               </section>
             ))}
           </nav>
-          {user && (
-            <div className="contents-account">
-              <AuthButton onLoggedOut={() => contents.current?.close()} />
-            </div>
-          )}
-          <button
-            className="contents-dismiss"
-            type="button"
-            onClick={() => contents.current?.close()}
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              width="24"
-              height="24"
-              fill="none"
+          <div className="contents-actions">
+            <button
+              className="contents-dismiss"
+              type="button"
+              onClick={() => contents.current?.close()}
             >
-              <path d="m4 10 8 6 8-6" stroke="currentColor" strokeWidth="1.8" />
-              <path
-                d="M12 2q.6 4 4 5-3.4 1-4 5-.6-4-4-5 3.4-1 4-5"
-                fill="var(--site-gold)"
-              />
-            </svg>
-            目次を閉じる
-          </button>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                width="24"
+                height="24"
+                fill="none"
+              >
+                <path d="m4 10 8 6 8-6" stroke="currentColor" strokeWidth="1.8" />
+                <path
+                  d="M12 2q.6 4 4 5-3.4 1-4 5-.6-4-4-5 3.4-1 4-5"
+                  fill="var(--site-gold)"
+                />
+              </svg>
+              目次を閉じる
+            </button>
+          </div>
         </div>
       </dialog>
     </header>

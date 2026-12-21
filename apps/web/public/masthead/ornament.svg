@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 16" fill="#edcd92">
+  <path d="M40 0Q41 7 46 8Q41 9 40 16Q39 9 34 8Q39 7 40 0"/>
+  <g id="sprig">
+    <path d="M1 13Q14 10 27 9Q14 11 1 13M11 11Q14 5 22 6Q18 10 11 11M16 11Q23 9 27 13Q20 14 16 11"/>
+    <circle cx="30" cy="8.5" r="1.5"/>
+  </g>
+  <use href="#sprig" transform="translate(80 0) scale(-1 1)"/>
+</svg>

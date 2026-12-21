@@ -90,11 +90,25 @@ const artwork = {
       <path className="mast-detail" d="m12 23 2.5 2.5L20 21" />
     </>
   ),
+  login: (
+    <>
+      <circle cx="22" cy="10" r="7.5" />
+      <path d="M17 15 3 29m2.5-2.5 4 4M10 22l3 3" />
+      <path
+        fill="currentColor"
+        stroke="none"
+        d="M22 5q.5 4.5 4 5-3.5.5-4 5-.5-4.5-4-5 3.5-.5 4-5"
+      />
+    </>
+  ),
   logout: (
     <>
-      <path d="M21 10a8.5 8.5 0 0 0-17 0v17h6M4 10h11v20l-11-3" />
-      <path className="mast-detail" d="M8 6.5h9M12 18v2" />
-      <path className="exit-arrow" d="M18 18h11m-5-5 5 5-5 5" />
+      <path d="M21 10.5a8.5 8.5 0 0 0-17 0v17.5h17v-4" />
+      <path
+        className="mast-foil"
+        d="M12.5 5q.4 3.4 3.5 4-3.1.6-3.5 4-.4-3.4-3.5-4 3.1-.6 3.5-4"
+      />
+      <path className="exit-arrow" d="M12 17.5h17m-5-5 5 5-5 5" />
     </>
   ),
   contents: (
