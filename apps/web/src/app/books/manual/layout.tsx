@@ -7,7 +7,16 @@ export default function ManualBooksLayout({
   children: ReactNode;
 }) {
   return (
-    <RequireLogin description="本を手動で登録したり、登録した本を閲覧したりするには、Googleアカウントでログインしてください。">
+    <RequireLogin
+      title="手入力で本棚に一冊"
+      description={
+        <>
+          検索で見つからなかった本も、
+          <br />
+          書名を入力して本棚に並べられます。
+        </>
+      }
+    >
       {children}
     </RequireLogin>
   );

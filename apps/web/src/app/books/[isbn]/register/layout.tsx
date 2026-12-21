@@ -7,7 +7,16 @@ export default function RegisterBookLayout({
   children: ReactNode;
 }) {
   return (
-    <RequireLogin description="この本を本棚に追加するには、Googleアカウントでログインしてください。">
+    <RequireLogin
+      title="この一冊を、本棚へ"
+      description={
+        <>
+          読みたい気持ちも、読んだ感想も。
+          <br />
+          この本と一緒に記録しておけます。
+        </>
+      }
+    >
       {children}
     </RequireLogin>
   );
