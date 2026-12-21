@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
+  title: "本を探す",
   robots: {
     index: false,
     follow: true,

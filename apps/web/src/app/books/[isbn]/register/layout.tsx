@@ -1,5 +1,11 @@
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import RequireLogin from "@/components/ui/RequireLogin";
+
+export const metadata: Metadata = {
+  title: "本棚に追加",
+  robots: { index: false, follow: false },
+};
 
 export default function RegisterBookLayout({
   children,
