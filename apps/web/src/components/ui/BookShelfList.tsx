@@ -1,20 +1,21 @@
 import {
   Book,
-  BookStatus,
   FilterStatus,
   GroupOption,
   SortDirection,
   SortOption,
   ViewMode,
 } from "@/types/book";
-import BookshopCat from "./BookshopCat";
+import { memo } from "react";
 import ShelfEdition from "./ShelfEdition";
+import { filterOptions } from "./StatusStamp";
 import Link from "next/link";
 import BookshelfSection from "./BookshelfSection";
-import { RiAddLine, RiSearchLine } from "react-icons/ri";
+import { RiArrowGoBackLine, RiSearchLine } from "react-icons/ri";
 
 type Props = {
   books: Book[];
+  onResetFilters: () => void;
   filterStatus: FilterStatus;
   searchQuery: string;
   sortOption: SortOption;
@@ -22,13 +23,6 @@ type Props = {
   groupOption: GroupOption;
   viewMode: ViewMode;
 };
-
-const statusLabels = {
-  WANT_TO_READ: "読みたい",
-  READING: "読んでいる",
-  COMPLETED: "読み終わった",
-  ON_HOLD: "積読",
-} satisfies Record<BookStatus, string>;
 
 const getSalesDateGroup = (salesDate: string | null | undefined) => {
   const match = salesDate?.match(/^(\d{4})[年/-](\d{1,2})(?:[月/-](\d{1,2}))?/);
@@ -61,6 +55,7 @@ const getSalesDateGroup = (salesDate: string | null | undefined) => {
 
 const BookshelfList = ({
   books,
+  onResetFilters,
   filterStatus,
   searchQuery,
   sortOption,
@@ -119,39 +114,43 @@ const BookshelfList = ({
   });
 
   if (sortedBooks.length === 0) {
-    if (books.length === 0) {
-      return (
-        <section className="mt-6 bg-linen/60 wrap-anywhere px-6 py-12 text-center sm:px-10 sm:py-16">
-          <BookshopCat pose="peek" />
-          <p className="font-serif-jp text-xl font-medium text-[#34443d]">
-            最初の一冊を、本棚へ。
-          </p>
-          <p className="mx-auto mt-3 max-w-105 text-sm leading-7 text-[#65736c]">
-            気になる本を検索して、あなたの本棚をはじめましょう。
-          </p>
-          <Link href="/books/search" className="primary-action mt-6">
-            <RiAddLine className="text-lg" aria-hidden="true" />
-            本を探す
-          </Link>
-        </section>
-      );
-    }
-
+    const isFirstBook = books.length === 0;
     const message = normalizedQuery
       ? `「${searchQuery.trim()}」に一致する本はありません。`
       : "この条件に当てはまる本はありません。";
 
     return (
-      <section className="mt-6 bg-linen/60 wrap-anywhere px-6 py-12 text-center sm:px-10">
-        <RiSearchLine
-          className="mx-auto text-2xl text-[#75817b]"
-          aria-hidden="true"
-        />
-        <p className="mt-4 text-sm text-[#526159]">{message}</p>
-        <p className="mt-2 text-xs text-muted">
-          検索語やステータスを変更してみてください。
-        </p>
-      </section>
+      <ShelfEdition
+        filterStatus={filterStatus}
+        books={sortedBooks}
+        viewMode="LIST"
+      >
+        <section className="shelf-blank">
+          <p className="font-serif-jp text-lg font-medium sm:text-2xl">
+            {isFirstBook ? "最初の一冊を、本棚へ。" : message}
+          </p>
+          <p className="mt-3 text-sm leading-7 text-muted">
+            {isFirstBook
+              ? "気になる本を検索して、あなたの本棚をはじめましょう。"
+              : "検索語やステータスを変更してみてください。"}
+          </p>
+          {isFirstBook ? (
+            <Link href="/books/search" className="primary-action mt-5">
+              <RiSearchLine className="text-lg" aria-hidden="true" />
+              本を探す
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className="primary-action mt-5"
+              onClick={onResetFilters}
+            >
+              <RiArrowGoBackLine aria-hidden="true" />
+              すべての本を表示
+            </button>
+          )}
+        </section>
+      </ShelfEdition>
     );
   }
 
@@ -188,7 +187,10 @@ const BookshelfList = ({
       return (
         <BookshelfSection
           hideTitle
-          title={filterStatus === "ALL" ? "すべて" : statusLabels[filterStatus]}
+          title={
+            filterOptions.find(({ value }) => value === filterStatus)?.label ??
+            "すべて"
+          }
           books={sortedBooks}
           viewMode={viewMode}
         />
@@ -235,4 +237,4 @@ const BookshelfList = ({
   );
 };
 
-export default BookshelfList;
+export default memo(BookshelfList);

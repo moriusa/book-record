@@ -1,6 +1,12 @@
 "use client";
 
-import { Suspense, useState, useSyncExternalStore } from "react";
+import {
+  Suspense,
+  useCallback,
+  useDeferredValue,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { RiAddLine } from "react-icons/ri";
@@ -62,6 +68,12 @@ const BookshelfContent = () => {
     () => "GRID",
   );
   const [searchQuery, setSearchQuery] = useState("");
+  // Keep typing responsive even when hundreds of covers need to be rearranged.
+  const deferredQuery = useDeferredValue(searchQuery);
+  const resetFilters = useCallback(() => {
+    setSearchQuery("");
+    setFilterStatus("ALL");
+  }, []);
 
   const handleViewModeChange = (mode: ViewMode) => {
     try {
@@ -113,8 +125,9 @@ const BookshelfContent = () => {
       ) : (
         <BookshelfList
           books={data ?? []}
+          onResetFilters={resetFilters}
           filterStatus={filterStatus}
-          searchQuery={searchQuery}
+          searchQuery={deferredQuery}
           sortOption={sortOption}
           sortDirection={sortDirection}
           groupOption={groupOption}
