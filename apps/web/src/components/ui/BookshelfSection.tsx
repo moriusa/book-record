@@ -30,7 +30,7 @@ const BookshelfSection = ({
         className={
           hideTitle
             ? "sr-only"
-            : "flex items-baseline justify-between gap-2 border-b border-current/20 pb-3 sm:pb-4"
+            : "flex gap-2 border-b border-current/20 pb-3 sm:pb-4"
         }
       >
         {salesDateGroup ? (
@@ -45,6 +45,11 @@ const BookshelfSection = ({
         ) : (
           <span className="font-serif-jp text-xl font-medium wrap-anywhere">
             {title}
+          </span>
+        )}
+        {!hideTitle && (
+          <span className="shelf-group-count">
+            {books.length.toLocaleString("ja-JP")} 冊
           </span>
         )}
       </h2>

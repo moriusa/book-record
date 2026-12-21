@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { getBookHref } from "@/lib/getBookHref";
@@ -42,7 +42,10 @@ export function ShelfCover({
           className="h-auto max-h-full w-auto max-w-full rounded-xs"
         />
       ) : (
-        <div className="shelf-binding">
+        <div
+          className="shelf-binding"
+          data-cloth={((title.codePointAt(0) ?? 0) + title.length) % 5}
+        >
           <span className="line-clamp-4 wrap-anywhere">{title}</span>
           {source === "manual" && <span className="sr-only">手動登録</span>}
         </div>
@@ -64,4 +67,4 @@ const BookCard = ({ id, isbn, source, title, imageUrl }: Props) => {
   );
 };
 
-export default BookCard;
+export default memo(BookCard);

@@ -1,4 +1,4 @@
-import BookshopCat from "./BookshopCat";
+import ShelfNight from "./ShelfNight";
 import type { ReactNode } from "react";
 import type { Book, FilterStatus, ViewMode } from "@/types/book";
 
@@ -55,10 +55,34 @@ export default function ShelfEdition({
   children: ReactNode;
 }) {
   return (
-    <div className="shelf-edition" data-view={viewMode}>
+    <div
+      className="shelf-edition"
+      data-view={viewMode}
+      data-status={filterStatus}
+    >
+      <div className="shelf-frame" aria-hidden="true">
+        {["nw", "ne", "sw", "se"].map((corner) => (
+          <svg key={corner} viewBox="0 0 48 48" fill="none">
+            <path
+              stroke="currentColor"
+              d="M0 46Q1 12 14 14Q13 1 46 0M0 28Q8 24 8 8Q24 8 28 0"
+            />
+            <path
+              fill="currentColor"
+              d="M0 7L7 0H0ZM9 9Q22 12 24 24Q12 22 9 9"
+            />
+          </svg>
+        ))}
+      </div>
       <div className="shelf-frontispiece">
-        <BookshopCat pose="reach" />
-        <Constellation books={books ?? []} />
+        <ShelfNight status={filterStatus} empty={books?.length === 0} />
+        {books?.length ? (
+          <Constellation key={filterStatus} books={books} />
+        ) : (
+          <span className="shelf-stars" aria-hidden="true">
+            ✧　✦　✧
+          </span>
+        )}
         <p>{headings[filterStatus]}</p>
         <span className="shelf-count" aria-live="polite" aria-atomic="true">
           {books ? `${books.length.toLocaleString("ja-JP")} 冊` : "読み込み中"}
