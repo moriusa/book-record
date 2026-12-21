@@ -17,6 +17,7 @@ import RakutenAffiliateWidget from "@/components/blog/RakutenAffiliateWidget";
 import RakutenProductEmbedSizing from "@/components/blog/RakutenProductEmbedSizing";
 import { adsenseBlogFooterSlot, adsensePublisherId } from "@/lib/adsense";
 import { getBlogPostDates } from "@/lib/blogPostDates";
+import { siteUrl } from "@/lib/siteUrl";
 import { renderRakutenProductEmbeds } from "@/lib/rakutenProductEmbeds";
 import {
   getBlogPost,
@@ -182,11 +183,15 @@ export async function generateStaticParams() {
   return posts.map(({ id }) => ({ slug: id }));
 }
 
+function articleLinks(id: string) {
+  const url = new URL(`/blog/${id}`, siteUrl).href;
+  return { url, image: `${url}/opengraph-image` };
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const post = await getBlogPost((await params).slug);
   if (!post) return {};
-  const url = `/blog/${post.id}`;
-  const image = `${url}/opengraph-image`;
+  const { url, image } = articleLinks(post.id);
   const description =
     post.description || "読書と本棚について、つみほんからお届けします。";
   return {
@@ -229,6 +234,43 @@ export default async function BlogPostPage({ params }: Props) {
     : [];
   const genre = genreFor(post.category);
   const relatedPosts = await getRelatedBlogPosts(post);
+  const { url, image } = articleLinks(post.id);
+  const blogUrl = new URL("/blog", siteUrl).href;
+  const article = {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "@id": `${url}#article`,
+    mainEntityOfPage: url,
+    url,
+    headline: post.title,
+    description: post.description || undefined,
+    inLanguage: "ja",
+    image: [image],
+    datePublished: published.dateTime,
+    dateModified: revised?.dateTime ?? published.dateTime,
+    articleSection: categories.map(({ name }) => name),
+    isPartOf: { "@type": "Blog", name: "つみほんブログ", url: blogUrl },
+    publisher: { "@type": "Organization", name: "つみほん", url: siteUrl.href },
+  };
+  // Categories are siblings. Use one visible path rather than nesting them.
+  const [primary] = categories;
+  const trail = [{ name: "つみほんブログ", item: blogUrl }];
+  if (primary) {
+    trail.push({
+      name: primary.name,
+      item: `${blogUrl}/category/${primary.slug}`,
+    });
+  }
+  trail.push({ name: post.title, item: url });
+  const breadcrumbs = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: trail.map((entry, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      ...entry,
+    })),
+  };
 
   return (
     <div
@@ -360,6 +402,15 @@ export default async function BlogPostPage({ params }: Props) {
           </Link>
         </aside>
       </article>
+      {[article, breadcrumbs].map((data) => (
+        <script
+          key={data["@type"]}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(data).replace(/</g, "\\u003c"),
+          }}
+        />
+      ))}
     </div>
   );
 }
