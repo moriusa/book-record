@@ -9,7 +9,6 @@ import {
 } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { RiAddLine } from "react-icons/ri";
 import "./shelf-controls.css";
 import { useGetBooks } from "./hooks/useGetBooks";
 import BookshelfList from "@/components/ui/BookShelfList";
@@ -176,7 +175,23 @@ const Page = () => (
           </Link>
         </nav>
         <Link href="/books/search" className="shelf-add" aria-label="本を追加">
-          <RiAddLine aria-hidden="true" />
+          <svg viewBox="0 0 36 32" aria-hidden="true">
+            <path d="M2 29h32M5 26V8h6v18zm6 0V4h6v22Z" />
+            <path d="M5 12h6m0 9h6" stroke="var(--gold)" />
+            <g className="shelf-incoming">
+              <path
+                d="M20 12h6v14h-6Z"
+                fill="var(--gold)"
+                stroke="var(--gold)"
+              />
+              <path d="M21 16h4" stroke="var(--night)" />
+            </g>
+            <path
+              d="M30 2v9m-4.5-4.5h9"
+              stroke="var(--gold)"
+              strokeWidth="2.5"
+            />
+          </svg>
           本を追加
         </Link>
       </div>
