@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import ReadingLoader from "@/components/ui/ReadingLoader";
 import { LoadError } from "@/components/ui/Recovery";
@@ -13,83 +13,191 @@ import {
 } from "@/lib/readingStatistics";
 import type { Book, BookStatus } from "@/types/book";
 import { useGetBooks } from "../hooks/useGetBooks";
+import {
+  RiArrowLeftLine,
+  RiArrowDownLine,
+  RiArrowRightSLine,
+  RiArrowLeftSLine,
+  RiArrowDownSLine,
+  RiStarFill,
+  RiQuillPenLine,
+} from "react-icons/ri";
+import { ShelfCover } from "@/components/ui/BookCard";
+import { StatusStamp } from "@/components/ui/StatusStamp";
+import "@/components/ui/shelves.css";
+import { AtlasCat, Logbook, StarOrbit } from "./JournalArt";
+import Observatory from "./Observatory";
+import styles from "./statistics.module.css";
 
 const shelfStatuses = [
-  { key: "WANT_TO_READ", label: "読みたい", color: "#a6b7c4" },
-  { key: "READING", label: "読んでいる", color: "#8776a1" },
-  { key: "COMPLETED", label: "読み終わった", color: "#587968" },
-  { key: "ON_HOLD", label: "積読", color: "#d6b77d" },
+  { key: "WANT_TO_READ", label: "読みたい", color: "#306558" },
+  { key: "READING", label: "読んでいる", color: "#406481" },
+  { key: "COMPLETED", label: "読み終わった", color: "#a74c32" },
+  { key: "ON_HOLD", label: "積読", color: "#956d30" },
 ] satisfies { key: BookStatus; label: string; color: string }[];
 
-const panelClass =
-  "min-w-0 rounded-xl border border-[#344941]/12 bg-[#faf9f5] p-4 sm:p-6";
-const headingClass =
-  "font-serif-jp text-xl leading-snug font-bold text-[#293630] sm:text-[22px]";
-const sectionHeaderClass = "border-b border-[#344941]/15 pb-2.5";
-const emptyClass = "mt-3 text-sm leading-6 text-[#526158]";
 const booksPerPage = 8;
-const pageButtonClass =
-  "min-h-11 rounded-md border border-[#344941]/15 px-3 text-xs font-medium text-[#43584e] enabled:hover:bg-[#eeece5] disabled:opacity-50";
 const dateLabel = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
   timeZone: "Asia/Tokyo",
 });
 
-function getShelfPieBackground(
-  counts: Record<BookStatus, number>,
-  total: number,
-) {
-  const statuses = shelfStatuses.filter(({ key }) => counts[key] > 0);
-  if (statuses.length < 2) return statuses[0]?.color;
-
+function getShelfDial(counts: Record<BookStatus, number>, total: number) {
   let offset = 0;
-  const stops = statuses.map(({ key, color }) => {
-    const start = (offset / total) * 100;
-    offset += counts[key];
-    const end = (offset / total) * 100;
-    return `${color} ${start}% ${end}%`;
-  });
-  return `conic-gradient(${stops.join(", ")})`;
+  const sectors = shelfStatuses
+    .filter(({ key }) => counts[key] > 0)
+    .map(({ key, color }) => {
+      const start = offset / total;
+      offset += counts[key];
+      const end = offset / total;
+      return {
+        key,
+        middle: (start + end) / 2,
+        stop: `${color} ${start * 100}% ${end * 100}%`,
+      };
+    });
+  return {
+    sectors,
+    background: `conic-gradient(${sectors.map(({ stop }) => stop).join(", ")})`,
+  };
 }
 
-function ReadingEntry({
-  book,
-  showDate = true,
+function ShelfIndex({
+  counts,
+  total,
 }: {
-  book: Book;
-  showDate?: boolean;
+  counts: Record<BookStatus, number>;
+  total: number;
 }) {
-  const author = getBookAuthorLabel(book.author).trim();
-  const hasAuthor = author !== "" && author !== "–";
-  const completedAt = showDate ? book.completedAt : null;
-
+  const { sectors, background } = getShelfDial(counts, total);
   return (
-    <li className="py-3">
-      <Link
-        href={getBookHref(book)}
-        className="wrap-anywhere font-medium text-[#344941] underline decoration-[#344941]/35 underline-offset-4 hover:decoration-current"
-      >
-        {book.title}
-      </Link>
-      {(hasAuthor || completedAt) && (
-        <div className="mt-1 flex items-baseline justify-between gap-3 text-xs text-[#526158]">
-          {hasAuthor && <p className="min-w-0 wrap-anywhere">{author}</p>}
-          {completedAt && (
-            <time
-              dateTime={completedAt}
-              className="ml-auto shrink-0 tabular-nums"
-            >
-              {completedAt.replaceAll("-", "/")}
-            </time>
+    <section
+      id="shelf-overview"
+      className={styles.index}
+      aria-labelledby="index-title"
+    >
+      <div className={styles.atlas}>
+        <div className={styles.keeper}>
+          <h2 id="index-title">本棚の内訳</h2>
+          <AtlasCat />
+        </div>
+        <div className={styles.ring} style={{ background }}>
+          {sectors.map(({ key, middle }) => (
+            <span
+              key={key}
+              aria-hidden="true"
+              className={styles.pointer}
+              style={{
+                transform: `rotate(${middle}turn)`,
+                opacity: `var(--mark-${key}, 0)`,
+              }}
+            />
+          ))}
+          <p>
+            全期間<strong>{total}</strong>冊
+          </p>
+        </div>
+      </div>
+      <ul>
+        {shelfStatuses.map(({ key, label, color }) => (
+          <li key={key}>
+            <Link data-status={key} href={`/bookshelf?status=${key}`}>
+              <span className={styles.stamp} style={{ color }}>
+                <StatusStamp status={key} />
+              </span>
+              <span>{label}</span>
+              <span className={styles.tally}>
+                <b>{counts[key]}</b> 冊
+              </span>
+              <RiArrowRightSLine aria-hidden="true" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ReadingEntry({ book, showDate }: { book: Book; showDate: boolean }) {
+  const author = getBookAuthorLabel(book.author).trim();
+  const ratingValue = book.rating ?? 0;
+  const date = showDate ? book.completedAt : null;
+  return (
+    <li>
+      <Link href={getBookHref(book)} className={styles.entry}>
+        <div aria-hidden="true">
+          <ShelfCover
+            title={book.title}
+            imageUrl={book.imageUrl}
+            source={book.source}
+          />
+        </div>
+        <div>
+          <div className={styles.meta}>
+            {date && (
+              <time dateTime={date}>
+                <span className={styles.dateYear}>{date.slice(0, 4)}年</span>
+                {Number(date.slice(5, 7))}月{Number(date.slice(8))}日
+              </time>
+            )}
+            {ratingValue > 0 && (
+              <span aria-label={`評価 ${book.rating}点`} role="img">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <RiStarFill
+                    key={n}
+                    aria-hidden="true"
+                    className={n > ratingValue ? styles.dim : undefined}
+                  />
+                ))}
+              </span>
+            )}
+          </div>
+          <h4>{book.title}</h4>
+          {author && author !== "–" && <p>{author}</p>}
+          {book.review?.trim() && (
+            <div className={styles.note}>
+              <RiQuillPenLine aria-hidden="true" />
+              <p>
+                <span className="sr-only">感想　</span>
+                {book.review}
+              </p>
+            </div>
           )}
         </div>
-      )}
-      {book.review?.trim() && (
-        <p className="mt-2 line-clamp-2 text-sm leading-6 whitespace-pre-wrap wrap-anywhere text-[#526158]">
-          {book.review}
-        </p>
-      )}
+        <RiArrowRightSLine aria-hidden="true" />
+      </Link>
     </li>
+  );
+}
+
+function PageTurn({
+  page,
+  lastPage,
+  onTurn,
+}: {
+  page: number;
+  lastPage: number;
+  onTurn: (page: number) => void;
+}) {
+  return (
+    <div>
+      <button
+        type="button"
+        disabled={page === 0}
+        onClick={() => onTurn(page - 1)}
+      >
+        <RiArrowLeftSLine aria-hidden="true" />
+        前へ
+      </button>
+      <button
+        type="button"
+        disabled={page === lastPage}
+        onClick={() => onTurn(page + 1)}
+      >
+        次へ
+        <RiArrowRightSLine aria-hidden="true" />
+      </button>
+    </div>
   );
 }
 
@@ -101,97 +209,156 @@ function ReadingEntries({
   showDate?: boolean;
 }) {
   const [pageIndex, setPageIndex] = useState(0);
+  const top = useRef<HTMLElement>(null);
   const lastPage = Math.max(0, Math.ceil(books.length / booksPerPage) - 1);
   const page = Math.min(pageIndex, lastPage);
   const start = page * booksPerPage;
   const end = Math.min(start + booksPerPage, books.length);
+  const listName = showDate ? "読み終えた本" : "読了日が未設定の本";
 
   return (
     <>
       {lastPage > 0 && (
         <nav
-          aria-label={
-            showDate ? "読み終えた本のページ" : "読了日が未設定の本のページ"
-          }
-          className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
+          aria-label={`${listName}のページ`}
+          className={styles.pager}
+          ref={top}
+          tabIndex={-1}
         >
-          <p role="status" className="text-xs tabular-nums text-[#526158]">
-            {books.length}冊中 {start + 1}〜{end}冊
+          <p role="status">
+            {books.length}冊中{" "}
+            <b>
+              {start + 1}〜{end}
+            </b>
+            冊
           </p>
-          <div className="ml-auto flex gap-2">
-            <button
-              type="button"
-              disabled={page === 0}
-              onClick={() => setPageIndex(page - 1)}
-              className={pageButtonClass}
-            >
-              前へ
-            </button>
-            <button
-              type="button"
-              disabled={page === lastPage}
-              onClick={() => setPageIndex(page + 1)}
-              className={pageButtonClass}
-            >
-              次へ
-            </button>
-          </div>
+          <PageTurn page={page} lastPage={lastPage} onTurn={setPageIndex} />
         </nav>
       )}
-      <ul className="mt-1 divide-y divide-[#344941]/12">
+      <ul className={styles.entries}>
         {books.slice(start, end).map((book) => (
           <ReadingEntry key={book.id} book={book} showDate={showDate} />
         ))}
       </ul>
+      {lastPage > 0 && (
+        <nav
+          aria-label={`${listName}のページ（一覧下部）`}
+          className={styles.pager}
+        >
+          <p>
+            {page + 1} / {lastPage + 1} ページ
+          </p>
+          <PageTurn
+            page={page}
+            lastPage={lastPage}
+            onTurn={(next) => {
+              setPageIndex(next);
+              top.current?.focus({ preventScroll: true });
+              top.current?.scrollIntoView({ block: "start" });
+            }}
+          />
+        </nav>
+      )}
     </>
   );
 }
 
 function ReadingRatings({ books }: { books: Book[] }) {
   const { ratings, ratedCount, averageRating } = summarizeReadingRatings(books);
-  if (averageRating === null) {
-    return (
-      <p className={emptyClass}>この期間に評価を記録した読了本はありません。</p>
-    );
-  }
-
   return (
-    <>
-      <p className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-[#526158]">
-        <span>平均</span>
-        <span className="tabular-nums">
-          <strong className="text-2xl font-semibold text-[#293630]">
-            {averageRating.toFixed(1)}
-          </strong>{" "}
-          / 5
-        </span>
-        <span className="text-xs">（評価あり {ratedCount}冊）</span>
-      </p>
-      <dl className="mt-4 space-y-2.5 text-sm">
-        {[5, 4, 3, 2, 1].map((rating) => (
-          <div key={rating} className="flex items-center gap-2">
-            <dt className="w-8 shrink-0 text-xs">{rating}点</dt>
-            <dd className="flex min-w-0 flex-1 items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#e8e4db]"
-              >
-                <span
-                  className="block h-full rounded-full bg-[#587968]"
-                  style={{
-                    width: `${(ratings[rating - 1] / ratedCount) * 100}%`,
-                  }}
-                />
-              </span>
-              <span className="min-w-9 shrink-0 text-right text-xs tabular-nums text-[#526158]">
-                {ratings[rating - 1]}冊
-              </span>
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </>
+    <section aria-labelledby="reading-ratings" className={styles.ratings}>
+      <div className={styles.average}>
+        <h3 id="reading-ratings">読了本の評価</h3>
+        {averageRating !== null && (
+          <>
+            <div className={styles.orbit}>
+              <StarOrbit />
+              <p>
+                平均
+                <br />
+                <strong>{averageRating.toFixed(1)}</strong>
+                <br />/ 5
+              </p>
+            </div>
+            <p>評価あり {ratedCount}冊</p>
+          </>
+        )}
+      </div>
+      {averageRating === null ? (
+        <p className={styles.message}>
+          読了本に星を付けると、平均点と評価の分布がここに並びます。
+        </p>
+      ) : (
+        <dl className={styles.distribution}>
+          {[5, 4, 3, 2, 1].map((rating) => {
+            const count = ratings[rating - 1];
+            return (
+              <div key={rating}>
+                <dt>{rating}点</dt>
+                <dd>
+                  <span className={styles.bar} aria-hidden="true">
+                    {count > 0 && (
+                      <span
+                        style={{ width: `${(count / ratedCount) * 100}%` }}
+                      />
+                    )}
+                  </span>
+                  <span>{count}冊</span>
+                </dd>
+              </div>
+            );
+          })}
+        </dl>
+      )}
+    </section>
   );
+}
+
+function Frame({
+  children,
+  hasBooks = false,
+}: {
+  children: React.ReactNode;
+  hasBooks?: boolean;
+}) {
+  return (
+    <div className={styles.page}>
+      <div className={styles.toolbar}>
+        <Link href="/bookshelf">
+          <RiArrowLeftLine aria-hidden="true" />
+          本棚へ戻る
+        </Link>
+        {hasBooks && (
+          <a href="#shelf-overview">
+            本棚の内訳
+            <RiArrowDownLine aria-hidden="true" />
+          </a>
+        )}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+const foilMarks = [
+  "M10 0Q11 8 18 10 11 12 10 20 9 12 2 10 9 8 10 0",
+  "M12 2a8 8 0 1 0 6 12 9 9 0 0 1-6-12",
+  "M10 1l2.6 5.7 6.4.9-4.8 4.5 1.2 6.2-5.4-3-5.4 3 1.2-6.2L1 7.6l6.4-.9Z",
+];
+function BookSpine({ month, fraction }: { month: number; fraction: number }) {
+  return (
+    <span className={styles.spine} style={{ height: `${fraction * 78}%` }}>
+      <span>
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="currentColor">
+          <path d={foilMarks[month % foilMarks.length]} />
+        </svg>
+      </span>
+    </span>
+  );
+}
+
+function Title() {
+  return <h1 className={styles.title}>読書の振り返り</h1>;
 }
 
 function ReadingOverview({ books }: { books: Book[] }) {
@@ -214,146 +381,90 @@ function ReadingOverview({ books }: { books: Book[] }) {
     ...report.months.map((entries) => entries.length),
   );
   const periodBooks = month === null ? report.books : report.months[month];
-  const periodLabel =
-    month === null ? `${year}年全体` : `${year}年${month + 1}月`;
+  const periodLabel = month === null ? `${year}年` : `${year}年${month + 1}月`;
 
   return (
-    <div className="mt-6 space-y-5 sm:mt-8 sm:space-y-6">
-      <section aria-labelledby="shelf-overview" className={panelClass}>
-        <div
-          className={`${sectionHeaderClass} flex flex-wrap items-baseline justify-between gap-2`}
-        >
-          <h2 id="shelf-overview" className={headingClass}>
-            本棚の内訳
-          </h2>
-          <p className="text-sm tabular-nums text-[#526158]">
-            登録した本 {books.length}冊
+    <Frame hasBooks>
+      <section className={styles.almanac} aria-labelledby="reading-timeline">
+        <div className={styles.scene}>
+          <Observatory />
+          <Title />
+          <div className={styles.year}>
+            <label>
+              <span className="sr-only">対象年</span>
+              <select
+                value={year}
+                aria-controls="reading-timeline reading-period"
+                onChange={(event) => {
+                  setRequestedYear(Number(event.target.value));
+                  setMonth(null);
+                }}
+              >
+                {shelf.years.map((option) => (
+                  <option key={option} value={option}>
+                    {option}年
+                  </option>
+                ))}
+              </select>
+              <RiArrowDownSLine aria-hidden="true" />
+            </label>
+            に読み終えた本
+          </div>
+          <p
+            className={`${styles.total} ${report.books.length >= 1000 ? styles.crowded : ""}`}
+            aria-live="polite"
+          >
+            <span className="sr-only">{year}年の読了 </span>
+            <strong>{report.books.length}</strong> 冊
           </p>
         </div>
-        <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:gap-8">
-          <dl className="grid gap-x-5 gap-y-2 sm:grid-cols-2 sm:gap-y-4 lg:grid-cols-4">
-            {shelfStatuses.map(({ key, label, color }) => (
-              <div
-                key={key}
-                className="flex flex-wrap items-baseline justify-between gap-x-1 sm:block"
-              >
-                <dt className="flex items-center gap-1.5 text-xs text-[#526158] sm:text-sm">
-                  <span
-                    aria-hidden="true"
-                    className="size-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: color }}
-                  />
-                  {label}
-                </dt>
-                <dd className="ml-auto text-sm leading-5 font-semibold tabular-nums sm:mt-1 sm:text-2xl sm:leading-tight">
-                  {shelf.statusCounts[key]}
-                  <span className="ml-0.5 text-xs font-normal sm:ml-1">冊</span>
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <div
-            aria-hidden="true"
-            className="size-23 rounded-full border border-[#344941]/12 min-[380px]:size-27 sm:size-29 lg:size-32"
-            style={{
-              background: getShelfPieBackground(
-                shelf.statusCounts,
-                books.length,
-              ),
-            }}
-          />
-        </div>
-      </section>
-
-      <section aria-labelledby="reading-timeline" className={panelClass}>
-        <div
-          className={`${sectionHeaderClass} flex flex-wrap items-center justify-between gap-3`}
-        >
-          <h2 id="reading-timeline" className={headingClass}>
-            月ごとの読了
-          </h2>
-          <label className="flex items-center gap-2 text-xs text-[#526158]">
-            対象年
-            <select
-              value={year}
-              aria-controls="reading-period"
-              onChange={(event) => {
-                setRequestedYear(Number(event.target.value));
-                setMonth(null);
-              }}
-              className="min-h-11 rounded-md border border-[#344941]/20 bg-white px-2 text-sm text-[#293630]"
-            >
-              {shelf.years.map((option) => (
-                <option key={option} value={option}>
-                  {option}年
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <p className="mt-3 text-sm text-[#526158]">
-          {year}年に読み終えた本{" "}
-          <strong className="font-semibold tabular-nums text-[#293630]">
-            {report.books.length}冊
-          </strong>
-        </p>
+        <h2 id="reading-timeline" className="sr-only">
+          月ごとの読了
+        </h2>
+        {report.books.length === 0 && (
+          <p className={styles.firstBook}>
+            読了日を記録すると、ここに本が並びます。
+          </p>
+        )}
         <div
           role="group"
           aria-label="表示する読書記録の月"
           aria-describedby="reading-month-hint"
-          className="mt-4 grid grid-cols-12 gap-0.5 sm:gap-2"
+          className={`${styles.months} ${monthPeak >= 100 ? styles.large : ""}`}
         >
-          {report.months.map((entries, index) => (
+          {report.months.map(({ length: count }, index) => (
             <button
               key={index}
               type="button"
-              aria-label={`${index + 1}月、${entries.length}冊`}
+              aria-label={`${index + 1}月、${count}冊`}
               aria-pressed={month === index}
               aria-controls="reading-period"
               onClick={() => setMonth(month === index ? null : index)}
-              className={`flex min-w-0 flex-col items-center rounded-md px-0.5 pt-1 pb-1 text-[10px] tabular-nums text-[#43584e] sm:text-xs ${month === index ? "bg-[#e2eadf] font-semibold ring-1 ring-inset ring-[#587968]" : "hover:bg-[#eeece5]"}`}
             >
-              <span
-                aria-hidden="true"
-                className="w-full border-b border-[#344941]/20"
-              >
-                <span className="relative mx-auto block h-22 w-full max-w-8 sm:h-24">
-                  <span className="absolute inset-x-0 bottom-0 flex flex-col items-center">
-                    <span className="mb-1">{entries.length}</span>
-                    <span
-                      className={`w-full rounded-t-sm ${month === index ? "bg-[#344941]" : "bg-[#758f7d]"}`}
-                      style={{
-                        height: entries.length
-                          ? Math.max(3, (entries.length / monthPeak) * 68)
-                          : 0,
-                      }}
-                    />
-                  </span>
-                </span>
+              <span className={styles.track} aria-hidden="true">
+                <span>{count}</span>
+                {count > 0 && (
+                  <BookSpine month={index} fraction={count / monthPeak} />
+                )}
               </span>
-              <span
-                aria-hidden="true"
-                className={`mt-1 flex h-5 w-full max-w-10 items-center justify-center rounded-sm ${month === index ? "bg-[#344941] text-white" : ""}`}
-              >
+              <span aria-hidden="true" className={styles.month}>
                 {index + 1}
-                <span className="hidden sm:inline">月</span>
+                <small>月</small>
               </span>
             </button>
           ))}
         </div>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <p
-            id="reading-month-hint"
-            className="text-xs leading-5 text-[#526158]"
-          >
-            月を選ぶと、下の読了本と評価が切り替わります。
+        <div className={styles.hint}>
+          <p id="reading-month-hint">
+            {month === null
+              ? "月を選んで読了本と評価を見る"
+              : `${month + 1}月の読了本と評価を表示中`}
           </p>
           <button
             type="button"
             aria-pressed={month === null}
             aria-controls="reading-period"
             onClick={() => setMonth(null)}
-            className={`mt-2 ml-auto sm:mt-0 ${pageButtonClass} ${month === null ? "border-[#587968] bg-[#e2eadf]" : "bg-white"}`}
           >
             年全体
           </button>
@@ -363,60 +474,49 @@ function ReadingOverview({ books }: { books: Book[] }) {
       <section
         id="reading-period"
         aria-labelledby="reading-period-title"
-        className="overflow-hidden rounded-xl border border-[#dedad0] bg-[#faf9f5]"
+        className={styles.period}
       >
-        <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-[#dedad0] px-4 py-5 sm:px-6">
-          <h2
-            id="reading-period-title"
-            className={headingClass}
-            aria-live="polite"
-          >
+        <header>
+          <h2 id="reading-period-title" aria-live="polite">
             {periodLabel}の読書記録
           </h2>
-          <p className="text-sm tabular-nums text-[#43584e]">
-            読了{" "}
-            <strong className="font-semibold">{periodBooks.length}冊</strong>
+          <p>
+            読了 <b>{periodBooks.length}</b> 冊
           </p>
         </header>
-        <div className="grid divide-y divide-[#e8e4db] md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:divide-x md:divide-y-0">
-          <section
-            aria-labelledby="reading-ratings"
-            className="min-w-0 p-4 sm:p-6"
-          >
-            <h3 id="reading-ratings" className="font-medium">
-              読了本の評価
-            </h3>
-            <ReadingRatings books={periodBooks} />
-          </section>
-          <section
-            aria-labelledby="reading-entries-title"
-            className="min-w-0 p-4 sm:p-6"
-          >
-            <h3 id="reading-entries-title" className="font-medium">
-              読了本と感想
-            </h3>
-            {periodBooks.length ? (
-              <ReadingEntries key={periodLabel} books={periodBooks} />
-            ) : (
-              <p className={emptyClass}>
-                この期間に読了日を記録した本はありません。
-              </p>
-            )}
-          </section>
-        </div>
+        <ReadingRatings books={periodBooks} />
+        <section className={styles.log} aria-labelledby="reading-entries-title">
+          <h3 id="reading-entries-title">
+            <Logbook />
+            読了本と感想
+          </h3>
+          {periodBooks.length ? (
+            <ReadingEntries key={periodLabel} books={periodBooks} />
+          ) : (
+            <p className={styles.message}>
+              この期間に読了日を記録した本はありません。
+              {shelf.undated.length > 0 && (
+                <a href="#undated">
+                  読了日が未設定の本を見る
+                  <RiArrowDownLine aria-hidden="true" />
+                </a>
+              )}
+            </p>
+          )}
+        </section>
       </section>
+      <ShelfIndex counts={shelf.statusCounts} total={books.length} />
 
       {shelf.undated.length > 0 && (
-        <details className="rounded-xl border border-[#344941]/12 bg-[#faf9f5] px-4 sm:px-6">
-          <summary className="cursor-pointer py-3 text-sm text-[#43584e]">
-            読了日が未設定の本（全期間・{shelf.undated.length}冊）
+        <details id="undated" className={styles.undated}>
+          <summary>
+            読了日が未設定の本<span>全期間・{shelf.undated.length}冊</span>
+            <RiArrowDownSLine aria-hidden="true" />
           </summary>
-          <div className="border-t border-[#344941]/12 pb-2">
-            <ReadingEntries books={shelf.undated} showDate={false} />
-          </div>
+          <ReadingEntries books={shelf.undated} showDate={false} />
         </details>
       )}
-    </div>
+    </Frame>
   );
 }
 
@@ -425,31 +525,69 @@ export default function ReadingStatistics() {
   if (isPending) {
     return (
       <div className="mt-6">
+        <h1 className="sr-only">読書の振り返り</h1>
         <ReadingLoader size="section">読書記録を読み込んでいます</ReadingLoader>
       </div>
     );
   }
   if (!books && error) {
     return (
-      <LoadError onRetry={refetch}>読書記録を読み込めませんでした</LoadError>
+      <Frame>
+        <h1 className="sr-only">読書の振り返り</h1>
+        <LoadError onRetry={refetch}>読書記録を読み込めませんでした</LoadError>
+      </Frame>
     );
   }
   if (!books?.length) {
     return (
-      <section className={`mt-6 ${panelClass}`}>
-        <h2 className={headingClass}>まだ本棚に本がありません</h2>
-        <p className={emptyClass}>
-          本を登録して読了日や評価を残すと、ここから振り返れます。
-        </p>
-        <Link
-          href="/books/search"
-          className="mt-2 inline-flex min-h-11 items-center text-sm text-[#43584e] underline underline-offset-4"
-        >
-          本を探す
-        </Link>
-      </section>
+      <Frame>
+        <section className={styles.almanac}>
+          <div className={styles.scene}>
+            <Observatory />
+            <Title />
+            <svg
+              className={styles.openBook}
+              viewBox="0 0 100 92"
+              aria-hidden="true"
+              strokeLinejoin="round"
+            >
+              <path
+                fill="#b25433"
+                stroke="#efbd77"
+                strokeWidth="2"
+                d="M4 42Q25 37 50 54 75 37 96 42V83Q75 78 50 90 25 78 4 83Z"
+              />
+              <path
+                fill="#ffedc3"
+                d="M10 37Q29 36 50 50 71 36 90 37V77Q70 76 50 85 30 76 10 77Z"
+              />
+              <path
+                stroke="#ad743b"
+                fill="none"
+                strokeWidth="2"
+                d="M50 50V85M16 48q13 0 26 8m-26 3q13 0 26 7m16-10q13-8 26-8M58 66q13-7 26-7"
+              />
+              <path
+                fill="#ffdb8b"
+                d="M50 0q2 15 13 18-11 2-13 17-2-15-13-17Q48 15 50 0M22 18l3 6 6 3-6 2-3 6-3-6-6-2 6-3ZM78 11l3 6 6 3-6 2-3 6-3-6-6-2 6-3Z"
+              />
+            </svg>
+          </div>
+          <div className={styles.empty}>
+            <h2>まだ本棚に本がありません</h2>
+            <p>
+              本を登録して読了日や評価を残すと、
+              <wbr />
+              ここから振り返れます。
+            </p>
+            <Link href="/books/search" className="primary-action">
+              本を探す
+              <RiArrowRightSLine aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
+      </Frame>
     );
   }
-
   return <ReadingOverview books={books} />;
 }
