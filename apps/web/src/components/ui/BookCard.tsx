@@ -13,7 +13,7 @@ type Props = {
   imageUrl: string | null;
 };
 
-const rakutenNoImageUrl =
+export const rakutenNoImageUrl =
   /^https?:\/\/thumbnail\.image\.rakuten\.co\.jp\/@0_mall\/book\/cabinet\/noimage(?:_\d+)?\.(?:gif|jpe?g|png)(?:[?#]|$)/i;
 
 export function ShelfCover({

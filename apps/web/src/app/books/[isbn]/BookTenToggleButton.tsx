@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { RiAddLine, RiArrowRightLine, RiSubtractLine } from "react-icons/ri";
-import { useGetCollections } from "@/app/bookshelf/collections/hooks/useGetCollections";
+import {
+  removeFromBookTen,
+  useGetCollections,
+} from "@/app/bookshelf/collections/hooks/useGetCollections";
 import BookDetailSection from "@/components/ui/BookDetailSection";
 import { authFetcher } from "@/lib/fetcher";
 import type { BookCollection } from "@/types/collection";
@@ -23,13 +26,7 @@ export default function BookTenToggleButton({ userBookId }: Props) {
   const toggleMutation = useMutation({
     mutationFn: () =>
       isSelected
-        ? authFetcher<BookCollection | null>(
-            `/collections/items/${userBookId}`,
-            {
-              method: "DELETE",
-            },
-            { allowNull: true },
-          )
+        ? removeFromBookTen(userBookId)
         : authFetcher<BookCollection>("/collections/items", {
             method: "POST",
             body: JSON.stringify({ userBookId }),

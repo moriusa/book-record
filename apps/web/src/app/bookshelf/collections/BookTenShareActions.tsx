@@ -1,143 +1,111 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type RefObject } from "react";
 import { RiDownloadLine } from "react-icons/ri";
-import type { BookCollection, BookCollectionItem } from "@/types/collection";
+import { rakutenNoImageUrl } from "@/components/ui/BookCard";
+import type { BookCollectionItem } from "@/types/collection";
+import { bindings, CARD_TITLE, SIZE, slot } from "./TenPlate";
+import styles from "./ten.module.css";
 
 type Props = {
-  collection: BookCollection;
+  items: BookCollectionItem[];
+  plateRef: RefObject<SVGSVGElement | null>;
 };
 
-const palette = ["#40584e", "#a77e68", "#60736a", "#8b7657", "#596f84"];
-const CARD_TITLE = "名刺代わりの本10選";
-const COVER_WIDTH = 128;
-const COVER_HEIGHT = 192;
-const COVER_GAP = 65;
-
-const loadCoverImage = (imageUrl: string | null) => {
-  if (!imageUrl) {
-    return Promise.resolve<HTMLImageElement | null>(null);
-  }
-
+function loadImage(src: string) {
   return new Promise<HTMLImageElement | null>((resolve) => {
     const image = new Image();
     image.onload = () => resolve(image);
     image.onerror = () => resolve(null);
-    image.src = `/api/book-cover?url=${encodeURIComponent(imageUrl)}`;
+    image.src = src;
   });
-};
+}
 
-const drawBookCover = (
+function drawBook(
   context: CanvasRenderingContext2D,
   item: BookCollectionItem,
   index: number,
   image: HTMLImageElement | null,
-  x: number,
-  y: number,
-) => {
-  const color = palette[index % palette.length] ?? "#40584e";
-
-  context.fillStyle = "rgb(38 48 43 / 16%)";
-  context.fillRect(x + 8, y + 10, COVER_WIDTH, COVER_HEIGHT);
-
+) {
+  const { x, y, width, height } = slot(index);
+  context.save();
+  context.shadowColor = "#00141199";
+  context.shadowBlur = 9;
+  context.shadowOffsetX = 4;
+  context.shadowOffsetY = 3;
   if (image) {
-    const sourceRatio = image.naturalWidth / image.naturalHeight;
-    const targetRatio = COVER_WIDTH / COVER_HEIGHT;
-    const [sourceX, sourceY, sourceWidth, sourceHeight] =
-      sourceRatio > targetRatio
-        ? [
-            (image.naturalWidth - image.naturalHeight * targetRatio) / 2,
-            0,
-            image.naturalHeight * targetRatio,
-            image.naturalHeight,
-          ]
-        : [
-            0,
-            (image.naturalHeight - image.naturalWidth / targetRatio) / 2,
-            image.naturalWidth,
-            image.naturalWidth / targetRatio,
-          ];
-
-    context.drawImage(
-      image,
-      sourceX,
-      sourceY,
-      sourceWidth,
-      sourceHeight,
-      x,
-      y,
-      COVER_WIDTH,
-      COVER_HEIGHT,
+    const scale = Math.min(
+      width / image.naturalWidth,
+      height / image.naturalHeight,
     );
+    const w = image.naturalWidth * scale,
+      h = image.naturalHeight * scale;
+    context.drawImage(image, x + (width - w) / 2, y + height - h, w, h);
   } else {
-    context.fillStyle = color;
-    context.fillRect(x, y, COVER_WIDTH, COVER_HEIGHT);
-    context.fillStyle = "rgb(255 255 255 / 80%)";
-    context.font = '500 13px "Noto Serif JP", serif';
-    context.fillText("表紙なし", x + 27, y + 101);
+    context.fillStyle = bindings[index % bindings.length];
+    context.fillRect(x, y, width, height);
+    context.shadowColor = "transparent";
+    context.strokeStyle = "#edc785";
+    context.lineWidth = 2;
+    context.strokeRect(x + 9, y + 9, width - 18, height - 18);
+    const center = x + width / 2;
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.font = "21px serif";
+    context.fillStyle = "#edc785";
+    for (const offset of [30, height - 30])
+      context.fillText("✦", center, y + offset);
+    context.font = '600 23px "Noto Serif JP","Yu Mincho",serif';
+    context.fillStyle = "#fff8e6";
+    const text = Array.from(item.title.trim());
+    const lines = Math.max(1, Math.min(4, Math.ceil(text.length / 5)));
+    const columns = Math.min(5, Math.ceil(text.length / lines));
+    for (let i = 0; i < lines; i++) {
+      const last = i === 3 && text.length > 20;
+      const line =
+        text
+          .slice(i * columns, i * columns + (last ? columns - 1 : columns))
+          .join("") + (last ? "…" : "");
+      context.fillText(
+        line,
+        center,
+        y + height / 2 + (i - (lines - 1) / 2) * 32,
+        width - 28,
+      );
+    }
   }
-};
+  context.restore();
+}
 
-const createShareCard = async (collection: BookCollection) => {
+async function createShareCard(
+  items: BookCollectionItem[],
+  plate: SVGSVGElement,
+) {
+  // Serialize only the decorative plate. Covers are fetched via the existing same-origin proxy.
+  const svg = new XMLSerializer().serializeToString(plate);
+  const [background, ...images] = await Promise.all([
+    loadImage("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg)),
+    ...items.map(({ imageUrl }) => {
+      const url = imageUrl?.trim();
+      if (!url || rakutenNoImageUrl.test(url)) return null;
+      return loadImage(`/api/book-cover?url=${encodeURIComponent(url)}`);
+    }),
+  ]);
   const canvas = document.createElement("canvas");
-  canvas.width = 1200;
-  canvas.height = 630;
+  canvas.width = canvas.height = 1200;
   const context = canvas.getContext("2d");
-
-  if (!context) {
-    throw new Error("画像を作成できませんでした。");
-  }
-
-  context.fillStyle = "#f5f3ed";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.fillStyle = "#344941";
-  context.fillRect(0, 0, 18, canvas.height);
-
-  context.fillStyle = "#718078";
-  context.font = '500 14px "Noto Sans JP", sans-serif';
-  context.fillText("MY BOOK TEN", 72, 74);
-
-  context.fillStyle = "#293630";
-  context.font = '500 39px "Noto Serif JP", serif';
-  context.fillText(CARD_TITLE, 72, 130);
-
-  context.fillStyle = "#9ca59f";
-  context.fillRect(72, 158, 1056, 1);
-
-  const items = [...collection.items].sort((a, b) => a.position - b.position);
-  const coverImages = await Promise.all(
-    items.map((item) => loadCoverImage(item.imageUrl)),
+  if (!context || !background) throw new Error("画像を作成できませんでした。");
+  context.scale(1.2, 1.2);
+  context.drawImage(background, 0, 0, 1000, 1000);
+  items.forEach((item, index) =>
+    drawBook(context, item, index, images[index] ?? null),
   );
-  items.forEach((item, index) => {
-    const column = index % 5;
-    const row = Math.floor(index / 5);
-    drawBookCover(
-      context,
-      item,
-      index,
-      coverImages[index] ?? null,
-      150 + column * (COVER_WIDTH + COVER_GAP),
-      180 + row * 208,
-    );
-  });
-
-  context.fillStyle = "#60736a";
-  context.font = '500 14px "Noto Sans JP", sans-serif';
-  context.fillText("つみほん", 72, 610);
-  context.fillStyle = "#87918c";
-  context.font = '400 12px "Noto Sans JP", sans-serif';
-  context.fillText("あなただけの本棚", 140, 610);
-
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, "image/png"),
   );
-
-  if (!blob) {
-    throw new Error("画像を作成できませんでした。");
-  }
-
+  if (!blob) throw new Error("画像を作成できませんでした。");
   return blob;
-};
+}
 
 const downloadCard = (blob: Blob) => {
   const url = URL.createObjectURL(blob);
@@ -167,17 +135,17 @@ const saveOrShareCard = async (blob: Blob) => {
   return "downloaded" as const;
 };
 
-export default function BookTenShareActions({ collection }: Props) {
+export default function BookTenShareActions({ items, plateRef }: Props) {
   const [message, setMessage] = useState<string | null>(null);
   const [isCreatingCard, setIsCreatingCard] = useState(false);
-  const isComplete = collection.items.length === 10;
 
   const saveCard = async () => {
+    if (!plateRef.current || items.length !== SIZE || isCreatingCard) return;
     setMessage(null);
     setIsCreatingCard(true);
 
     try {
-      const card = await createShareCard(collection);
+      const card = await createShareCard(items, plateRef.current);
       const saveMethod = await saveOrShareCard(card);
       setMessage(
         saveMethod === "shared"
@@ -198,39 +166,25 @@ export default function BookTenShareActions({ collection }: Props) {
   };
 
   return (
-    <section className="mt-6 rounded-xl border border-[#344941]/10 bg-[#e8ece1] p-4 sm:mt-8 sm:p-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 className="font-serif-jp text-lg font-medium sm:text-xl">
-            10選を画像として保存・共有
-          </h2>
-          <p className="mt-2 text-sm leading-6 text-[#526158]">
-            10冊そろうと、選んだ本の表紙を画像として保存できます。
-          </p>
-          <p className="mt-1 text-xs leading-6 text-[#526158]">
-            iPhoneでは、共有メニューの「画像を保存」から写真アプリに保存できます。
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={saveCard}
-          disabled={!isComplete || isCreatingCard}
-          className="inline-flex min-h-11 w-fit shrink-0 items-center gap-2 rounded-lg bg-[#344941] px-4 text-sm font-medium text-white transition-colors enabled:hover:bg-[#263a33] disabled:bg-[#d6ded2] disabled:text-[#43584e]"
-        >
-          <RiDownloadLine aria-hidden="true" />
-          {isCreatingCard
-            ? "画像を作成中…"
-            : isComplete
-              ? "画像を保存・共有"
-              : `あと${10 - collection.items.length}冊選ぶ`}
-        </button>
-      </div>
-
-      {message && (
-        <p role="status" className="mt-4 text-xs text-[#60736a]">
-          {message}
-        </p>
-      )}
-    </section>
+    <>
+      <p>
+        本棚を正方形の画像で保存できます。
+        <br />
+        読書記録や感想は入りません。
+      </p>
+      <button
+        type="button"
+        className={styles.action}
+        onClick={saveCard}
+        disabled={isCreatingCard}
+      >
+        <RiDownloadLine aria-hidden="true" />
+        {isCreatingCard ? "画像を作成中…" : "画像を保存・共有"}
+      </button>
+      <p role="status" className={styles.note}>
+        {message ??
+          "iPhoneでは、共有メニューの「画像を保存」から写真アプリに保存できます。"}
+      </p>
+    </>
   );
 }

@@ -1,0 +1,221 @@
+dialog.dialog {
+  --margin: clamp(1.1rem, 5.6vw, 1.9rem);
+  --pine: #0c3936;
+  --rule: #c1a371;
+  width: min(28rem, calc(100% - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  border-top: 0;
+  outline: 1px solid var(--rule);
+  outline-offset: -6px;
+  box-shadow:
+    0 3px 0 #dbbb80,
+    0 6px 0 var(--pine),
+    0 14px 40px #091d1d52;
+}
+.dialog[open]::backdrop {
+  background: #041e1dd1;
+}
+dialog.dialog form {
+  padding: 0 var(--margin) 1.5rem;
+  row-gap: 1.05rem;
+}
+.scene {
+  background: var(--pine);
+  width: calc(100% + var(--margin) * 2);
+  margin-inline: calc(-1 * var(--margin));
+  display: block;
+  padding: 4px 0 0;
+  border-bottom: 2px solid var(--gold);
+}
+dialog.dialog h2 {
+  color: var(--pine);
+  font-size: clamp(1.17rem, 5.5vw, 1.48rem);
+  letter-spacing: 0.05em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+}
+.dialog h2:before,
+.dialog h2:after {
+  content: "";
+  flex: 1;
+  max-width: 2.6rem;
+  height: 0.58rem;
+  background: #b68646;
+  clip-path: polygon(
+    0 45%,
+    calc(100% - 10px) 45%,
+    calc(100% - 5px) 0,
+    100% 50%,
+    calc(100% - 5px) 100%,
+    calc(100% - 10px) 55%,
+    0 55%
+  );
+}
+.dialog h2:after {
+  transform: scaleX(-1);
+}
+.book {
+  display: grid;
+  grid-template-columns:
+    clamp(1.5rem, 7vw, 1.95rem) clamp(3.7rem, 18vw, 5rem)
+    minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(0.55rem, 3vw, 1.1rem);
+  background: #f4ecdc;
+  padding: 1rem clamp(0.5rem, 2.6vw, 1rem);
+  border-block: 1px solid #ceba96;
+  margin-bottom: 1rem;
+}
+.book > div:last-child {
+  max-height: clamp(6.5rem, 25dvh, 13rem);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+  overflow-wrap: anywhere;
+  color: var(--pine);
+}
+.book strong {
+  display: block;
+  font: 600 clamp(1.02rem, 4.5vw, 1.22rem)/1.6 var(--font-literary);
+  text-wrap: balance;
+}
+.book > div:last-child span {
+  display: block;
+  margin-top: 0.3rem;
+  line-height: 1.6;
+  color: var(--color-muted);
+  font-size: 0.855rem;
+}
+.dialog .details p strong {
+  font-weight: 500;
+  color: var(--pine);
+  font-size: 0.92rem;
+}
+.dialog .details p + p {
+  margin-top: 0.3rem;
+  text-wrap: balance;
+}
+.dialog form > :last-child {
+  grid-template-columns: 1fr 1.28fr;
+  gap: 0.65rem;
+}
+.dialog form button {
+  min-height: 3.2rem;
+  font-size: clamp(0.825rem, 3.7vw, 0.96rem);
+}
+.dialog form button:first-child {
+  color: var(--pine);
+  border-color: #a89e80;
+}
+.dialog form button[type="submit"]:enabled:after {
+  content: "";
+  width: 1rem;
+  height: 0.78rem;
+  background: var(--gold);
+  clip-path: polygon(
+    0 43%,
+    77% 43%,
+    49% 9%,
+    59% 0,
+    100% 50%,
+    59% 100%,
+    49% 91%,
+    77% 57%,
+    0 57%
+  );
+}
+@media (max-width: 22rem) {
+  .dialog form button[type="submit"]:enabled:after {
+    display: none;
+  }
+  .dialog .details p strong {
+    font-size: 0.85rem;
+  }
+  .dialog .details p {
+    font-size: 0.81rem;
+  }
+}
+@media (max-height: 37rem) {
+  .scene {
+    height: clamp(4rem, 17dvh, 6rem);
+  }
+  dialog.dialog form {
+    row-gap: 0.68rem;
+    padding-bottom: 1rem;
+  }
+  .book {
+    grid-template-columns: 1.5rem 3.5rem minmax(0, 1fr);
+    margin-bottom: 0.6rem;
+  }
+}
+@media (max-height: 28rem) {
+  .scene {
+    height: 3.75rem;
+  }
+  dialog.dialog form {
+    padding-bottom: 0.85rem;
+    row-gap: 0.5rem;
+  }
+  dialog.dialog h2 {
+    font-size: 1.12rem;
+  }
+  .book {
+    grid-template-columns: 1.5rem 2.9rem minmax(0, 1fr);
+    padding-block: 0.5rem;
+  }
+  .book > span {
+    margin-top: -0.5rem;
+  }
+  .book > div:last-child {
+    max-height: 4.5rem;
+  }
+  .book strong {
+    font-size: 1rem;
+  }
+  .dialog .details p,
+  .dialog .details p strong {
+    font-size: 0.8rem;
+    line-height: 1.55;
+  }
+  .dialog form button {
+    min-height: 2.8rem;
+  }
+}
+@media (max-height: 22rem) {
+  .scene {
+    display: none;
+  }
+  dialog.dialog form {
+    padding-top: 0.85rem;
+  }
+}
+@media (max-height: 32rem) {
+  .dialog form > :last-child {
+    position: sticky;
+    bottom: 0;
+    background: var(--cream);
+    box-shadow: 0 0 0 0.45rem var(--cream);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .star {
+    animation: gleam 2.6s ease-in-out infinite alternate;
+    transform-origin: 299px 39px;
+  }
+  .dialog[open] {
+    animation: reveal 0.22s ease-out;
+  }
+}
+@keyframes gleam {
+  to {
+    transform: translateY(-3px) rotate(9deg);
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0.3;
+    transform: translateY(7px);
+  }
+}

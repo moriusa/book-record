@@ -5,6 +5,9 @@ import { Bookplate } from "./ListArt";
 import styles from "./lists.module.css";
 
 type DialogProps = {
+  className?: string;
+  illustration?: ReactNode;
+  describedBy?: string;
   heading: string;
   action: string;
   pending: boolean;
@@ -17,6 +20,9 @@ type DialogProps = {
 };
 
 export function ListDialog({
+  className = "",
+  illustration,
+  describedBy,
   heading,
   action,
   pending,
@@ -37,8 +43,9 @@ export function ListDialog({
   return (
     <dialog
       ref={ref}
-      className={styles.dialog}
+      className={`${styles.dialog} ${className}`}
       aria-labelledby={id}
+      aria-describedby={describedBy}
       onCancel={(event) => {
         event.preventDefault();
         if (!pending) onDismiss();
@@ -50,6 +57,7 @@ export function ListDialog({
           if (!pending && !disabled) onConfirm();
         }}
       >
+        {illustration}
         <h2 id={id}>{heading}</h2>
         {children}
         {error && (
