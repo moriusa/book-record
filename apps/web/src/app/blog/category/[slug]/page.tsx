@@ -4,6 +4,7 @@ import GenreIndex from "@/components/blog/GenreIndex";
 import { binding } from "@/components/blog/JournalArt";
 import "../../journal.css";
 import Link from "next/link";
+import { LoadError } from "@/components/ui/Recovery";
 import { notFound, redirect } from "next/navigation";
 import {
   RiArrowLeftLine,
@@ -91,12 +92,10 @@ export default async function BlogCategoryPage({
             </h2>
             {!error && <span>全{totalCount.toLocaleString("ja-JP")}件</span>}
           </div>
-          {error || !posts.length ? (
-            <p className="genre-message">
-              {error
-                ? "記事を取得できませんでした。時間をおいてお試しください。"
-                : "このジャンルの記事は準備中です。"}
-            </p>
+          {error ? (
+            <LoadError>記事を読み込めませんでした</LoadError>
+          ) : !posts.length ? (
+            <p className="genre-message">このジャンルの記事は準備中です。</p>
           ) : (
             <>
               <BlogPostList

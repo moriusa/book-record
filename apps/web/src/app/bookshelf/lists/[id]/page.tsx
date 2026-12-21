@@ -14,6 +14,7 @@ import {
 import { authFetcher } from "@/lib/fetcher";
 import BookListItem from "@/components/ui/BookListItem";
 import ReadingLoader from "@/components/ui/ReadingLoader";
+import { PageError } from "@/components/ui/Recovery";
 import type { ReadingList } from "@/types/readingList";
 
 export default function ReadingListDetailPage() {
@@ -29,6 +30,7 @@ export default function ReadingListDetailPage() {
     data: list,
     isLoading,
     isError,
+    refetch,
   } = useQuery({
     queryKey: ["reading-list", id],
     queryFn: () => authFetcher<ReadingList>(`/reading-lists/${id}`),
@@ -65,11 +67,7 @@ export default function ReadingListDetailPage() {
 
   if (isLoading) return <ReadingLoader>リストを開いています</ReadingLoader>;
   if (isError || !list)
-    return (
-      <main className="p-8 text-sm text-[#75817b]">
-        リストを取得できませんでした。
-      </main>
-    );
+    return <PageError title="リストを開けませんでした" onRetry={refetch} />;
 
   return (
     <main className="mx-auto max-w-225 px-5 pb-24 pt-10 text-[#293630] sm:px-8 sm:pt-14">

@@ -5,6 +5,7 @@ import {
 } from "react-icons/ri";
 import { getBlogPageHref } from "@/lib/blogPagination";
 import { FrontBib, FrontMarkings } from "../ui/BookshopCat";
+import { LoadError } from "../ui/Recovery";
 import GenreIndex from "./GenreIndex";
 
 function CatalogueCat({ curious }: { curious: boolean }) {
@@ -102,12 +103,7 @@ function OpenBook() {
 
 export function EmptySearch({ failed, keyword }: { failed: boolean; keyword: string }) {
   if (failed) {
-    return (
-      <div className="catalogue-empty" role="alert">
-        <h3>記事を検索できませんでした</h3>
-        <p>時間をおいて、<wbr />もう一度検索してください。</p>
-      </div>
-    );
+    return <LoadError>記事を検索できませんでした</LoadError>;
   }
 
   const examples = suggestions.filter(({ term }) => term !== keyword).slice(0, 4);

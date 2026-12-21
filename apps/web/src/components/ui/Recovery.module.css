@@ -1,0 +1,269 @@
+.standalone {
+  margin: 0;
+  padding: 12px;
+  background: #f8f5ee;
+  font-family: "Noto Sans JP", "Yu Gothic", sans-serif;
+}
+.page,
+.notice {
+  --pine: #103b35;
+  --gilt: #dfbb7c;
+  --paper: #fffaf0;
+  --serif: var(--font-literary, "Yu Mincho", "Hiragino Mincho ProN", serif);
+  color: var(--pine);
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+.page {
+  position: relative;
+  max-width: 54rem;
+  margin: clamp(12px, 4vh, 46px) auto clamp(40px, 6vh, 76px);
+  text-align: center;
+  box-shadow:
+    0 0 0 1px #c1a164,
+    0 3px var(--paper),
+    0 4px #bd985d,
+    0 7px var(--pine);
+}
+.page::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid var(--gilt);
+  pointer-events: none;
+}
+.night {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2;
+  background: #16393d;
+  border-bottom: 4px double var(--gilt);
+}
+.face {
+  transform-origin: 0 54px;
+  transform: rotate(-7deg);
+}
+.message {
+  padding: clamp(24px, 4vw, 38px) 16px 18px;
+}
+.message h1 {
+  margin: 0;
+  font: 600 clamp(1.24rem, 5.75vw, 2rem)/1.5 var(--serif);
+  letter-spacing: 0.025em;
+  text-wrap: balance;
+}
+.message p {
+  font-size: clamp(0.92rem, 2vw, 1rem);
+  line-height: 1.85;
+  margin: 10px 0 0;
+  color: #46594f;
+  word-break: keep-all;
+}
+.actions {
+  display: grid;
+  justify-content: center;
+  grid-template-columns: minmax(0, 17rem);
+  gap: 12px;
+  margin-block: clamp(18px, 3vw, 28px) 12px;
+}
+.retry,
+.actions a {
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 10px 15px;
+  min-height: 52px;
+  border-radius: 4px;
+  border: 1px solid var(--pine);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+}
+.retry {
+  color: var(--paper);
+  background: var(--pine);
+  box-shadow:
+    inset 0 0 0 3px var(--pine),
+    inset 0 0 0 4px var(--gilt);
+}
+.retry:disabled {
+  cursor: progress;
+  background: #375a52;
+}
+.actions a {
+  color: var(--pine);
+  box-shadow:
+    inset 0 0 0 3px var(--paper),
+    inset 0 0 0 4px #d6c6aa;
+}
+.actions svg,
+.retry svg {
+  width: 1.4em;
+  height: 1.4em;
+  flex-shrink: 0;
+}
+.retry svg {
+  color: #ffdb92;
+}
+.message .help {
+  font-size: 0.875rem;
+  margin: 0;
+}
+.help a {
+  display: inline-block;
+  line-height: 44px;
+  color: #864427;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.notice {
+  container-type: inline-size;
+  width: 100%;
+  margin: 20px auto;
+  max-width: 48rem;
+  border-block: 3px double #cfb988;
+}
+.strip {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: center;
+  align-items: center;
+  padding: 20px 12px;
+}
+.strip > svg {
+  width: 46px;
+  height: auto;
+  flex-shrink: 0;
+}
+.strip p {
+  font:
+    400 0.875rem/1.75 "Noto Sans JP",
+    "Yu Gothic",
+    sans-serif;
+  margin: 0;
+  color: #4a5c52;
+  text-wrap: balance;
+}
+.strip p[role="alert"] {
+  font: 600 1.07rem/1.6 var(--serif);
+  color: var(--pine);
+  margin-bottom: 4px;
+}
+.strip .retry {
+  min-height: 46px;
+  min-width: 10.5rem;
+  font-size: 0.9rem;
+  margin-top: 4px;
+}
+@container (min-width: 37rem) {
+  .strip {
+    flex-direction: row;
+    gap: 16px;
+    padding: 24px;
+    text-align: left;
+  }
+  .strip .retry {
+    margin: 0 0 0 auto;
+    flex-shrink: 0;
+  }
+}
+@media (min-width: 580px) {
+  .night {
+    aspect-ratio: 900 / 310;
+  }
+  .actions {
+    grid-template-columns: repeat(2, minmax(0, 13.25rem));
+    gap: 18px;
+  }
+  .message {
+    padding-bottom: 26px;
+  }
+}
+@media (max-height: 640px) {
+  .page {
+    margin-top: 6px;
+  }
+  .message {
+    padding-block: 14px 10px;
+  }
+  .message p {
+    margin-top: 4px;
+  }
+  .actions {
+    margin-block: 12px 4px;
+    gap: 8px;
+  }
+  .actions > * {
+    min-height: 46px;
+  }
+}
+.retry:focus-visible,
+.page a:focus-visible {
+  outline: 3px solid #99462c;
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .retry:enabled:hover {
+    background: #23564d;
+  }
+  .actions a:hover {
+    background: #f5ead4;
+  }
+  .help a:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .light {
+    animation: glow 2s ease-in-out 2 alternate;
+  }
+  .face {
+    animation: nod 1.1s ease-in-out;
+  }
+  .shootingStar {
+    animation: shooting 1.3s ease-out;
+  }
+  .retry svg {
+    transition: transform 0.4s ease;
+  }
+  .retry:is(:hover, :focus-visible) svg {
+    transform: rotate(65deg);
+  }
+  .retry:disabled svg {
+    animation: turn 1.2s linear infinite;
+  }
+}
+@keyframes glow {
+  to {
+    fill: #fff2bb;
+  }
+}
+@keyframes nod {
+  0%,
+  15% {
+    transform: rotate(0);
+  }
+  70% {
+    transform: rotate(-10deg);
+  }
+}
+@keyframes shooting {
+  from {
+    opacity: 0;
+    transform: translate(65px, -25px);
+  }
+}
+@keyframes turn {
+  from {
+    transform: rotate(0);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

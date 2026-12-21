@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import ReadingLoader from "@/components/ui/ReadingLoader";
+import { LoadError } from "@/components/ui/Recovery";
 import { getBookAuthorLabel } from "@/lib/getBookAuthorLabel";
 import { getBookHref } from "@/lib/getBookHref";
 import {
@@ -420,7 +421,7 @@ function ReadingOverview({ books }: { books: Book[] }) {
 }
 
 export default function ReadingStatistics() {
-  const { data: books, isPending, error } = useGetBooks();
+  const { data: books, isPending, error, refetch } = useGetBooks();
   if (isPending) {
     return (
       <div className="mt-6">
@@ -430,9 +431,7 @@ export default function ReadingStatistics() {
   }
   if (!books && error) {
     return (
-      <p role="alert" className="mt-6 text-sm text-[#526158]">
-        読書記録を取得できませんでした。
-      </p>
+      <LoadError onRetry={refetch}>読書記録を読み込めませんでした</LoadError>
     );
   }
   if (!books?.length) {

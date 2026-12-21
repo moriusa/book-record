@@ -15,6 +15,7 @@ import BookReadingRecord from "@/components/ui/BookReadingRecord";
 import BookReadingRecordActions from "@/components/ui/BookReadingRecordActions";
 import ReadingListControls from "@/components/ui/ReadingListControls";
 import ReadingLoader from "@/components/ui/ReadingLoader";
+import { PageError } from "@/components/ui/Recovery";
 import { authFetcher } from "@/lib/fetcher";
 import {
   getBookAuthorLabel,
@@ -31,6 +32,7 @@ export default function ManualBookDetail({ id }: Props) {
     data: book,
     isPending,
     isError,
+    refetch,
   } = useQuery({
     queryKey: ["book", id],
     queryFn: () => authFetcher<Book>(`/books/${id}`),
@@ -49,11 +51,7 @@ export default function ManualBookDetail({ id }: Props) {
   }
 
   if (isError || !book || book.source !== "manual") {
-    return (
-      <main className="p-8 text-sm text-[#75817b]">
-        この本の情報を取得できませんでした。
-      </main>
-    );
+    return <PageError title="本を開けませんでした" onRetry={refetch} />;
   }
 
   const author = getBookAuthorLabel(book.author);

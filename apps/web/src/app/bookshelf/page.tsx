@@ -9,6 +9,7 @@ import { useGetBooks } from "./hooks/useGetBooks";
 import BookshelfList from "@/components/ui/BookShelfList";
 import BookshelfToolbar from "@/components/ui/BookshelfToolbar";
 import { BookshelfSkeleton } from "@/components/ui/LoadingSkeleton";
+import { LoadError } from "@/components/ui/Recovery";
 import {
   FilterStatus,
   SortDirection,
@@ -71,7 +72,7 @@ const BookshelfContent = () => {
     window.dispatchEvent(new Event(BOOKSHELF_VIEW_CHANGE_EVENT));
   };
 
-  const { data, isPending, error } = useGetBooks();
+  const { data, isPending, error, refetch } = useGetBooks();
   const statusCounts: Record<FilterStatus, number> | undefined = data && {
     ALL: data.length,
     WANT_TO_READ: data.filter((book) => book.status === "WANT_TO_READ").length,
@@ -108,9 +109,7 @@ const BookshelfContent = () => {
       {isPending ? (
         <BookshelfSkeleton viewMode={viewMode} />
       ) : error && !data ? (
-        <p role="alert" className="mt-7 text-sm text-[#526158]">
-          本棚を取得できませんでした。
-        </p>
+        <LoadError onRetry={refetch}>本棚を読み込めませんでした</LoadError>
       ) : (
         <BookshelfList
           books={data ?? []}

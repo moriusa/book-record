@@ -7,12 +7,14 @@ import { RiArrowLeftLine, RiHeartFill, RiMore2Fill } from "react-icons/ri";
 import { useGetBooks } from "../../hooks/useGetBooks";
 import BookListItem from "@/components/ui/BookListItem";
 import ReadingLoader from "@/components/ui/ReadingLoader";
+import { LoadError } from "@/components/ui/Recovery";
 import { authFetcher } from "@/lib/fetcher";
 
 export default function FavoritesPage() {
   const queryClient = useQueryClient();
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  const { data: books = [], isLoading } = useGetBooks();
+  const { data, isLoading, isError, refetch } = useGetBooks();
+  const books = data ?? [];
   const favorites = books.filter((book) => book.isFavorite);
   const favoriteMutation = useMutation({
     mutationFn: (userBookId: string) =>
@@ -37,6 +39,10 @@ export default function FavoritesPage() {
       </div>
       {isLoading ? (
         <ReadingLoader size="section">お気に入りを開いています</ReadingLoader>
+      ) : isError && !data ? (
+        <LoadError onRetry={refetch}>
+          お気に入りを読み込めませんでした
+        </LoadError>
       ) : favorites.length > 0 ? (
         <div className="mt-8 border-t border-[#293630]/10">
           {favorites.map((book) => (

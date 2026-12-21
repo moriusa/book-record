@@ -25,6 +25,7 @@ import {
 import { useGetBooks } from "@/app/bookshelf/hooks/useGetBooks";
 import { useAuth } from "@/components/providers/AuthProvider";
 import ReadingLoader from "@/components/ui/ReadingLoader";
+import { LoadError } from "@/components/ui/Recovery";
 import LoginButton from "@/components/ui/LoginButton";
 import BookshopCat from "@/components/ui/BookshopCat";
 import { StatusStamp } from "@/components/ui/StatusStamp";
@@ -304,13 +305,10 @@ const SearchPage = () => {
               )}
             </span>
           </header>
-          {isError && (
-            <div role="alert" className="finder-error">
-              検索結果を取得できませんでした。
-              <button type="button" onClick={() => void retry()}>
-                再試行
-              </button>
-            </div>
+          {isError && !books.length && (
+            <LoadError onRetry={() => retry()}>
+              検索結果を読み込めませんでした
+            </LoadError>
           )}
           {isLoading && books.length === 0 ? (
             <div className="mt-3">
@@ -362,6 +360,11 @@ const SearchPage = () => {
               className="catalogue-end"
               aria-live="polite"
             >
+              {isError && !isLoading && (
+                <LoadError onRetry={() => retry()}>
+                  続きを読み込めませんでした
+                </LoadError>
+              )}
               {isLoading && (
                 <div className="w-full">
                   <ReadingLoader size="inline">

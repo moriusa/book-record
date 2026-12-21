@@ -18,6 +18,7 @@ import { getBookHref } from "@/lib/getBookHref";
 import type { Book } from "@/types/book";
 import { ShelfCover } from "../ui/BookCard";
 import BookshopCat from "../ui/BookshopCat";
+import { LoadError } from "../ui/Recovery";
 import loaderStyles from "../ui/ReadingLoader.module.css";
 import { filterOptions, StatusStamp } from "../ui/StatusStamp";
 import { MoonSprig } from "./RoomArt";
@@ -51,13 +52,13 @@ function useLocalDay() {
 function ReadingDesk({
   reading,
   loading,
-  failed,
+  retryBooks,
   nextShelf,
   asleep,
 }: {
   reading: Book[];
   loading: boolean;
-  failed: boolean;
+  retryBooks?: () => Promise<unknown>;
   nextShelf: string | null;
   asleep: boolean;
 }) {
@@ -125,8 +126,8 @@ function ReadingDesk({
         </div>
         {loading ? (
           <p role="status">読書記録を読み込み中…</p>
-        ) : failed ? (
-          <p role="status">本棚を読み込めませんでした。</p>
+        ) : retryBooks ? (
+          <LoadError onRetry={retryBooks}>本棚を読み込めませんでした</LoadError>
         ) : book ? (
           <>
             <div className="room-title" aria-live="polite" aria-atomic="true">
@@ -188,7 +189,7 @@ function ReadingDesk({
 }
 
 export default function ReadingRoom() {
-  const { data: books, isLoading, error } = useGetBooks();
+  const { data: books, isLoading, error, refetch } = useGetBooks();
   const now = useLocalDay();
   const recent = [...(books ?? [])]
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
@@ -224,7 +225,7 @@ export default function ReadingRoom() {
       <ReadingDesk
         reading={reading}
         loading={isLoading}
-        failed={Boolean(error && !books)}
+        retryBooks={error && !books ? refetch : undefined}
         nextShelf={nextShelf}
         asleep={now.getHours() >= 22 || now.getHours() < 6}
       />

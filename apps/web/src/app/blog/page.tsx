@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Form from "next/form";
 import MastIcon from "@/components/layout/MastIcon";
+import { LoadError } from "@/components/ui/Recovery";
 import { binding, NightDesk } from "@/components/blog/JournalArt";
 import { categoryIcons } from "@/components/blog/categoryIcons";
 import "./journal.css";
@@ -316,21 +317,19 @@ export default async function BlogPage({ searchParams }: Props) {
               <EmptySearch failed={Boolean(error)} keyword={keyword} />
             )}
           </section>
-        ) : featuredPost ? null : (
+        ) : featuredPost ? null : configured && error ? (
+          <LoadError>記事を読み込めませんでした</LoadError>
+        ) : (
           <div className="mt-10 rounded-2xl border border-[#293630]/10 bg-[#eeece5] px-6 py-9 text-center sm:px-12 sm:py-12">
             <RiArticleLine
               className="mx-auto text-3xl text-[#718078]"
               aria-hidden="true"
             />
             <h2 className="mt-5 font-serif-jp text-xl font-medium">
-              {configured && error
-                ? "記事を取得できませんでした"
-                : "記事を準備しています"}
+              記事を準備しています
             </h2>
             <p className="mx-auto mt-3 max-w-130 text-sm leading-7 text-[#647069]">
-              {configured && error
-                ? "時間をおいてお試しください。"
-                : "記事の公開準備を進めています。"}
+              記事の公開準備を進めています。
             </p>
           </div>
         )}

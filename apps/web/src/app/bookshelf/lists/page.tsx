@@ -14,13 +14,19 @@ import { useGetBooks } from "../hooks/useGetBooks";
 import { authFetcher } from "@/lib/fetcher";
 import type { ReadingList } from "@/types/readingList";
 import { ReadingListCardsSkeleton } from "@/components/ui/LoadingSkeleton";
+import { LoadError } from "@/components/ui/Recovery";
 
 export default function ReadingListsPage() {
   const queryClient = useQueryClient();
   const [title, setTitle] = useState("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const { data: books = [], isLoading: isBooksLoading } = useGetBooks();
-  const { data: lists = [], isLoading } = useQuery({
+  const { data: books } = useGetBooks();
+  const {
+    data: lists = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ["reading-lists"],
     queryFn: () => authFetcher<ReadingList[]>("/reading-lists"),
   });
@@ -36,7 +42,7 @@ export default function ReadingListsPage() {
       queryClient.invalidateQueries({ queryKey: ["reading-lists"] });
     },
   });
-  const favoriteCount = books.filter((book) => book.isFavorite).length;
+  const favoriteCount = books?.filter((book) => book.isFavorite).length;
 
   return (
     <main className="mx-auto max-w-265 px-5 pb-24 pt-6 text-[#293630] sm:px-8 sm:pt-10">
@@ -82,7 +88,7 @@ export default function ReadingListsPage() {
               お気に入り
             </h2>
             <p className="mt-1 text-xs tabular-nums text-[#795b55]">
-              {isBooksLoading ? "—" : `${favoriteCount}冊`}
+              {favoriteCount === undefined ? "—" : `${favoriteCount}冊`}
             </p>
           </div>
           <RiArrowRightLine
@@ -115,10 +121,15 @@ export default function ReadingListsPage() {
           </Link>
         ))}
       </section>
-      {!isLoading && lists.length === 0 && (
-        <p className="mt-4 text-sm leading-6 text-[#526158]">
-          まだ自分で作ったリストはありません。
-        </p>
+      {isError && !lists.length ? (
+        <LoadError onRetry={refetch}>リストを読み込めませんでした</LoadError>
+      ) : (
+        !isLoading &&
+        lists.length === 0 && (
+          <p className="mt-4 text-sm leading-6 text-[#526158]">
+            まだ自分で作ったリストはありません。
+          </p>
+        )
       )}
       {isCreateDialogOpen && (
         <div

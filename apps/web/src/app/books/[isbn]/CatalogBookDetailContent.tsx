@@ -12,6 +12,7 @@ import BookReadingRecordActions from "@/components/ui/BookReadingRecordActions";
 import ReadingListControls from "@/components/ui/ReadingListControls";
 import LoginButton from "@/components/ui/LoginButton";
 import { BookReadingRecordSkeleton } from "@/components/ui/LoadingSkeleton";
+import { LoadError } from "@/components/ui/Recovery";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useGetBookByIsbn } from "@/app/bookshelf/hooks/useGetBookByIsbn";
 import { useDeleteBook } from "@/app/bookshelf/hooks/useDeleteBook";
@@ -46,6 +47,7 @@ const CatalogBookDetailContent = ({
     data: book,
     isLoading: isBookLoading,
     isError: isBookError,
+    refetch,
   } = useGetBookByIsbn(isbn, {
     enabled: Boolean(user),
   });
@@ -86,9 +88,7 @@ const CatalogBookDetailContent = ({
       {isRecordLoading ? (
         <BookReadingRecordSkeleton />
       ) : user && isBookError ? (
-        <p className="mt-4 border-t border-[#344941]/15 pt-4 text-sm text-[#526158]">
-          読書記録を取得できませんでした。
-        </p>
+        <LoadError onRetry={refetch}>読書記録を読み込めませんでした</LoadError>
       ) : user && book ? (
         <>
           <BookReadingRecord book={book} />

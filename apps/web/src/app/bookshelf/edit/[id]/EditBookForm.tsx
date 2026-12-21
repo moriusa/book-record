@@ -11,6 +11,7 @@ import BookFormFields, {
 } from "@/components/ui/BookFormFields";
 import BookRecordSummary from "@/components/ui/BookRecordSummary";
 import ReadingLoader from "@/components/ui/ReadingLoader";
+import { LoadError } from "@/components/ui/Recovery";
 import { useUpdateBook } from "./hooks/useUpdateBook";
 import { useRouter } from "next/navigation";
 import { Book } from "@/types/book";
@@ -30,6 +31,7 @@ const EditBookForm = ({ id }: Props) => {
     data: book,
     isPending,
     isError,
+    refetch,
   } = useQuery({
     queryKey: ["book", id],
     queryFn: () => authFetcher<Book>(`/books/${id}`),
@@ -81,7 +83,7 @@ const EditBookForm = ({ id }: Props) => {
 
   if (isError || !book) {
     return (
-      <p className="text-sm text-[#75817b]">本の情報を取得できませんでした。</p>
+      <LoadError onRetry={refetch}>本の情報を読み込めませんでした</LoadError>
     );
   }
 

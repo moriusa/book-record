@@ -11,9 +11,15 @@ import BookTenShareActions from "./BookTenShareActions";
 import { useGetCollections } from "./hooks/useGetCollections";
 import { getBookAuthorLabel } from "@/lib/getBookAuthorLabel";
 import ReadingLoader from "@/components/ui/ReadingLoader";
+import { LoadError } from "@/components/ui/Recovery";
 
 export default function BookCollectionsPage() {
-  const { data: collections = [], isLoading, error } = useGetCollections();
+  const {
+    data: collections = [],
+    isLoading,
+    error,
+    refetch,
+  } = useGetCollections();
   const collection = collections[0];
 
   return (
@@ -39,9 +45,7 @@ export default function BookCollectionsPage() {
           <ReadingLoader size="section">本10選を開いています</ReadingLoader>
         </div>
       ) : error ? (
-        <p className="mt-8 text-sm text-[#526158]">
-          10選を取得できませんでした。
-        </p>
+        <LoadError onRetry={refetch}>本10選を読み込めませんでした</LoadError>
       ) : collections.length === 0 ? (
         <div className="border-b border-[#344941]/15 px-4 py-10 text-center sm:py-14">
           <span className="mx-auto grid size-12 place-items-center rounded-full bg-[#e8ece1] text-2xl text-[#43584e]">

@@ -413,18 +413,10 @@
   width: 7rem;
   margin: 0 auto 1rem;
 }
-.finder-empty,
-.finder-error {
+.finder-empty {
   text-align: center;
   padding: 2rem var(--edge);
   text-wrap: pretty;
-}
-.finder-error button {
-  display: block;
-  margin: 0.75rem auto;
-  min-height: 44px;
-  padding: 0 1.25rem;
-  border: 1px solid;
 }
 .finder-dialog {
   width: min(26rem, 94vw);
