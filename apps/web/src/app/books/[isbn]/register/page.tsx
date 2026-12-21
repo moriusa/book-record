@@ -20,7 +20,7 @@ const Page = async ({ params }: Props) => {
   }
 
   return (
-    <main className="record-form">
+    <div className="record-form">
       <BookRecordHeader
         title="本棚に追加する"
         backHref={`/books/${isbn}`}
@@ -38,7 +38,7 @@ const Page = async ({ params }: Props) => {
         />
         <AddBookForm bookData={book} />
       </div>
-    </main>
+    </div>
   );
 };
 

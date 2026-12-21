@@ -9,7 +9,7 @@ const Page = async ({ params }: Props) => {
   const { id } = await params;
 
   return (
-    <main className="record-form">
+    <div className="record-form">
       <BookRecordHeader
         title="読書記録を編集"
         backHref="/bookshelf"
@@ -17,7 +17,7 @@ const Page = async ({ params }: Props) => {
       />
 
       <EditBookForm key={id} id={id} />
-    </main>
+    </div>
   );
 };
 
