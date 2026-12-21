@@ -715,8 +715,17 @@ a.book-author:hover {
   outline-color: #fff5d9;
 }
 .book-part-record {
+  --inset-left: 1.875rem;
+  --inset-right: 1.125rem;
+  --seal-size: 6.75rem;
+  --foil: #ffdb93;
+  --sky: var(--status-reading);
+  --water: #54887c;
+  --ridge: #396b61;
+  --shore: #062723;
+  container-type: inline-size;
   position: relative;
-  padding: 1.25rem 1.125rem 1.125rem 1.875rem;
+  padding: 1.25rem var(--inset-right) 1.125rem var(--inset-left);
   background: var(--leaf);
   border: 1px solid #c8b58f;
   border-radius: 3px 7px 7px 3px;
@@ -733,32 +742,68 @@ a.book-author:hover {
   border-radius: 3px 0 0 3px;
   border-right: 1px dashed #dec18d;
   box-shadow: 3px 0 var(--night);
+  z-index: 1;
 }
-.book-part-record .book-part-heading,
-.journal-rating {
-  padding-right: 5.5rem;
+.book-part-record:has([data-status="COMPLETED"]) {
+  --sky: var(--status-completed);
+  --water: #ba7762;
+  --ridge: #885260;
+  --shore: #301f31;
+}
+.book-part-record:has([data-status="WANT_TO_READ"]) {
+  --sky: var(--status-want);
+  --water: #688baa;
+  --ridge: #475e80;
+  --shore: #142640;
+}
+.book-part-record:has([data-status="ON_HOLD"]) {
+  --sky: var(--status-hold);
+  --water: #8c82a5;
+  --ridge: #665a80;
+  --shore: #231e3b;
+}
+.book-part-record:has(.journal-band) {
+  padding-top: 0;
+}
+.book-part-record:has(.journal-band) .book-part-heading,
+.journal-band {
+  margin-inline: calc(-1 * var(--inset-left)) calc(-1 * var(--inset-right));
+  background: var(--sky);
+  color: #fff6db;
+}
+.book-part-record:has(.journal-band) .book-part-heading {
+  border-radius: 3px 6px 0 0;
+  padding: 1.15rem calc(var(--inset-right) + var(--seal-size) + 0.375rem) 0
+    var(--inset-left);
+}
+.book-part-record:has(.journal-band) .book-part-heading svg {
+  color: var(--foil);
+}
+.journal-band {
+  position: relative;
+  box-shadow: 0 -1px var(--sky);
+}
+.journal-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--seal-size);
+  gap: 0.45rem;
+  padding-inline: var(--inset-left) var(--inset-right);
 }
 .journal-seal {
-  position: absolute;
-  top: 0.875rem;
-  right: 0.875rem;
-  width: 5.25rem;
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  margin-top: -1.8rem;
+  width: var(--seal-size);
   aspect-ratio: 1;
-  color: #315e52;
-  border: 1px solid;
-  outline: 1px solid;
-  outline-offset: -4px;
-  border-radius: 50%;
-  transform: rotate(7deg);
+  color: var(--foil);
+  position: relative;
 }
-.journal-seal[data-status="COMPLETED"] {
-  color: #a04932;
-}
-.journal-seal[data-status="ON_HOLD"] {
-  color: #875f2d;
-}
-.journal-seal[data-status="WANT_TO_READ"] {
-  color: #495e80;
+.journal-rim {
+  color: var(--foil);
+  position: absolute;
+  inset: 0;
+  width: 100%;
 }
 .journal-seal dd {
   height: 100%;
@@ -766,49 +811,147 @@ a.book-author:hover {
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  font: 600 0.75rem/1.4 var(--font-literary);
+  font: 600 0.875rem/1.4 var(--font-literary);
+  color: #fff6db;
 }
 .journal-seal .shelf-stamp {
-  width: 2.125rem;
+  width: 40%;
   aspect-ratio: 1;
-  background: currentColor;
+  background: var(--foil);
   mask: url("/shelf-stamps.webp") no-repeat;
   mask-size: 500% 100%;
 }
-.journal dt,
-.journal-rating dd,
-.journal-date {
-  color: #526158;
-  font-size: 0.8125rem;
+.journal-seal dd:has(time) {
+  padding-bottom: 0.1875rem;
+}
+.journal-seal:has(time) .shelf-stamp {
+  width: 31%;
+}
+.journal-seal time {
+  font: 500 0.75rem/1.4 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--foil);
 }
 .journal-rating {
-  min-height: 3.375rem;
-  margin-top: 0.875rem;
+  grid-column: 1;
+  grid-row: 1;
+  padding-top: 0.95rem;
+  font-size: 0.8125rem;
+}
+.journal-rating dt {
+  color: #ebe3cf;
+  text-wrap: balance;
 }
 .journal-rating dd,
-.journal-date,
 .journal-stars {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.375rem;
 }
 .journal-rating dd {
   flex-wrap: wrap;
   margin-top: 0.25rem;
+  min-height: 1.25rem;
 }
 .journal-stars {
-  color: #a36314;
+  color: var(--foil);
+  max-width: 100%;
   font-size: 1.1875rem;
   gap: 0.125rem;
 }
-.journal-date {
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.05em;
+.journal-stars svg {
+  min-width: 0;
+}
+.journal-moon {
+  position: absolute;
+  bottom: 3.5rem;
+  left: calc(var(--inset-left) + 9.5rem);
+  width: calc(100cqw - 10rem - var(--seal-size));
+  height: 5.75rem;
+  color: var(--foil);
+}
+.journal-horizon {
+  overflow: hidden;
+  height: clamp(2.875rem, 16cqw, 4rem);
+  color: var(--shore);
+  border-bottom: 2px solid #c6a365;
+}
+.journal-horizon svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 .journal-note {
-  margin-top: 0.875rem;
-  border-top: 3px double var(--rule);
   padding-top: 0.875rem;
+}
+@container (width < 17rem) {
+  .journal-moon {
+    display: none;
+  }
+  .journal-stars {
+    font-size: 1rem;
+  }
+}
+@container (width < 15rem) {
+  .book-part-record:has(.journal-band) .book-part-heading {
+    padding-right: var(--inset-right);
+  }
+  .journal-seal {
+    margin-top: 0;
+  }
+  .journal-summary {
+    padding-top: 0.5rem;
+    align-items: center;
+  }
+  .journal-rating {
+    padding-top: 0;
+  }
+}
+@container (width < 13rem) {
+  .journal-band .journal-summary,
+  .book-part-record .journal-buttons {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .journal-seal {
+    grid-column: 1;
+    justify-self: center;
+  }
+  .journal-rating {
+    grid-row: 2;
+    text-align: center;
+  }
+  .journal-rating dd {
+    justify-content: center;
+  }
+  .journal-remove {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .book-part-record:has(h2:target) .journal-seal {
+    animation: journal-impress 420ms ease-out;
+  }
+  .book-part-record:has(h2:target) .journal-rim .journal-glint {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: journal-glint 450ms 240ms ease-out backwards;
+  }
+}
+@keyframes journal-impress {
+  0% {
+    transform: scale(1.08) rotate(-6deg);
+  }
+  42% {
+    transform: scale(0.94) rotate(2deg);
+  }
+}
+@keyframes journal-glint {
+  from {
+    transform: scale(0);
+  }
+  60% {
+    transform: scale(1.18);
+  }
 }
 .journal-note dt {
   color: var(--night);
@@ -874,10 +1017,9 @@ a.book-author:hover {
 }
 @media (width < 23rem) {
   .book-part-record {
-    padding-inline: 1.5rem 0.75rem;
-  }
-  .journal-stars {
-    font-size: 1rem;
+    --inset-left: 1.5rem;
+    --inset-right: 0.75rem;
+    --seal-size: 6rem;
   }
   .journal-buttons {
     gap: 0.375rem;

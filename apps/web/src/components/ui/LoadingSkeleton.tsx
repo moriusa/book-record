@@ -51,8 +51,8 @@ export function BookshelfSkeleton({
 function BookReadingRecordPlaceholder() {
   return (
     <div aria-hidden="true">
-      <div className={`${block} journal-seal`} />
-      <div className="journal-rating">
+      <div className={`${block} float-right -mt-8 size-20 rounded-full!`} />
+      <div className="mt-4 min-h-20">
         <div className={`${block} h-4 w-20`} />
         <div className={`${block} mt-2 h-5 w-28`} />
       </div>
