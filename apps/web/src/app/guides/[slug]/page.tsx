@@ -20,6 +20,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: guide.title,
     description: guide.description,
     path: `/guides/${guide.slug}`,
+    image: {
+      url: `/share/guide-${guide.slug}`,
+      alt: `${guide.title}｜つみほんの使い方`,
+    },
   });
 }
 

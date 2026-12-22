@@ -46,6 +46,10 @@ export async function generateMetadata({
       title: page === 1 ? title : `${title}（${page}ページ目）`,
       description: `${category.description}にまつわる記事を紹介します。`,
       path: getBlogPageHref(`/blog/category/${category.slug}`, page),
+      image: {
+        url: `/share/blog-${category.slug}`,
+        alt: `${category.name}｜${category.description}｜つみほんブログ`,
+      },
     }),
     robots: { index: !error && posts.length > 0, follow: true },
   };

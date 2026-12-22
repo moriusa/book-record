@@ -15,6 +15,10 @@ export const metadata = publicPageMetadata({
   title: "更新履歴",
   description: "つみほんの新機能、改善、修正のお知らせです。",
   path: "/updates",
+  image: {
+    url: "/share/updates",
+    alt: "つみほんの更新履歴｜看板猫がお知らせの手紙を届けます",
+  },
 });
 
 type UpdateKind = "新機能" | "改善" | "修正";

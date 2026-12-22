@@ -20,7 +20,7 @@ const paper = "#fff0c6";
 const red = "#d16741";
 const ink = "#10292e";
 
-const scenes = {
+export const scenes = {
   "familiar-reader": (
     <g>
       <path fill={paper} d="M64 157h120v24H64zM72 131h112v24H72z" />

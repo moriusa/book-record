@@ -13,7 +13,7 @@ function Librarian() {
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <Tail d="M30 102C89 110 58 34 87 34c17 0 12 20 5 21" />
+      <Tail length={133.5} d="M30 102C89 110 58 34 87 34c17 0 12 20 5 21" />
       <path
         fill="#102829"
         stroke="#e6cf9f"

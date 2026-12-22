@@ -12,6 +12,10 @@ export const metadata = publicPageMetadata({
   description:
     "本の探し方、登録方法、本棚の整理など、つみほんの機能と使い方を紹介します。",
   path: "/guides",
+  image: {
+    url: "/share/guides",
+    alt: "つみほんの使い方｜眼鏡の看板猫が読書机で本を開く案内図",
+  },
 });
 
 const guideGroups: { id: string; title: string; icons: Guide["icon"][] }[] = [

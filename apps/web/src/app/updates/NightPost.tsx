@@ -6,14 +6,14 @@ import {
 } from "@/components/ui/BookshopCat";
 import styles from "./updates.module.css";
 
-function Courier() {
+export function Courier() {
   return (
     <g
       transform="translate(171 55) scale(1.48)"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <Tail d="M31 113C82 122 55 62 78 62c10 0 11 10 6 14" />
+      <Tail length={102.2} d="M31 113C82 122 55 62 78 62c10 0 11 10 6 14" />
       <path
         fill="#102829"
         stroke="#e6cf9f"

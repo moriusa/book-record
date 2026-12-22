@@ -57,6 +57,10 @@ export async function generateMetadata({
     description:
       "つみほんの読書記録、積読、本棚づくりにまつわる記事をお届けします。",
     path: getBlogPageHref("/blog", page),
+    image: {
+      url: "/share/blog",
+      alt: "つみほんブログ｜看板猫を乗せて星空を走る夜汽車",
+    },
   });
 }
 
