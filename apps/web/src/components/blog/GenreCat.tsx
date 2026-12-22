@@ -54,7 +54,7 @@ function Mitt({ x, y, tilt = 0 }: { x: number; y: number; tilt?: number }) {
 function LadderClimber() {
   return (
     <>
-      <Tail d="M250 146c39 12 51 3 54-18q2-16 12-12" />
+      <Tail length={88.4} d="M250 146c39 12 51 3 54-18q2-16 12-12" />
       <path
         fill={fur}
         stroke={edge}
@@ -93,7 +93,7 @@ function LadderClimber() {
 function FeatherChaser() {
   return (
     <>
-      <Tail d="M264 150q34 11 40-16t15-19" />
+      <Tail length={79.5} d="M264 150q34 11 40-16t15-19" />
       <path
         fill={fur}
         stroke={edge}
@@ -123,7 +123,7 @@ function FeatherChaser() {
 function SandWatcher() {
   return (
     <>
-      <Tail d="M275 146q32-2 30-32c-1-19-13-17-15-9" />
+      <Tail length={78.4} d="M275 146q32-2 30-32c-1-19-13-17-15-9" />
       {/* One side-on silhouette, including the paw, with the far leg tucked behind. */}
       <path
         fill={fur}
@@ -151,7 +151,7 @@ function SandWatcher() {
 function PageTurner() {
   return (
     <>
-      <Tail d="M271 139q20 2 25-17t22-8" />
+      <Tail length={63.1} d="M271 139q20 2 25-17t22-8" />
       <path
         fill={fur}
         stroke={edge}
@@ -190,7 +190,7 @@ function LibrarySentinel() {
         d="M187 141h106v9H187Zm9 9h88v12h-88Zm-12 12h111v8H184Z"
       />
       <path fill="#b3925d" d="M194 150h92v3h-92Zm0 10h92v3h-92Z" />
-      <Tail d="M261 129q43-6 42 16t15 15" />
+      <Tail length={79.8} d="M261 129q43-6 42 16t15 15" />
       <path
         fill={fur}
         stroke={edge}
@@ -218,7 +218,7 @@ function LibrarySentinel() {
 function LensInspector() {
   return (
     <>
-      <Tail d="M260 152q38 10 45-16t12-19" />
+      <Tail length={80.4} d="M260 152q38 10 45-16t12-19" />
       <path
         fill={fur}
         stroke={edge}
@@ -276,7 +276,7 @@ function TeaDreamer() {
 function ShopGreeter() {
   return (
     <>
-      <Tail d="M263 156q41 9 48-22" />
+      <Tail length={60.2} d="M263 156q41 9 48-22" />
       <path
         fill={fur}
         stroke={edge}

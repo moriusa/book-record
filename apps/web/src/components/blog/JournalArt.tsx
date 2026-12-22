@@ -4,7 +4,7 @@ import BookshopCat, { RiversideCat } from "@/components/ui/BookshopCat";
 
 export type Genre = (typeof blogCategories)[number];
 
-const colors = {
+export const genreColors = {
   bookshelf: "#15493d",
   "reading-log": "#63384b",
   "reading-habits": "#304764",
@@ -20,7 +20,7 @@ export function genreFor(names?: readonly string[]) {
 }
 
 export function binding(genre?: Genre) {
-  return { "--cloth": colors[genre?.slug ?? "tsumihon"] } as CSSProperties;
+  return { "--cloth": genreColors[genre?.slug ?? "tsumihon"] } as CSSProperties;
 }
 
 const landscapes = [

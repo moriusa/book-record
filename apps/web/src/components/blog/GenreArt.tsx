@@ -222,17 +222,6 @@ const scenes = {
         <Bindings x={0} y={0} />
       </g>
       <path fill={ink} stroke={gold} strokeWidth="2" d="M57 45h114v25H57Z" />
-      <text
-        x="114"
-        y="63"
-        fill={page}
-        fontSize="15"
-        textAnchor="middle"
-        letterSpacing="3"
-        fontFamily="var(--font-literary)"
-      >
-        つみほん
-      </text>
       {Array.from({ length: 7 }, (_, i) => (
         <path
           key={i}
@@ -244,7 +233,31 @@ const scenes = {
   ),
 } satisfies Record<Genre["slug"], React.ReactElement>;
 
-export default function GenreArt({ genre }: { genre: Genre }) {
+export default function GenreArt({
+  genre,
+  print = false,
+}: {
+  genre: Genre;
+  print?: boolean;
+}) {
+  const sign = print ? (
+    <g>
+      <Star x={114} y={57} size={0.85} />
+      <path stroke={gold} d="M68 57h31m30 0h31" />
+    </g>
+  ) : (
+    <text
+      x="114"
+      y="63"
+      fill={page}
+      fontSize="15"
+      textAnchor="middle"
+      letterSpacing="3"
+      fontFamily="var(--font-literary)"
+    >
+      つみほん
+    </text>
+  );
   const slug = genre.slug;
   const mirror = [
     "reading-log",
@@ -286,6 +299,7 @@ export default function GenreArt({ genre }: { genre: Genre }) {
 
         <g transform={slug === "tsumihon" ? "translate(8 0)" : undefined}>
           {scenes[slug]}
+          {slug === "tsumihon" && sign}
         </g>
         <GenreCat slug={slug} />
       </g>
