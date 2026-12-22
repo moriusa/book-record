@@ -81,18 +81,28 @@ export function Head({
   );
 }
 
-export function Tail({ d, rim = 16 }: { d: string; rim?: number }) {
+// Server-side SVG rasterizers can ignore pathLength. For poses used on
+// social cards, supply the measured path length in viewBox units as well.
+export function Tail({
+  d,
+  rim = 16,
+  length = 100,
+}: {
+  d: string;
+  rim?: number;
+  length?: number;
+}) {
   return (
     <g fill="none">
       <path d={d} stroke="#dbc596" strokeWidth={rim} />
       <path d={d} stroke={ink} strokeWidth="14" />
       <path
         d={d}
-        pathLength="100"
+        pathLength={length}
         stroke={cream}
         strokeWidth="14"
-        strokeDasharray="16 100"
-        strokeDashoffset="-84"
+        strokeDasharray={`${length * 0.16} ${length}`}
+        strokeDashoffset={-length * 0.84}
       />
     </g>
   );
@@ -622,10 +632,10 @@ function NightOrnaments() {
   );
 }
 
-function KeeperCat() {
+export function KeeperCat() {
   return (
     <>
-      <Tail d="M140 125C190 130 167 75 201 75Q219 75 216 92" />
+      <Tail length={114.8} d="M140 125C190 130 167 75 201 75Q219 75 216 92" />
       <g transform="translate(38 134)">
         <Volume color="#376254" />
       </g>
