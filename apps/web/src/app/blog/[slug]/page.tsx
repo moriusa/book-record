@@ -7,6 +7,7 @@ import "../journal.css";
 import "./article.css";
 import BlogTableSizing from "@/components/blog/BlogTableSizing";
 import type { Metadata } from "next";
+import { publicPageMetadata } from "@/lib/publicPageMetadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import AdSenseBlogFooter from "@/components/blog/AdSenseBlogFooter";
@@ -194,28 +195,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { url, image } = articleLinks(post.id);
   const description =
     post.description || "読書と本棚について、つみほんからお届けします。";
-  return {
+  return publicPageMetadata({
     title: post.title,
     description,
-    alternates: { canonical: url },
-    openGraph: {
-      type: "article",
-      locale: "ja_JP",
-      siteName: "つみほん",
-      title: post.title,
-      description,
-      url,
-      images: [{ url: image, width: 1200, height: 630, alt: post.title }],
+    path: url,
+    image: { url: image, alt: `${post.title}｜つみほんブログ` },
+    kind: {
       publishedTime: post.publishedAt ?? post.createdAt,
       modifiedTime: post.revisedAt ?? post.updatedAt,
     },
-    twitter: {
-      card: "summary_large_image",
-      title: post.title,
-      description,
-      images: [image],
-    },
-  };
+  });
 }
 
 export default async function BlogPostPage({ params }: Props) {

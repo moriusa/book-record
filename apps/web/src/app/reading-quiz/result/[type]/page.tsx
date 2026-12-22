@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { publicPageMetadata } from "@/lib/publicPageMetadata";
 import type { CSSProperties } from "react";
 import { RiRestartLine } from "react-icons/ri";
 import MastIcon from "@/components/layout/MastIcon";
@@ -24,25 +25,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = `${result.name}｜読書タイプ診断`;
   const description = result.description;
   const url = `/reading-quiz/result/${result.slug}`;
-  const image = { url: `${url}/opengraph-image`, alt: result.name };
-
   return {
-    title,
-    description,
-    alternates: { canonical: url },
+    ...publicPageMetadata({
+      title,
+      description,
+      path: url,
+      image: {
+        url: `${url}/opengraph-image`,
+        alt: `読書タイプ診断｜${result.name}。${result.habit}`,
+      },
+    }),
     robots: { index: false, follow: true },
-    openGraph: {
-      title,
-      description,
-      url,
-      images: [{ ...image, width: 1200, height: 630, type: "image/png" }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: [image],
-    },
   };
 }
 

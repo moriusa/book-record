@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { shareMetadata } from "@/lib/publicPageMetadata";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { siteUrl } from "@/lib/siteUrl";
 import "./globals.css";
@@ -29,28 +30,11 @@ export const metadata: Metadata = {
     template: "%s｜つみほん",
   },
   description: siteDescription,
-  openGraph: {
-    type: "website",
-    locale: "ja_JP",
-    siteName: "つみほん",
+  ...shareMetadata({
     title: siteTitle,
     description: siteDescription,
-    url: "/",
-    images: [
-      {
-        url: "/opengraph-image",
-        width: 1200,
-        height: 630,
-        alt: "つみほん - 読みたい本も、読んだ本も、ひとつの本棚に。",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: siteTitle,
-    description: siteDescription,
-    images: ["/opengraph-image"],
-  },
+    path: "/",
+  }),
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
