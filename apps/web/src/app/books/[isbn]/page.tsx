@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { publicPageMetadata } from "@/lib/publicPageMetadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import BookDetailSection, {
@@ -10,6 +11,7 @@ import {
 } from "@/lib/getAmazonBookUrl";
 import { getBookDetailsByIsbn } from "@/lib/getBookDetailsByIsbn";
 import { isValidIsbn } from "@/lib/isValidIsbn";
+import { bookDescription } from "./bookDescription";
 import CatalogBookDetailContent from "./CatalogBookDetailContent";
 
 type Props = {
@@ -29,30 +31,23 @@ export const generateMetadata = async ({
     };
   }
 
-  const description =
-    book.itemCaption?.replace(/\s+/g, " ").slice(0, 120) ??
-    `${book.author}著${book.publisherName ? `、${book.publisherName}` : ""}。`;
-
+  const description = bookDescription(book);
+  const url = `/books/${isbn}`;
+  const image = {
+    url: `${url}/opengraph-image`,
+    alt: [`『${book.title}』`, book.author?.trim(), "つみほん"]
+      .filter(Boolean)
+      .join("｜"),
+  };
   return {
-    title: book.title,
-    description,
+    ...publicPageMetadata({
+      title: book.title,
+      description,
+      path: url,
+      image,
+      kind: "book",
+    }),
     robots: isValidIsbn(isbn) ? undefined : { index: false },
-    alternates: { canonical: `/books/${isbn}` },
-    openGraph: {
-      type: "book",
-      title: book.title,
-      description,
-      url: `/books/${isbn}`,
-      images: book.largeImageUrl
-        ? [{ url: book.largeImageUrl, alt: book.title }]
-        : undefined,
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: book.title,
-      description,
-      images: book.largeImageUrl ? [book.largeImageUrl] : undefined,
-    },
   };
 };
 
