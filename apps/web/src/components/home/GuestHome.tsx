@@ -1,4 +1,4 @@
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { preload } from "react-dom";
 import Link from "next/link";
 import { RiArrowRightLine } from "react-icons/ri";
@@ -268,9 +268,54 @@ export default function GuestHome({
 }: GuestHomeProps) {
   preload("/reading-shelf.webp", { as: "image", fetchPriority: "high" });
 
+  const opening = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const section = opening.current;
+    const shelf = section?.querySelector<HTMLElement>(".sample-shelf");
+    if (!section || !shelf) return;
+
+    // Ignore height-only changes from mobile browser chrome. Re-read the
+    // responsive layout on rotation or a change in the available width.
+    const properties = [
+      "--opening-top",
+      "--opening-gap",
+      "--opening-description",
+      "--opening-actions",
+      "--opening-kicker",
+      "--opening-heading",
+      "--opening-note",
+    ];
+    const clear = () => {
+      for (const name of properties) section.style.removeProperty(name);
+      section.style.removeProperty("--opening-shelf");
+    };
+    let width = 0;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width === width) return;
+      width = entry.contentRect.width;
+      clear();
+      if (!window.matchMedia("(max-width: 799px)").matches) return;
+      const styles = getComputedStyle(section);
+      // Explicitly keep the CSS fallback when the taller layout has no override.
+      const values = properties.map(name => styles.getPropertyValue(name) || "initial");
+      const maxWidth = getComputedStyle(shelf).maxWidth;
+      properties.forEach((name, i) => section.style.setProperty(name, values[i]));
+      section.style.setProperty("--opening-shelf", maxWidth);
+    });
+    observer.observe(section);
+    return () => {
+      observer.disconnect();
+      clear();
+    };
+  }, []);
+
   return (
     <div className="guest-home">
-      <section className="guest-opening" aria-labelledby="guest-title">
+      <section
+        ref={opening}
+        className="guest-opening"
+        aria-labelledby="guest-title"
+      >
         <div className="guest-title">
           <TitleOrnament />
           <p>読書記録・積読管理アプリ</p>
