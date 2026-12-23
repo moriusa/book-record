@@ -300,6 +300,14 @@
       env(safe-area-inset-left);
     box-shadow: 0 -3px 12px rgb(40 28 8 / 7%);
   }
+  /* Keep the page behind the dock covered while iOS retracts its toolbar. */
+  .site-nav::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 100%;
+    background: inherit;
+  }
   .site-nav > * {
     flex-direction: column;
     gap: 2px;
