@@ -251,13 +251,152 @@
   margin-top: 1rem;
 }
 
-.blog-content a:not(.blog-rakuten-embed-link, .chapter-return) {
+.blog-content a:not(.blog-rakuten-embed-link, .chapter-return, .article-link > a) {
   color: #165145;
   text-decoration: underline #ad814b;
   text-underline-offset: 0.23em;
 }
 .blog-content a:hover {
   text-decoration-color: currentColor;
+}
+
+.blog-content p:not(.article-link) > a:is(
+  [href="/reading-quiz"],
+  [href="https://tsumihon.com/reading-quiz"]
+):not(:has(img)) {
+  font-weight: 600;
+  background: url("/blog/reader-cards.svg") left center / 1.8em auto no-repeat;
+  padding-left: 2em;
+}
+
+.article-link {
+  container: article-link / inline-size;
+}
+.article-link > a {
+  display: grid;
+  align-items: center;
+  line-height: 1.55;
+  text-decoration: none;
+  border-radius: 0.75rem;
+  box-shadow: 0 3px 0 #50381718;
+}
+.article-link-kicker {
+  display: block;
+  font: 600 0.8rem/1.5 "Noto Sans JP", sans-serif;
+  letter-spacing: 0.1em;
+}
+.article-quiz > a {
+  color: var(--paper);
+  background: radial-gradient(ellipse at 80% 50%, #235658, transparent 63%),
+    linear-gradient(120deg, #113e38, #102d37);
+  outline: 1px solid #d9b47a;
+  outline-offset: -7px;
+  grid-template-columns: 57% 43%;
+  padding: 1.7rem 4cqi 1.75rem 6cqi;
+}
+.article-quiz > a::before {
+  content: "";
+  grid-area: 1 / 2 / 5 / 3;
+  width: 100%;
+  max-width: 19rem;
+  justify-self: center;
+  aspect-ratio: 310 / 260;
+  background: url("/blog/reader-cards.svg") center / contain no-repeat;
+}
+.article-quiz .article-link-kicker {
+  color: #ffda96;
+}
+.article-quiz-title {
+  margin-block: 0.4rem 0.55rem;
+  font: 700 clamp(1.25rem, 4cqi, 1.9rem)/1.4 var(--font-literary);
+}
+.article-quiz-copy {
+  font-size: clamp(0.875rem, 2.25cqi, 1rem);
+  line-height: 1.8;
+}
+.article-quiz-action,
+.article-next > a {
+  gap: 0.8em;
+  color: var(--pine);
+  font-weight: 600;
+}
+.article-quiz-action {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  margin-top: 1rem;
+  padding: 0.7rem 1.1rem;
+  font-size: 0.9rem;
+  text-wrap: balance;
+  background: #ffe1a4;
+  border-radius: 2rem;
+}
+.article-next > a {
+  grid-template-columns: min(15cqi, 5rem) 1fr auto;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  padding: 1rem 4cqi 1rem 2cqi;
+  font-family: var(--font-literary);
+}
+.article-next > a::before {
+  content: "";
+  background: url("/blog/letter-stamp.svg") center / contain no-repeat;
+  aspect-ratio: 100 / 68;
+}
+.article-next .article-link-kicker {
+  color: var(--rust);
+  margin-bottom: 0.25rem;
+}
+.article-next + .article-next {
+  margin-top: 0.75rem;
+}
+.article-quiz-action::after,
+.article-next > a::after {
+  content: "";
+  width: 1.2em;
+  height: 1em;
+  flex: none;
+  background: currentColor;
+  clip-path: polygon(
+    0 44%, 79% 44%, 50% 9%, 58% 0, 100% 50%,
+    58% 100%, 50% 91%, 79% 56%, 0 56%
+  );
+}
+@container article-link (width < 36rem) {
+  .article-quiz > a {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    padding: 1.25rem 1rem 1.5rem;
+    text-align: center;
+  }
+  .article-quiz > a::before {
+    grid-area: auto;
+    max-width: 10rem;
+    margin-bottom: 0.5rem;
+  }
+  .article-quiz-title {
+    font-size: clamp(1.1rem, 6.5cqi, 1.5rem);
+  }
+  .article-quiz-action {
+    justify-self: center;
+    padding-inline: 0.85rem;
+    font-size: 0.85rem;
+  }
+}
+.article-quiz > a:is(:hover, :focus-visible) .article-quiz-action {
+  background: #fff0c8;
+}
+.article-next > a:is(:hover, :focus-visible) {
+  border-color: var(--brass);
+  background: #fff5dd;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .article-link > a {
+    transition: transform 0.2s ease;
+  }
+  .article-link > a:hover {
+    transform: translateY(-2px);
+  }
 }
 .blog-content :is(ul, ol) {
   line-height: 1.85;

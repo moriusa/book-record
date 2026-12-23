@@ -20,6 +20,7 @@ import { adsenseBlogFooterSlot, adsensePublisherId } from "@/lib/adsense";
 import { getBlogPostDates } from "@/lib/blogPostDates";
 import { siteUrl } from "@/lib/siteUrl";
 import { renderRakutenProductEmbeds } from "@/lib/rakutenProductEmbeds";
+import { renderArticleLinks } from "@/lib/articleLinks";
 import {
   getBlogPost,
   getBlogPostIndex,
@@ -331,7 +332,7 @@ export default async function BlogPostPage({ params }: Props) {
         <div
           id="blog-article-content"
           className="blog-content col-start-1 min-w-0 pt-8 sm:pt-10"
-          dangerouslySetInnerHTML={{ __html: articleBody }}
+          dangerouslySetInnerHTML={{ __html: renderArticleLinks(articleBody) }}
         />
         {hasTables && <BlogTableSizing key={post.id} />}
         {articleBody !== html && (
