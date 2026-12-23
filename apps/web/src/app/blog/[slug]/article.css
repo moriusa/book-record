@@ -260,13 +260,26 @@
   text-decoration-color: currentColor;
 }
 
-.blog-content p:not(.article-link) > a:is(
+.blog-content :is(p:not(.article-link), li, td) a:is(
+  [href="https://tsumihon.com"],
+  [href^="https://tsumihon.com/"],
+  [href^="/"]:not([href^="//"])
+):not(:has(img, svg), .article-link > a, .blog-rakuten-embed-link) {
+  font-weight: 600;
+  background: var(--link-icon, url("/blog/book-link.svg")) left center / 1.6em auto no-repeat;
+  padding-left: 1.8em;
+}
+.blog-content a:is(
   [href="/reading-quiz"],
   [href="https://tsumihon.com/reading-quiz"]
-):not(:has(img)) {
-  font-weight: 600;
-  background: url("/blog/reader-cards.svg") left center / 1.8em auto no-repeat;
-  padding-left: 2em;
+) {
+  --link-icon: url("/blog/reader-cards.svg");
+}
+.blog-content a:is([href="/"], [href="https://tsumihon.com"], [href="https://tsumihon.com/"]) {
+  --link-icon: url("/blog/kiosk-window.svg");
+}
+.blog-content a:is([href="/books/search"], [href="https://tsumihon.com/books/search"]) {
+  --link-icon: url("/blog/find-book.svg");
 }
 
 .article-link {
@@ -350,8 +363,58 @@
 .article-next + .article-next {
   margin-top: 0.75rem;
 }
+.article-service > a {
+  grid-template-columns: min(17cqi, 4.75rem) minmax(0, 1fr) auto;
+  gap: clamp(0.65rem, 3cqi, 1.35rem);
+  padding: 1rem 4cqi;
+  color: var(--paper);
+  background: linear-gradient(120deg, #174b45, #103237);
+  border: 1px solid var(--pine);
+  font: 700 clamp(1rem, 2.8cqi, 1.18rem)/1.6 var(--font-literary);
+  text-wrap: balance;
+  word-break: auto-phrase;
+}
+.article-service > a::before {
+  content: "";
+  aspect-ratio: 1.2;
+  background: url("/blog/book-link.svg") center / contain no-repeat;
+}
+.article-home > a {
+  outline: 1px solid #d9b47a;
+  outline-offset: -6px;
+}
+.article-home > a::before {
+  background-image: url("/blog/kiosk-window.svg");
+}
+.article-search > a {
+  color: var(--pine);
+  background: linear-gradient(115deg, #f1f5e9, #dfede6);
+  border-color: #94b1a0;
+}
+.article-search > a::before {
+  background-image: url("/blog/find-book.svg");
+}
+.article-book > a,
+.article-page > a {
+  width: fit-content;
+  max-width: 100%;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  padding: 0.75rem 1.1rem;
+  gap: 0.8rem;
+  font: 600 0.95rem/1.6 "Noto Sans JP", sans-serif;
+  border-radius: 0.6rem;
+}
+.article-service > a::after {
+  color: #ffdb91;
+}
+.article-search > a::after {
+  color: var(--pine);
+}
+.article-service > a:is(:hover, :focus-visible) {
+  box-shadow: 0 3px 0 #aa8144;
+}
 .article-quiz-action::after,
-.article-next > a::after {
+:is(.article-next, .article-service) > a::after {
   content: "";
   width: 1.2em;
   height: 1em;
