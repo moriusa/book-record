@@ -58,7 +58,7 @@ const sections: LegalSection[] = [
     id: "advertising",
     title: "ブログの広告配信",
     paragraphs: [
-      "ブログでは、楽天アフィリエイトや Google AdSense を利用して広告を表示する場合があります。Google などの第三者配信事業者は、Cookie、ウェブビーコン、IP アドレスなどを使用して広告の配信や効果測定を行うことがあります。Google とそのパートナーは、広告 Cookie を使用し、本サービスや他のサイトへの過去のアクセスに基づいて広告を表示することがあります。",
+      "ブログでは、Amazonアソシエイトや Google AdSense を利用して広告を表示する場合があります。Google などの第三者配信事業者は、Cookie、ウェブビーコン、IP アドレスなどを使用して広告の配信や効果測定を行うことがあります。Google とそのパートナーは、広告 Cookie を使用し、本サービスや他のサイトへの過去のアクセスに基づいて広告を表示することがあります。",
       <>
         パーソナライズド広告は、
         <a href="https://myadcenter.google.com/">Google の広告設定</a>

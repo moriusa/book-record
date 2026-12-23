@@ -1,0 +1,106 @@
+.product-disclosure {
+  max-width: 56rem;
+  margin: 1.5rem auto 0;
+  font-size: 0.8125rem;
+  line-height: 1.75;
+  color: #546356;
+  text-align: center;
+  text-wrap: pretty;
+}
+.blog-content .blog-product {
+  container: product / inline-size;
+  margin-block: 2rem;
+}
+.product-card {
+  display: grid;
+  grid-template-columns: 30% minmax(0, 1fr);
+  grid-template-areas: "art info" "art buy";
+  align-items: center;
+  padding: 24px 28px 24px 12px;
+  gap: 16px 22px;
+  background: #fffef8;
+  border: 1px solid #c6d4c6;
+  border-radius: 18px;
+  box-shadow: 0 4px 0 #153a2f0a;
+  color: #173f35;
+  line-height: 1.6;
+  letter-spacing: 0.025em;
+}
+.product-cat {
+  grid-area: art;
+  justify-self: center;
+  width: min(100%, 200px);
+  aspect-ratio: 210 / 170;
+  background: url("/blog/product-cats.svg") center var(--cat-position) / 100% auto no-repeat;
+}
+.product-info { grid-area: info; }
+.product-category {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  color: #486d5d;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+}
+.product-category span {
+  font: 600 0.6875rem/1.45 system-ui;
+  color: #746c5f;
+  border: 1px solid #c5beae;
+  border-radius: 4px;
+  padding-inline: 5px;
+  letter-spacing: 0.06em;
+}
+.product-name {
+  display: block;
+  margin: 4px 0 6px;
+  font-family: var(--font-literary);
+  font-weight: 700;
+  font-size: clamp(1.125rem, 3.25cqi, 1.4375rem);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.product-copy { color: #495950; font-size: 0.875rem; line-height: 1.8; }
+.product-link {
+  grid-area: buy;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  min-height: 45px;
+  padding: 6px 4px;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  text-decoration: none;
+  border: 1px solid;
+  border-radius: 9px;
+}
+.product-link svg { width: 1em; height: 1em; flex: none; }
+.product-amazon {
+  background: #ffcf60;
+  color: #34260e;
+  border-color: #efb843;
+  box-shadow: 0 2px 0 #d9a543;
+}
+.product-amazon:hover { background: #ffc035; }
+.product-link:active { transform: translateY(1px); box-shadow: none; }
+
+@container product (width < 600px) {
+  .product-card {
+    grid-template-columns: 26% minmax(0, 1fr);
+    grid-template-areas: "art info" "buy buy";
+    padding: 18px;
+    gap: 14px;
+  }
+  .product-copy { font-size: 0.8125rem; line-height: 1.65; }
+  .product-link { font-size: 0.875rem; }
+}
+@container product (width < 390px) {
+  .product-card { padding: 14px; gap: 14px 10px; }
+  .product-cat { width: calc(100% + 16px); }
+  .product-name { font-size: 1.0625rem; }
+  .product-category { font-size: 0.6875rem; }
+}

@@ -5,6 +5,7 @@ import {
 } from "@/components/blog/JournalArt";
 import "../journal.css";
 import "./article.css";
+import "./product-card.css";
 import BlogTableSizing from "@/components/blog/BlogTableSizing";
 import type { Metadata } from "next";
 import { publicPageMetadata } from "@/lib/publicPageMetadata";
@@ -14,12 +15,11 @@ import AdSenseBlogFooter from "@/components/blog/AdSenseBlogFooter";
 import BlogPostPreviewList from "@/components/blog/BlogPostPreviewList";
 import BlogTableOfContents from "@/components/blog/BlogTableOfContents";
 import BlogTsumihonCard from "@/components/blog/BlogTsumihonCard";
-import RakutenAffiliateWidget from "@/components/blog/RakutenAffiliateWidget";
-import RakutenProductEmbedSizing from "@/components/blog/RakutenProductEmbedSizing";
 import { adsenseBlogFooterSlot, adsensePublisherId } from "@/lib/adsense";
 import { getBlogPostDates } from "@/lib/blogPostDates";
 import { siteUrl } from "@/lib/siteUrl";
-import { renderRakutenProductEmbeds } from "@/lib/rakutenProductEmbeds";
+import { renderAmazonProducts } from "@/lib/amazonProducts";
+import { isAmazonAffiliateEnabled } from "@/lib/getAmazonBookUrl";
 import { renderArticleLinks } from "@/lib/articleLinks";
 import {
   getBlogPost,
@@ -213,7 +213,7 @@ export default async function BlogPostPage({ params }: Props) {
   if (!post) notFound();
 
   const { html, headings, hasTables } = createArticleBody(post.body);
-  const articleBody = renderRakutenProductEmbeds(html, post.id);
+  const { html: articleBody, count: productCount } = renderAmazonProducts(html);
   const hasTableOfContents = headings.some(({ level }) => level === 2);
   const { published, revised } = getBlogPostDates(post);
   const categories = Array.isArray(post.category)
@@ -325,6 +325,13 @@ export default async function BlogPostPage({ params }: Props) {
               <p>{post.description}</p>
             </div>
           )}
+          {productCount > 0 && (
+            <p className="product-disclosure">
+              この記事にはアフィリエイト広告が含まれます。
+              {isAmazonAffiliateEnabled() &&
+                "Amazonのアソシエイトとして、つみほんは適格販売により収入を得ています。"}
+            </p>
+          )}
         </header>
         {hasTableOfContents && (
           <BlogTableOfContents headings={headings} variant="mobile" />
@@ -335,9 +342,6 @@ export default async function BlogPostPage({ params }: Props) {
           dangerouslySetInnerHTML={{ __html: renderArticleLinks(articleBody) }}
         />
         {hasTables && <BlogTableSizing key={post.id} />}
-        {articleBody !== html && (
-          <RakutenProductEmbedSizing key={`${post.id}:${post.updatedAt}`} />
-        )}
         {hasTableOfContents && (
           <BlogTableOfContents headings={headings} variant="desktop" />
         )}
@@ -348,14 +352,12 @@ export default async function BlogPostPage({ params }: Props) {
             heading="あわせて読みたい"
             posts={relatedPosts}
           />
-          {adsensePublisherId && adsenseBlogFooterSlot ? (
+          {adsensePublisherId && adsenseBlogFooterSlot && (
             <AdSenseBlogFooter
               key={post.id}
               publisherId={adsensePublisherId}
               slot={adsenseBlogFooterSlot}
             />
-          ) : (
-            <RakutenAffiliateWidget />
           )}
           <Link href="/blog" className="journal-return">
             <span className="return-ticket">

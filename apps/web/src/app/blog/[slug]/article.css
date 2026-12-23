@@ -251,7 +251,7 @@
   margin-top: 1rem;
 }
 
-.blog-content a:not(.blog-rakuten-embed-link, .chapter-return, .article-link > a) {
+.blog-content a:not(.product-link, .chapter-return, .article-link > a) {
   color: #165145;
   text-decoration: underline #ad814b;
   text-underline-offset: 0.23em;
@@ -264,7 +264,7 @@
   [href="https://tsumihon.com"],
   [href^="https://tsumihon.com/"],
   [href^="/"]:not([href^="//"])
-):not(:has(img, svg), .article-link > a, .blog-rakuten-embed-link) {
+):not(:has(img, svg), .article-link > a) {
   font-weight: 600;
   background: var(--link-icon, url("/blog/book-link.svg")) left center / 1.6em auto no-repeat;
   padding-left: 1.8em;

@@ -36,18 +36,24 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 
 集計対象のホスト名は `NEXT_PUBLIC_SITE_URL` から取得します。未設定時は `tsumihon.com` が対象です。環境変数はサーバー側で読み取ります。認証情報が未設定の場合や集計結果が空の場合、人気記事欄は非表示になります。
 
-## ブログで楽天の商品を紹介する
+## ブログの商品紹介カード
 
-楽天アフィリエイトで「画像のみ」を選び、発行されたHTMLをmicroCMSの記事本文の「コードブロック」にそのまま貼り付けます。PCでは画像の右に、スマートフォンでは画像の下に「楽天市場で見る」ボタンを表示します。
+microCMS のリッチエディタで、商品ごとに通常の段落を1つ置きます。書式は `【Amazon】商品名｜分類｜紹介文｜検索語` です。区切りは全角の `｜` です。検索語を省略すると商品名で検索します。段落内に装飾やリンクを入れないでください。
 
-PCに400×400、スマートフォンに300×300を表示する場合は、同じ商品のHTMLを各サイズで発行し、同じコードブロックに改行して貼り付けます。本文幅に応じて切り替わります。スマートフォン向けには240×240も使えます。HTMLを1つだけ貼った場合は、発行時のサイズで表示します。
+```html
+<p>【Amazon】平芯の蛍光ペン｜筆記具｜一行をひと筆で引きたいときに。｜蛍光ペン 平芯</p>
+```
+
+看板猫、PR表記、「Amazonで探す」ボタンはサイト側で表示します。書籍詳細と同じ `AMAZON_ASSOCIATE_TAG` をビルド環境に設定してください。未設定の場合は紹介タグのない Amazon.co.jp の検索結果を開きます。
+
+看板猫のイラストを修正する場合は、リポジトリのルートで `node scripts/product-preview/export-cats.mjs` を実行して `public/blog/product-cats.svg` を再生成します。
 
 ## ブログの文末広告をAdSenseに切り替える
 
 1. [AdSense](https://www.google.com/adsense/) の「サイト」に本番ドメインを追加します。VercelのProduction環境に `ADSENSE_PUBLISHER_ID`（`pub-` で始まるパブリッシャーID）を設定して再デプロイします。
-2. 本番の `/ads.txt` に自分のパブリッシャーIDが記載されていることを確認します。AdSenseのサイト設定で [ads.txtによる所有権確認](https://support.google.com/adsense/answer/12171612?hl=ja) を選び、審査をリクエストします。この段階では文末に楽天の広告が表示されます。
+2. 本番の `/ads.txt` に自分のパブリッシャーIDが記載されていることを確認します。AdSenseのサイト設定で [ads.txtによる所有権確認](https://support.google.com/adsense/answer/12171612?hl=ja) を選び、審査をリクエストします。
 3. サイトが「準備完了」になったら、「広告」→「広告ユニット単位」から [レスポンシブのディスプレイ広告ユニット](https://support.google.com/adsense/answer/9274025?hl=ja) を作ります。固定の文末1枠で比較できるよう、自動広告はオフにします。必要な地域向けの同意メッセージは [プライバシーとメッセージ](https://support.google.com/adsense/answer/10961068?hl=ja) で設定します。
-4. 広告ユニットの `data-ad-slot` の数字を、VercelのProduction環境の `ADSENSE_BLOG_FOOTER_SLOT` に設定して再デプロイします。両方の環境変数が揃うと全ブログ記事の文末枠がAdSenseに切り替わります。楽天の文末枠に戻す場合は `ADSENSE_BLOG_FOOTER_SLOT` を削除して再デプロイします。
+4. 広告ユニットの `data-ad-slot` の数字を、VercelのProduction環境の `ADSENSE_BLOG_FOOTER_SLOT` に設定して再デプロイします。両方の環境変数が揃うとブログ記事の文末にAdSenseを表示します。未設定の場合は文末の広告枠を表示しません。
 
 ## Learn More
 
