@@ -6,6 +6,10 @@ import { fetchBookWithRetry } from "@/lib/fetchBookWithRetry";
 import { isValidIsbn } from "@/lib/isValidIsbn";
 import { siteUrl } from "@/lib/siteUrl";
 
+// Publications can come directly from microCMS, without a revalidation webhook.
+// Build the XML per request. The public book catalog keeps its own hourly cache.
+export const revalidate = 0;
+
 // Only use the public catalog. The authenticated /books route includes private records.
 async function catalogEntries(): Promise<MetadataRoute.Sitemap> {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
@@ -89,7 +93,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   const [blogPosts, books] = await Promise.all([
-    getBlogPostIndex(),
+    getBlogPostIndex({ fresh: true }),
     catalogEntries(),
   ]);
   const categoryEntries: MetadataRoute.Sitemap = blogCategories

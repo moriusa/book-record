@@ -45,7 +45,7 @@ const getEndpoint = (path: string) =>
 
 const fetchMicrocms = async <T>(
   path: string,
-  signal?: AbortSignal,
+  { signal, fresh }: { signal?: AbortSignal; fresh?: boolean } = {},
 ): Promise<MicrocmsFetchResult<T>> => {
   if (!serviceDomain || !apiKey) {
     return {
@@ -58,7 +58,9 @@ const fetchMicrocms = async <T>(
   try {
     const response = await fetch(getEndpoint(path), {
       headers: { "X-MICROCMS-API-KEY": apiKey },
-      next: { revalidate: 3600, tags: ["blog"] },
+      ...(fresh
+        ? { cache: "no-store" as const }
+        : { next: { revalidate: 3600, tags: ["blog"] } }),
       signal,
     });
 
@@ -85,12 +87,14 @@ const fetchBlogPosts = <T>({
   fields,
   filters,
   keyword,
+  fresh,
 }: {
   limit: number;
   offset?: number;
   fields: string;
   filters?: string;
   keyword?: string;
+  fresh?: boolean;
 }) => {
   const query = new URLSearchParams({
     limit: String(limit),
@@ -100,7 +104,7 @@ const fetchBlogPosts = <T>({
   if (keyword) query.set("q", keyword);
   else query.set("orders", "-publishedAt,-createdAt");
   if (filters) query.set("filters", filters);
-  return fetchMicrocms<MicrocmsListResponse<T>>(`blog?${query}`);
+  return fetchMicrocms<MicrocmsListResponse<T>>(`blog?${query}`, { fresh });
 };
 
 export const BLOG_PAGE_SIZE = 12;
@@ -127,21 +131,30 @@ export const getBlogPostPage = async (
   };
 };
 
-export const getBlogPostIndex = async () => {
+export const getBlogPostIndex = async ({ fresh = false } = {}) => {
   const posts = new Map<string, BlogIndexEntry>();
   let offset = 0;
   let totalCount = 0;
   do {
-    const { data } = await fetchBlogPosts<BlogIndexEntry>({
+    const { data, error } = await fetchBlogPosts<BlogIndexEntry>({
       limit: 100,
       offset,
       fields: "id,category,revisedAt,updatedAt",
+      fresh,
     });
-    if (!data?.contents.length) break;
+    // Do not serve a successful sitemap with missing pages during an outage.
+    if (!data) {
+      if (fresh) throw new Error(error ?? "Could not load the blog index.");
+      break;
+    }
+    totalCount = data.totalCount;
+    if (!data.contents.length) break;
     for (const post of data.contents) posts.set(post.id, post);
     offset += data.contents.length;
-    totalCount = data.totalCount;
   } while (offset < totalCount);
+  if (fresh && posts.size !== totalCount) {
+    throw new Error("Incomplete blog index while generating the sitemap.");
+  }
   return Array.from(posts.values());
 };
 
@@ -182,7 +195,7 @@ export const getBlogPostPreviewsByIds = async (
   });
   const { data, error } = await fetchMicrocms<
     MicrocmsListResponse<BlogPostPreview>
-  >(`blog?${query}`, signal);
+  >(`blog?${query}`, { signal });
   if (error) throw new Error("Could not resolve popular blog articles.");
   return data?.contents ?? [];
 };
