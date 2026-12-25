@@ -1,9 +1,9 @@
 "use client";
 
-import { memo, useState } from "react";
-import Image from "next/image";
+import { memo } from "react";
 import Link from "next/link";
 import { getBookHref } from "@/lib/getBookHref";
+import BookCoverImage from "./BookCoverImage";
 
 type Props = {
   id: string;
@@ -13,35 +13,21 @@ type Props = {
   imageUrl: string | null;
 };
 
-export const rakutenNoImageUrl =
-  /^https?:\/\/thumbnail\.image\.rakuten\.co\.jp\/@0_mall\/book\/cabinet\/noimage(?:_\d+)?\.(?:gif|jpe?g|png)(?:[?#]|$)/i;
-
 export function ShelfCover({
   source,
   title,
   imageUrl,
 }: Pick<Props, "source" | "title" | "imageUrl">) {
-  const [failedUrl, setFailedUrl] = useState<string>();
-  const trimmedUrl = imageUrl?.trim();
-  const coverUrl =
-    trimmedUrl &&
-    trimmedUrl !== failedUrl &&
-    !rakutenNoImageUrl.test(trimmedUrl)
-      ? trimmedUrl
-      : undefined;
-
   return (
     <div className="shelf-cover">
-      {coverUrl ? (
-        <Image
-          src={coverUrl}
-          alt=""
-          width={136}
-          height={204}
-          onError={() => setFailedUrl(coverUrl)}
-          className="h-auto max-h-full w-auto max-w-full rounded-xs"
-        />
-      ) : (
+      <BookCoverImage
+        imageUrl={imageUrl}
+        variant="shelf"
+        alt=""
+        width={136}
+        height={204}
+        className="h-auto max-h-full w-auto max-w-full rounded-xs"
+      >
         <div
           className="shelf-binding"
           data-cloth={((title.codePointAt(0) ?? 0) + title.length) % 5}
@@ -49,7 +35,7 @@ export function ShelfCover({
           <span className="line-clamp-4 wrap-anywhere">{title}</span>
           {source === "manual" && <span className="sr-only">手動登録</span>}
         </div>
-      )}
+      </BookCoverImage>
     </div>
   );
 }

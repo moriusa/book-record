@@ -8,7 +8,7 @@ import {
   RiShareLine,
   RiArrowLeftLine,
 } from "react-icons/ri";
-import { rakutenNoImageUrl } from "@/components/ui/BookCard";
+import { getBookCover, largerBookCover } from "@/lib/bookCover";
 import type { BookCollectionItem } from "@/types/collection";
 import { bindings, CARD_TITLE, SIZE, slot } from "./TenPlate";
 import styles from "./ten.module.css";
@@ -91,9 +91,15 @@ async function createShareCard(
   const svg = new XMLSerializer().serializeToString(plate);
   const [background, ...images] = await Promise.all([
     loadImage("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg)),
-    ...items.map(({ imageUrl }) => {
-      const url = imageUrl?.trim();
-      if (!url || rakutenNoImageUrl.test(url)) return null;
+    ...items.map(async ({ imageUrl }) => {
+      const url = getBookCover(imageUrl);
+      if (!url) return null;
+      // Each cover occupies up to 234 × 1.2 pixels in the exported PNG.
+      const large = largerBookCover(url, 300);
+      const image = await loadImage(
+        `/api/book-cover?url=${encodeURIComponent(large)}`,
+      );
+      if (image || large === url) return image;
       return loadImage(`/api/book-cover?url=${encodeURIComponent(url)}`);
     }),
   ]);

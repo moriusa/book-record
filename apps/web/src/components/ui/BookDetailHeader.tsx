@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import Image from "next/image";
+import type { ReactNode } from "react";
+import BookCoverImage from "./BookCoverImage";
 import { RiArrowDownLine, RiBookOpenLine } from "react-icons/ri";
 import { BOOK_READING_RECORD_ID } from "./BookDetailSection";
 import BookshopCat from "./BookshopCat";
@@ -22,21 +22,6 @@ export default function BookDetailHeader({
   recordLinkLabel,
   action,
 }: Props) {
-  const [failedCover, setFailedCover] = useState<string>();
-  const cover = imageUrl?.trim();
-  // Request a larger thumbnail only for size-limited Rakuten covers.
-  const largeCover = cover?.startsWith("https://thumbnail.image.rakuten.co.jp/")
-    ? cover.replace(/([?&]_ex=)(\d+)x(\d+)(?=&|$)/, (match, prefix, w, h) =>
-        w === h && Number(w) < 480 ? prefix + "480x480" : match,
-      )
-    : cover;
-  const source = failedCover === largeCover ? cover : largeCover;
-  const showCover =
-    source &&
-    cover &&
-    cover !== failedCover &&
-    !/\/noimage(?:_\d+)?\.(?:gif|jpe?g|png)(?:[?#]|$)/i.test(cover);
-
   return (
     <header
       className="book-spread"
@@ -48,24 +33,20 @@ export default function BookDetailHeader({
         <BookshopCat pose="gaze" />
         <span className="window-star" aria-hidden="true" />
         <div className="window-cover">
-          {showCover ? (
-            <Image
-              key={source}
-              src={source}
-              alt=""
-              width={256}
-              height={384}
-              priority
-              onError={() => setFailedCover(source)}
-              className="h-full w-auto max-w-full rounded-xs object-contain"
-            />
-          ) : (
+          <BookCoverImage
+            imageUrl={imageUrl}
+            variant="detail"
+            alt=""
+            width={256}
+            height={384}
+            className="h-full w-auto max-w-full rounded-xs object-contain"
+          >
             <div className="window-binding" aria-hidden="true">
               <RiBookOpenLine />
               <span className="line-clamp-4 wrap-anywhere">{title}</span>
               <span>✦</span>
             </div>
-          )}
+          </BookCoverImage>
         </div>
       </div>
       <div className="title-leaf">

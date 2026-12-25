@@ -1,4 +1,4 @@
-import Image from "next/image";
+import BookCoverImage from "./BookCoverImage";
 import { JournalKeeper, MoonWindow } from "./JournalBookplate";
 import styles from "./BookRecordSummary.module.css";
 
@@ -28,15 +28,14 @@ export default function BookRecordSummary({
       <div className={styles.arch}>
         <MoonWindow />
         <div className={styles.portrait}>
-          {imageUrl ? (
-            <Image
-              src={imageUrl}
-              alt={title}
-              fill
-              sizes="(min-width: 860px) 180px, (min-width: 600px) 96px, 20vw"
-              className="object-contain"
-            />
-          ) : (
+          <BookCoverImage
+            imageUrl={imageUrl}
+            variant="record"
+            alt={title}
+            width={180}
+            height={270}
+            className="absolute inset-0 h-full w-full object-contain"
+          >
             <div className={styles.cover} aria-hidden="true">
               <span>{title}</span>
               <svg viewBox="0 0 120 72" fill="currentColor">
@@ -47,7 +46,7 @@ export default function BookRecordSummary({
                 <path d="M19 33Q7 28 7 14q12 6 12 19Zm10 11Q16 44 9 33q12 1 20 11ZM41 52Q24 56 19 46q14 0 22 6ZM35 47Q21 34 25 24q10 6 10 23ZM50 56Q36 42 40 30q11 7 10 26Zm51-23q12-5 12-19-12 6-12 19ZM91 44q13 0 20-11-12 1-20 11ZM79 52q17 4 22-6-14 0-22 6ZM85 47q14-13 10-23-10 6-10 23ZM70 56q14-14 10-26-11 7-10 26Z" />
               </svg>
             </div>
-          )}
+          </BookCoverImage>
         </div>
       </div>
       <div className={styles.caption} data-preview={preview}>
