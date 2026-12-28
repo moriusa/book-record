@@ -16,6 +16,16 @@ variable "account_deletion_enabled" {
   default = false
 }
 
+variable "deletion_alarm_topic_arn" {
+  description = "An existing SNS topic with a confirmed operator subscription."
+  type        = string
+  default     = null
+  validation {
+    condition     = var.deletion_alarm_topic_arn == null || can(regex("^arn:aws:sns:ap-northeast-1:[0-9]{12}:[a-zA-Z0-9_-]+$", var.deletion_alarm_topic_arn))
+    error_message = "Use a standard SNS topic in the deployment region."
+  }
+}
+
 locals {
   deletion_name = "${var.resource_prefix}-account-deletion"
 }
@@ -120,6 +130,7 @@ resource "aws_cloudwatch_metric_alarm" "deletion" {
   evaluation_periods  = 1
   statistic           = "Sum"
   threshold           = 1
+  alarm_actions       = var.deletion_alarm_topic_arn == null ? [] : [var.deletion_alarm_topic_arn]
   comparison_operator = "GreaterThanOrEqualToThreshold"
   # A paused worker has no regular samples. Real invocation errors still count.
   treat_missing_data = var.deletion_schedule_enabled ? "breaching" : "notBreaching"
