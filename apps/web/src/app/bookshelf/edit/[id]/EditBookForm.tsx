@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { authFetcher } from "@/lib/fetcher";
 import { getBookHref } from "@/lib/getBookHref";
 import { prepareBookRecord } from "@/components/ui/recordDate";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import BookFormFields, {
   BookSubmit,
   BookFormValues,
@@ -13,7 +13,8 @@ import BookFormFields, {
 import BookRecordSummary from "@/components/ui/BookRecordSummary";
 import ReadingLoader from "@/components/ui/ReadingLoader";
 import { LoadError } from "@/components/ui/Recovery";
-import { useUpdateBook } from "./hooks/useUpdateBook";
+import { conflictingBook, useUpdateBook } from "./hooks/useUpdateBook";
+import ConflictDialog from "./ConflictDialog";
 import { useRouter } from "next/navigation";
 import { Book } from "@/types/book";
 import {
@@ -27,7 +28,13 @@ type Props = {
 
 const EditBookForm = ({ id }: Props) => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [conflict, setConflict] = useState<{
+    current: Book;
+    draft: BookFormValues;
+  } | null>(null);
+  const revision = useRef<number | undefined>(undefined);
   const router = useRouter();
+  const queryClient = useQueryClient();
   const {
     data: book,
     isPending,
@@ -56,34 +63,46 @@ const EditBookForm = ({ id }: Props) => {
 
   useEffect(() => {
     // A background refetch must not replace the reader's unsaved changes.
-    if (!book || isDirty) return;
+    if (!book || isDirty || conflict) return;
 
+    revision.current = book.readingRevision;
     reset({
       status: book.status,
       completedAt: book.completedAt,
       rating: book.rating,
       review: book.review,
     });
-  }, [book, isDirty, reset]);
+  }, [book, isDirty, reset, conflict]);
 
   const updateBookMutation = useUpdateBook();
 
-  const onSubmit: SubmitHandler<BookFormValues> = (data) => {
+  const save = (data: BookFormValues, expectedRevision?: number) => {
+    if (updateBookMutation.isPending) return;
+    setErrorMessage(null);
+    setConflict(null);
     updateBookMutation.mutate(
       {
         id,
         ...prepareBookRecord(data),
+        expectedRevision,
       },
       {
         onSuccess: (updatedBook) => {
           router.replace(getBookHref(updatedBook));
         },
         onError: (error) => {
+          const current = conflictingBook(error, id);
+          if (current) {
+            setConflict({ current, draft: prepareBookRecord(data) });
+            return;
+          }
           setErrorMessage(error.message);
         },
       },
     );
   };
+  const onSubmit: SubmitHandler<BookFormValues> = (data) =>
+    save(data, revision.current);
 
   if (isPending) {
     return <ReadingLoader size="section">読書記録を開いています</ReadingLoader>;
@@ -106,7 +125,11 @@ const EditBookForm = ({ id }: Props) => {
         imageUrl={book.imageUrl}
       />
 
-      <form onSubmit={handleSubmit(onSubmit)} className="record-form-sheet">
+      <form
+        onSubmit={(event) => void handleSubmit(onSubmit)(event)}
+        className="record-form-sheet"
+        inert={updateBookMutation.isPending}
+      >
         <BookFormFields control={control} register={register} watch={watch} />
 
         <BookSubmit
@@ -115,6 +138,28 @@ const EditBookForm = ({ id }: Props) => {
           error={errorMessage}
         />
       </form>
+      {conflict && (
+        <ConflictDialog
+          current={conflict.current}
+          draft={conflict.draft}
+          onContinue={() => setConflict(null)}
+          onReload={() => {
+            const { current } = conflict;
+            queryClient.setQueryData(["book", id], current);
+            revision.current = current.readingRevision;
+            reset({
+              status: current.status,
+              completedAt: current.completedAt,
+              rating: current.rating,
+              review: current.review,
+            });
+            setConflict(null);
+          }}
+          onOverwrite={() =>
+            save(conflict.draft, conflict.current.readingRevision)
+          }
+        />
+      )}
     </div>
   );
 };

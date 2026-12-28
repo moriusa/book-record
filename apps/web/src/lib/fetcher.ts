@@ -42,16 +42,33 @@ export const fetcher = async <T>(
   return body;
 };
 
+export class AuthRequestError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+    readonly current?: unknown,
+    readonly code?: string,
+  ) {
+    super(`${status}: ${message}`);
+  }
+}
+
 export async function authFetcher<T>(
   path: string,
   options?: RequestInit,
-  { allowNull = false }: { allowNull?: boolean } = {},
+  {
+    allowNull = false,
+    expectedUser,
+  }: { allowNull?: boolean; expectedUser?: string } = {},
 ): Promise<T> {
   const session = await fetchAuthSession();
 
   const accessToken = session.tokens?.accessToken.toString();
 
-  if (!accessToken) {
+  if (
+    !accessToken ||
+    (expectedUser && session.tokens?.accessToken.payload.sub !== expectedUser)
+  ) {
     throw new Error("ログインしてください");
   }
 
@@ -64,14 +81,18 @@ export async function authFetcher<T>(
     },
   });
 
-  const body = await parseJsonBody<{ message?: unknown }>(res);
+  const body = await parseJsonBody<{
+    message?: unknown;
+    current?: unknown;
+    code?: string;
+  }>(res);
 
   if (!res.ok) {
     const message =
       typeof body?.message === "string"
         ? body.message
         : "リクエストに失敗しました。時間をおいてもう一度お試しください。";
-    throw new Error(`${res.status}: ${message}`);
+    throw new AuthRequestError(res.status, message, body?.current, body?.code);
   }
 
   if (body === undefined || (body === null && !allowNull)) {
