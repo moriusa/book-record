@@ -1,5 +1,6 @@
 "use server";
 
+import { needsTitleFallback } from "../../../../packages/shared/catalog.mjs";
 import { fetcher } from "./fetcher";
 
 export type RakutenBookItem = {
@@ -128,7 +129,10 @@ export const fetchRakutenBooks = async ({
 
   // 詳細検索のインデックスに未反映の新刊・予約本を補完する。
   // Total Search API はタイトル・ISBN・著者名を keyword として受け取れる。
-  if (!fallbackKeyword || res.count > 0) {
+  if (
+    !fallbackKeyword ||
+    (res.count > 0 && !(title && needsTitleFallback(title, res.Items)))
+  ) {
     return res;
   }
 

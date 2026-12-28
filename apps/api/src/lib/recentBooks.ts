@@ -264,6 +264,10 @@ async function requestNdlPage(
 }
 
 type RakutenBook = {
+  publisherName?: string;
+  seriesName?: string;
+  itemCaption?: string;
+  size?: string;
   isbn: string;
   title: string;
   author?: string;
@@ -309,7 +313,10 @@ export class RakutenBookSearchError extends Error {
   }
 }
 
-export async function searchRakutenBooks(query: Record<string, string>) {
+export async function searchRakutenBooks(
+  query: Record<string, string>,
+  mode: "recent" | "search" | "fallback" = "recent",
+) {
   const { RAKUTEN_APPLICATION_ID: appId, RAKUTEN_ACCESS_KEY: accessKey } =
     process.env;
   if (!appId || !accessKey) throw new Error("Rakuten credentials are missing");
@@ -317,17 +324,17 @@ export async function searchRakutenBooks(query: Record<string, string>) {
     ...query,
     applicationId: appId,
     formatVersion: "2",
-    outOfStockFlag: "1",
+    ...(mode === "search" ? {} : { outOfStockFlag: "1" }),
   });
   const response = await fetch(
-    `https://openapi.rakuten.co.jp/services/api/BooksBook/Search/20170404?${params}`,
+    `https://openapi.rakuten.co.jp/services/api/${mode === "fallback" ? "BooksTotal" : "BooksBook"}/Search/20170404?${params}`,
     {
       headers: {
         accessKey,
         Origin: "https://tsumihon.com",
         Referer: "https://tsumihon.com",
       },
-      signal: AbortSignal.timeout(5_000),
+      signal: AbortSignal.timeout(mode === "recent" ? 5_000 : 3_500),
     },
   ).catch(() => null);
   if (!response?.ok) {
@@ -336,11 +343,12 @@ export async function searchRakutenBooks(query: Record<string, string>) {
   }
   const data = (await response.json().catch(() => null)) as {
     Items?: RakutenBook[];
+    count?: number;
     pageCount?: number;
   } | null;
   if (!Array.isArray(data?.Items))
     throw new Error("Rakuten returned an invalid book list");
-  return { items: data.Items, pageCount: data.pageCount };
+  return { items: data.Items, pageCount: data.pageCount, count: data.count };
 }
 
 export async function collectRecentBooks(
