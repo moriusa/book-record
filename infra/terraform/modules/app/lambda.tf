@@ -55,7 +55,7 @@ variable "api_timeout_seconds" {
 
 resource "aws_lambda_function" "api" {
   function_name = "${var.resource_prefix}-api"
-  role          = local.sandbox_store ? aws_iam_role.study_api[0].arn : aws_iam_role.lambda.arn
+  role          = local.store_configured ? aws_iam_role.study_api[0].arn : aws_iam_role.lambda.arn
   depends_on    = [aws_iam_role_policy.study_api]
   runtime       = "nodejs22.x"
   handler       = "lambda.handler"
@@ -65,6 +65,17 @@ resource "aws_lambda_function" "api" {
   source_code_hash = local.packages.api.hash
 
   lifecycle {
+    precondition {
+      condition = local.distribution ? (
+        local.store_configured == (var.release_store != null) &&
+        (!local.store_configured || var.ios_callback_url == "jp.tsumihon.ios://oauth/callback")
+      ) : var.release_store == null
+      error_message = "Distribution store setup requires the release iOS client, identifiers and a matching secret together."
+    }
+    precondition {
+      condition     = !local.distribution || var.ios_callback_url == null || (var.rakuten_application_id != "" && var.rakuten_access_key != "")
+      error_message = "Enable distribution search only with both server-side Rakuten settings."
+    }
     precondition {
       condition     = local.packages.api.approved
       error_message = "Missing or unapproved production API ZIP. Check the authorization fix and schema compatibility."
@@ -85,20 +96,31 @@ resource "aws_lambda_function" "api" {
         CORS_ORIGIN          = var.cors_origin
       },
       var.account_deletion_enabled ? { ACCOUNT_DELETION_ENABLED = "true" } : {},
-      local.sandbox_store ? {
+      local.store_configured ? {
         APP_STORE_ENABLED     = "true"
-        APP_STORE_ENVIRONMENT = "Sandbox"
+        APP_STORE_ENVIRONMENT = var.environment == "production" ? "Production" : "Sandbox"
         APP_STORE_SECRET_ARN  = var.app_store_secret_arn
       } : {},
+      var.release_store == null ? {} : {
+        APP_STORE_APPLE_ID          = var.release_store.app_apple_id
+        APP_STORE_GROUP_ID          = var.release_store.group_id
+        APP_STORE_PURCHASES_ENABLED = tostring(var.release_store.purchases_enabled)
+        STUDY_LIST_LIMITS_ENABLED   = tostring(var.release_store.limits_enabled)
+      },
       var.ios_callback_url == null ? {} : {
         COGNITO_IOS_CLIENT_ID = aws_cognito_user_pool_client.ios[0].id
       },
       var.environment == "development" ? {
         # Notifications target the development primary App ID, separate from OAuth.
         APPLE_NOTIFICATION_AUDIENCE = "jp.tsumihon.ios.dev"
-        LIST_DESIGN_ENABLED         = local.sandbox_store ? "false" : "true"
-        RAKUTEN_APPLICATION_ID      = var.rakuten_application_id
-        RAKUTEN_ACCESS_KEY          = var.rakuten_access_key
+        LIST_DESIGN_ENABLED         = local.store_configured ? "false" : "true"
+      } : {},
+      local.distribution && var.ios_callback_url != null ? {
+        APPLE_NOTIFICATION_AUDIENCE = "jp.tsumihon.ios"
+      } : {},
+      var.environment == "development" || (local.distribution && var.ios_callback_url != null) ? {
+        RAKUTEN_APPLICATION_ID = var.rakuten_application_id
+        RAKUTEN_ACCESS_KEY     = var.rakuten_access_key
       } : {}
     )
   }

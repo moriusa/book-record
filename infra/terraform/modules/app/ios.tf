@@ -23,6 +23,10 @@ resource "aws_cognito_user_pool_client" "ios" {
 
   lifecycle {
     precondition {
+      condition     = !local.distribution || var.ios_callback_url == "jp.tsumihon.ios://oauth/callback"
+      error_message = "Release clients must use the distribution callback URI."
+    }
+    precondition {
       condition = !var.ios_apple_enabled || var.account_deletion_enabled || (
         var.allow_ios_apple_test_without_deletion &&
         var.environment == "development" &&
