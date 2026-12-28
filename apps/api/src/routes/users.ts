@@ -146,11 +146,15 @@ usersRouter.delete("/me", async (c) => {
 // Never provision an account as a side effect of looking up a deleted user.
 usersRouter.get("/:id", async (c) => {
   const token = bearer(c.req.header("Authorization"));
-  const claims = token && (await verifiedAccess(token));
-  if (!claims) return c.json({ code: "AUTH_REQUIRED" }, 401);
-  const user = await findUserBySub(claims.sub);
-  if (!user || user.id !== c.req.param("id"))
-    return c.json({ code: "ACCOUNT_NOT_FOUND" }, 404);
-  return c.json(user);
+  try {
+    const claims = token && (await verifiedAccess(token));
+    if (!claims) return c.json({ code: "AUTH_REQUIRED" }, 401);
+    const user = await findUserBySub(claims.sub);
+    if (!user || user.id !== c.req.param("id"))
+      return c.json({ code: "ACCOUNT_NOT_FOUND" }, 404);
+    return c.json(user);
+  } catch {
+    return c.json({ code: "SERVICE_UNAVAILABLE" }, 503);
+  }
 });
 export default usersRouter;
