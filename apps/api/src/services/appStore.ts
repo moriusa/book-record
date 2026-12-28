@@ -5,11 +5,11 @@ import type {
 } from "@apple/app-store-server-library";
 import { createPrivateKey } from "node:crypto";
 import { appleRoots } from "./appleRoots.js";
+import { storeDeployment } from "./storeDeployment.js";
 
-export const bundle = "jp.tsumihon.ios.dev";
-export const environment = "Sandbox";
-const sandboxGroup = "22767051";
-const products = new Set([bundle + ".study.monthly", bundle + ".study.yearly"]);
+const deployment = storeDeployment(process.env);
+export const { bundle, environment } = deployment;
+const { products } = deployment;
 export type Subscription = {
   state: "active" | "ending" | "grace" | "retry" | "expired" | "revoked";
   product: string;
@@ -64,7 +64,7 @@ export function purchaseConfig(secret: string) {
     throw new ConfigurationError("issuerId");
   if (typeof keyId !== "string" || !/^[A-Z0-9]{10}$/.test(keyId))
     throw new ConfigurationError("keyId");
-  if (subscriptionGroupId !== sandboxGroup)
+  if (!deployment.group || subscriptionGroupId !== deployment.group)
     throw new ConfigurationError("subscriptionGroupId");
   const pem =
     typeof privateKey === "string"
@@ -80,18 +80,12 @@ export function purchaseConfig(secret: string) {
   } catch {
     throw new ConfigurationError("privateKey");
   }
-  return { issuerId, keyId, pem, group: sandboxGroup };
+  return { issuerId, keyId, pem, group: deployment.group };
 }
 
 async function connect(): Promise<Gateway> {
-  const arn = process.env.APP_STORE_SECRET_ARN;
-  check(
-    process.env.APP_STORE_ENVIRONMENT === environment &&
-      arn &&
-      /^arn:aws:secretsmanager:ap-northeast-1:\d{12}:secret:book-record-development\/app-store-[a-zA-Z0-9]{6}$/.test(
-        arn,
-      ),
-  );
+  const arn = deployment.secretArn;
+  check(arn);
   // Node.js 22 Lambda supplies the modular AWS SDK. Never package a local credential.
   const sdkName = "@aws-sdk/client-secrets-manager";
   const { SecretsManagerClient, GetSecretValueCommand } = await import(sdkName);
@@ -111,18 +105,21 @@ async function connect(): Promise<Gateway> {
     VerificationException,
     VerificationStatus,
   } = await import("@apple/app-store-server-library");
+  const endpoint =
+    environment === "Production" ? Environment.PRODUCTION : Environment.SANDBOX;
   const api = new AppStoreServerAPIClient(
     pem,
     keyId,
     issuerId,
     bundle,
-    Environment.SANDBOX,
+    endpoint,
   );
   const verifier = new SignedDataVerifier(
     appleRoots,
     true,
-    Environment.SANDBOX,
+    endpoint,
     bundle,
+    deployment.appAppleId,
   );
   return {
     group,
@@ -168,6 +165,7 @@ export const store = {
 // IAM direct invocation only. Never expose raw responses or exception details.
 export async function sandboxHealth() {
   if (
+    environment !== "Sandbox" ||
     process.env.APP_STORE_ENABLED !== "true" ||
     process.env.APP_STORE_ENVIRONMENT !== environment
   )
@@ -298,6 +296,14 @@ async function latest(
 ): Promise<Subscription> {
   const result = await g.statuses(id);
   check(result.environment === environment && result.bundleId === bundle);
+  if (
+    environment === "Production" ||
+    (result.appAppleId !== undefined && deployment.appAppleId !== undefined)
+  )
+    check(
+      deployment.appAppleId !== undefined &&
+        result.appAppleId === deployment.appAppleId,
+    );
   const rows = result.data
     ?.filter((x) => x.subscriptionGroupIdentifier === g.group)
     .flatMap((x) => x.lastTransactions ?? [])

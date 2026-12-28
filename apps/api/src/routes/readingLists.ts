@@ -4,10 +4,10 @@ import { isAppearance, customDesign } from "../lib/listAppearance.js";
 import {
   hasAccess,
   limits,
-  selling,
   membership,
   type Membership,
 } from "../services/membership.js";
+import { storePolicy } from "../services/storeDeployment.js";
 import { StoreError } from "../services/appStore.js";
 import { HTTPException } from "hono/http-exception";
 import type { Context } from "hono";
@@ -210,7 +210,8 @@ const saveList: Handler<AppEnv> = async (c) => {
   const userId = c.get("user").id;
   const compact = c.req.query("view") === "compact";
   return guarded(c, async (tx, m) => {
-    if (create && selling()) {
+    const policy = storePolicy(process.env);
+    if (create && policy.limits) {
       const [{ used }] = await tx
         .select({ used: count() })
         .from(readingLists)
@@ -229,9 +230,9 @@ const saveList: Handler<AppEnv> = async (c) => {
           .where(owned(userId, id!));
         if (!target) return c.json(missing, 404);
       }
-      if (selling() && !m) return verify;
+      if (policy.enabled && !m) return verify;
       if (
-        selling()
+        policy.enabled
           ? !m || !hasAccess(m)
           : process.env.LIST_DESIGN_ENABLED !== "true"
       )
@@ -364,7 +365,11 @@ const editItems: Handler<AppEnv> = async (c) => {
           })
           .from(readingListItems)
           .where(group);
-        if (!last.duplicate && selling() && last.used >= limits.books) {
+        if (
+          !last.duplicate &&
+          storePolicy(process.env).limits &&
+          last.used >= limits.books
+        ) {
           if (!m) return verify;
           if (!hasAccess(m))
             return c.json(

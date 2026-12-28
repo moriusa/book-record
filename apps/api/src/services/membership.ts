@@ -9,11 +9,12 @@ import {
   verifyStore,
   type Subscription,
 } from "./appStore.js";
+import { storePolicy } from "./storeDeployment.js";
 export const limits = { lists: 3, books: 30 };
-export const selling = () => process.env.APP_STORE_ENABLED === "true";
 export type Membership = {
   account: string;
   available: boolean;
+  purchasesEnabled?: boolean;
   listLimits?: typeof limits;
 } & (Subscription | { state: "free" });
 export function hasAccess(m: Membership) {
@@ -23,7 +24,8 @@ export async function membership(
   account: string,
   proof?: string,
 ): Promise<Membership> {
-  if (!selling()) {
+  const policy = storePolicy(process.env);
+  if (!policy.enabled) {
     if (proof !== undefined) throw new StoreError();
     return { account, available: false, state: "free" };
   }
@@ -36,8 +38,15 @@ export async function membership(
         eq(studySubscriptions.environment, environment),
       ),
     );
-  const base = { account, available: true, listLimits: limits };
+  // Pausing new purchases must not disable settlement, restoration or access.
+  const base = {
+    account,
+    available: true,
+    purchasesEnabled: policy.purchases,
+    ...(policy.limits ? { listLimits: limits } : {}),
+  };
   if (!links.length && proof === undefined) {
+    if (!policy.purchases) return { ...base, state: "free" };
     // Do not advertise purchases until a valid key and group are configured.
     const { store } = await import("./appStore.js");
     try {
