@@ -122,17 +122,53 @@ function request(method: string, path: string, body?: unknown, reader = "A") {
   });
 }
 
-test("the real auth middleware rejects missing credentials before parsing a book", async () => {
+function configureLocalAuth() {
   process.env.COGNITO_USER_POOL_ID = "ap-northeast-1_example";
   process.env.COGNITO_CLIENT_ID = "test";
   process.env.COGNITO_DOMAIN = "https://example.invalid";
   process.env.DATABASE_URL = "postgres://unused.invalid/test";
+}
+
+test("the real auth middleware rejects missing credentials before parsing a book", async () => {
+  configureLocalAuth();
   const { authMiddleware } = await import("../src/middleware/auth.js");
   const protectedApp = createBooksRouter(db, authMiddleware);
   for (const method of ["GET", "POST", "PATCH", "DELETE"]) {
     const path = method === "GET" || method === "POST" ? "/" : "/invalid";
     assert.equal((await protectedApp.request(path, { method })).status, 401);
   }
+});
+
+test("user lookup is private, owner-only and never provisions a reader", async (t) => {
+  configureLocalAuth();
+  const { CognitoJwtVerifier } = await import("aws-jwt-verify");
+  const { JwtParseError } = await import("aws-jwt-verify/error");
+  const { db: apiDb } = await import("../src/db/index.js");
+  const { default: profiles } = await import("../src/routes/users.js");
+  const reads = t.mock.method(apiDb, "select", db.select.bind(db));
+  const before = await db.select().from(users);
+  t.mock.method(CognitoJwtVerifier.prototype, "verify", async (token: string) => {
+    if (token === "invalid") throw new JwtParseError("invalid");
+    return { sub: token, username: "Google_test" };
+  });
+  const path = "/" + readers[0].id;
+  const lookup = async (token?: string) => {
+    const response = await profiles.request(path, {
+      headers: token ? { Authorization: "Bearer " + token } : {},
+    });
+    assert.equal(response.headers.get("cache-control"), "private, no-store");
+    return { status: response.status, data: await response.json() };
+  };
+  assert.equal((await lookup()).status, 401);
+  assert.equal((await lookup("invalid")).status, 401);
+  assert.equal(reads.mock.callCount(), 0);
+  const owner = await lookup("A");
+  assert.equal(owner.status, 200);
+  assert.equal(owner.data.id, readers[0].id);
+  const denied = { status: 404, data: { code: "ACCOUNT_NOT_FOUND" } };
+  assert.deepEqual(await lookup("B"), denied);
+  assert.deepEqual(await lookup("unregistered"), denied);
+  assert.deepEqual(await db.select().from(users), before);
 });
 
 test("registration shares a catalog entry but prevents duplicate records per reader", async () => {
