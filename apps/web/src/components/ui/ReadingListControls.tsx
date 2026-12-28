@@ -11,7 +11,8 @@ import {
   RiListCheck2,
 } from "react-icons/ri";
 import { authFetcher } from "@/lib/fetcher";
-import type { Book } from "@/types/book";
+import { listError, useMembership } from "@/lib/useMembership";
+import { useFavorite } from "@/app/bookshelf/hooks/useFavorite";
 import type { ReadingList } from "@/types/readingList";
 import BookDetailSection from "./BookDetailSection";
 
@@ -21,6 +22,7 @@ export default function ReadingListControls({ userBookId, isFavorite }: Props) {
   const queryClient = useQueryClient();
   const listPanelId = useId();
   const [isOpen, setIsOpen] = useState(false);
+  const { limits } = useMembership(isOpen);
   const [title, setTitle] = useState("");
   const {
     data: lists = [],
@@ -34,28 +36,7 @@ export default function ReadingListControls({ userBookId, isFavorite }: Props) {
     queryClient.invalidateQueries({ queryKey: ["reading-lists"] });
     queryClient.invalidateQueries({ queryKey: ["books"] });
   };
-  const favoriteMutation = useMutation({
-    mutationFn: () =>
-      authFetcher<{ isFavorite: boolean }>(
-        `/reading-lists/favorites/${userBookId}`,
-        { method: "PUT" },
-      ),
-    onSuccess: ({ isFavorite: nextIsFavorite }) => {
-      queryClient.setQueriesData<Book>({ queryKey: ["book"] }, (book) =>
-        book?.id === userBookId
-          ? { ...book, isFavorite: nextIsFavorite }
-          : book,
-      );
-      queryClient.setQueriesData<Book[]>({ queryKey: ["books"] }, (books) =>
-        books?.map((book) =>
-          book.id === userBookId
-            ? { ...book, isFavorite: nextIsFavorite }
-            : book,
-        ),
-      );
-      queryClient.invalidateQueries({ queryKey: ["reading-lists"] });
-    },
-  });
+  const favoriteMutation = useFavorite();
   const itemMutation = useMutation({
     mutationFn: ({
       listId,
@@ -90,7 +71,9 @@ export default function ReadingListControls({ userBookId, isFavorite }: Props) {
       <div className="library-tools">
         <button
           type="button"
-          onClick={() => favoriteMutation.mutate()}
+          onClick={() =>
+            favoriteMutation.mutate({ id: userBookId, isFavorite: !isFavorite })
+          }
           disabled={favoriteMutation.isPending}
           aria-pressed={isFavorite}
           className="library-tool"
@@ -157,13 +140,21 @@ export default function ReadingListControls({ userBookId, isFavorite }: Props) {
                         onChange={() =>
                           itemMutation.mutate({ listId: list.id, isIncluded })
                         }
-                        disabled={itemMutation.isPending}
+                        disabled={
+                          itemMutation.isPending ||
+                          (!isIncluded &&
+                            !!limits &&
+                            list.items.length >= limits.books)
+                        }
                         className="list-check"
                       />
                       <span className="min-w-0 wrap-anywhere">
                         {list.title}
                       </span>
-                      <span className="list-size">{list.items.length}冊</span>
+                      <span className="list-size">
+                        {list.items.length}
+                        {limits && " / " + limits.books}冊
+                      </span>
                     </label>
                   );
                 })}
@@ -175,13 +166,23 @@ export default function ReadingListControls({ userBookId, isFavorite }: Props) {
             )}
             {itemMutation.isError && (
               <p role="alert" className="text-sm text-[#a04438]">
-                リストを更新できませんでした。
+                {listError(itemMutation.error) ??
+                  "リストを更新できませんでした。"}
+              </p>
+            )}
+            {limits && (
+              <p>
+                無料枠　{lists.length} / {limits.lists}件 ・ 各{limits.books}
+                冊まで
+                {lists.length >= limits.lists &&
+                  "。新しいリストの上限に達しました。"}
               </p>
             )}
             <form
               onSubmit={(event) => {
                 event.preventDefault();
-                if (title.trim()) createMutation.mutate();
+                if (title.trim() && (!limits || lists.length < limits.lists))
+                  createMutation.mutate();
               }}
               className="list-create"
             >
@@ -194,7 +195,11 @@ export default function ReadingListControls({ userBookId, isFavorite }: Props) {
               />
               <button
                 type="submit"
-                disabled={createMutation.isPending || !title.trim()}
+                disabled={
+                  createMutation.isPending ||
+                  !title.trim() ||
+                  (!!limits && lists.length >= limits.lists)
+                }
                 aria-label="リストを作成"
               >
                 作成
@@ -202,7 +207,8 @@ export default function ReadingListControls({ userBookId, isFavorite }: Props) {
             </form>
             {createMutation.isError && (
               <p role="alert" className="text-sm text-[#a04438]">
-                リストを作成できませんでした。
+                {listError(createMutation.error) ??
+                  "リストを作成できませんでした。"}
               </p>
             )}
             <Link href="/bookshelf/lists" className="list-manage">

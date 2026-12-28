@@ -5,6 +5,7 @@ import {
   Tail,
 } from "@/components/ui/BookshopCat";
 import styles from "./lists.module.css";
+import type { ListAppearance } from "@/types/readingList";
 
 const bindings = [
   {
@@ -98,7 +99,7 @@ const heart = {
 
 export type ListMotif = (typeof bindings)[number]["motif"] | typeof heart.motif;
 
-export function bindingFor(title: string, favorite = false) {
+function automatic(title: string, favorite = false) {
   if (favorite) return heart;
   const motif = bindings.find(({ match }) => match.test(title));
   if (motif) return motif;
@@ -108,20 +109,53 @@ export function bindingFor(title: string, favorite = false) {
   return bindings[hash % bindings.length];
 }
 
+const colors = {
+  jade: "#134f47",
+  navy: "#203c5c",
+  berry: "#723c52",
+  amber: "#804521",
+  olive: "#4b5939",
+  violet: "#514369",
+};
+export function bindingFor(
+  title: string,
+  favorite = false,
+  appearance?: ListAppearance | null,
+) {
+  const selected =
+    bindings.find((x) => x.motif === appearance?.motif) ??
+    automatic(title, favorite);
+  const color =
+    appearance?.color && appearance.color !== "auto"
+      ? colors[appearance.color]
+      : selected.color;
+  const texture =
+    appearance?.binding === "stars"
+      ? {
+          backgroundImage: "radial-gradient(#eac98288 1px, transparent 1.4px)",
+          backgroundSize: "18px 21px",
+        }
+      : appearance?.binding === "leather"
+        ? {
+            backgroundImage:
+              "repeating-linear-gradient(100deg,#0002 0 3px,transparent 3px 8px)",
+          }
+        : {};
+  return { ...selected, cover: { backgroundColor: color, ...texture } };
+}
+
 export function Bookplate({
   title,
+  appearance,
   favorite = false,
 }: {
   title: string;
+  appearance?: ListAppearance | null;
   favorite?: boolean;
 }) {
-  const binding = bindingFor(title, favorite);
+  const binding = bindingFor(title, favorite, appearance);
   return (
-    <div
-      aria-hidden="true"
-      className={styles.cloth}
-      style={{ backgroundColor: binding.color }}
-    >
+    <div aria-hidden="true" className={styles.cloth} style={binding.cover}>
       <svg
         viewBox="0 0 120 154"
         stroke="currentColor"

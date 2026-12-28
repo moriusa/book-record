@@ -11,7 +11,7 @@ type DialogProps = {
   heading: string;
   action: string;
   pending: boolean;
-  error: boolean;
+  error: boolean | string;
   onConfirm: () => void;
   onDismiss: () => void;
   children?: ReactNode;
@@ -62,7 +62,9 @@ export function ListDialog({
         {children}
         {error && (
           <p role="alert">
-            変更を保存できませんでした。もう一度お試しください。
+            {typeof error === "string"
+              ? error
+              : "変更を保存できませんでした。もう一度お試しください。"}
           </p>
         )}
         <div className={styles.buttons}>

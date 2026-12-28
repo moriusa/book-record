@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RiArrowLeftLine, RiDeleteBinLine, RiEditLine } from "react-icons/ri";
 import { authFetcher } from "@/lib/fetcher";
 import { ListBooks, ListHeader } from "../ListBooks";
+import { ListDesign } from "../ListDesign";
 import { NameDialog, ListDialog } from "../ListDialog";
 import styles from "../lists.module.css";
 import ReadingLoader from "@/components/ui/ReadingLoader";
@@ -53,7 +54,12 @@ export default function ReadingListDetailPage() {
     onSuccess: invalidate,
   });
   const deleteMutation = useMutation({
-    mutationFn: () => authFetcher(`/reading-lists/${id}`, { method: "DELETE" }),
+    mutationFn: () =>
+      authFetcher(
+        `/reading-lists/${id}`,
+        { method: "DELETE" },
+        { allowNull: true },
+      ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["reading-lists"] });
       router.push("/bookshelf/lists");
@@ -97,7 +103,12 @@ export default function ReadingListDetailPage() {
           <span>削除</span>
         </button>
       </div>
-      <ListHeader title={list.title} books={list.items} />
+      <ListHeader
+        title={list.title}
+        appearance={list.appearance}
+        books={list.items}
+      />
+      <ListDesign key={id} list={list} />
       <ListBooks
         books={list.items}
         pending={removeMutation.isPending}

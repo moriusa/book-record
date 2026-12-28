@@ -1,215 +1,169 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db/index.js";
+import { lockReader } from "../db/lockReader.js";
 import {
-  bookCollectionItems,
-  bookCollections,
+  bookCollectionItems as links,
+  bookCollections as groups,
   books,
   userBooks,
 } from "../db/schema.js";
 import { authMiddleware } from "../middleware/auth.js";
 import type { AppEnv } from "../types/hono.js";
-
-const COLLECTION_SIZE = 10;
-
-const parseUserBookId = (body: unknown) => {
-  if (typeof body !== "object" || body === null) {
-    return null;
-  }
-
-  const { userBookId } = body as Record<string, unknown>;
-  return typeof userBookId === "string" && userBookId.length > 0
-    ? userBookId
-    : null;
-};
-
-const collectionItemSelection = {
-  id: userBooks.id,
-  isbn: books.isbn,
-  title: books.title,
-  author: books.author,
-  imageUrl: books.imageUrl,
-  position: bookCollectionItems.position,
-};
-
-const getCollectionItems = async (collectionId: string) =>
-  db
-    .select(collectionItemSelection)
-    .from(bookCollectionItems)
-    .innerJoin(userBooks, eq(bookCollectionItems.userBookId, userBooks.id))
-    .innerJoin(books, eq(userBooks.bookId, books.id))
-    .where(eq(bookCollectionItems.collectionId, collectionId))
-    .orderBy(asc(bookCollectionItems.position));
-
-const getCollectionForUser = async (collectionId: string, userId: string) => {
-  const collection = await db
-    .select()
-    .from(bookCollections)
-    .where(
-      and(
-        eq(bookCollections.id, collectionId),
-        eq(bookCollections.userId, userId),
-      ),
-    )
-    .limit(1);
-
-  if (!collection[0]) {
-    return null;
-  }
-
-  return {
-    ...collection[0],
-    items: await getCollectionItems(collectionId),
-  };
-};
+import { uuid, ownsBooks, parseOrder, reorder } from "./bookOrder.js";
 
 const collectionsRouter = new Hono<AppEnv>();
+const missing = { message: "10選に登録されていません" };
+const invalid = { message: "本棚に登録済みの本を指定してください" };
+
+async function getCollection(
+  conn: Pick<typeof db, "select">,
+  userId: string,
+  compact: boolean,
+) {
+  const [group] = await (
+    compact ? conn.select({ id: groups.id }) : conn.select()
+  )
+    .from(groups)
+    .where(eq(groups.userId, userId));
+  if (!group) return null;
+  const where = eq(links.collectionId, group.id);
+  const items = compact
+    ? await conn
+        .select({ id: links.userBookId, position: links.position })
+        .from(links)
+        .where(where)
+        .orderBy(links.position)
+    : await conn
+        .select({
+          id: userBooks.id,
+          isbn: books.isbn,
+          title: books.title,
+          author: books.author,
+          imageUrl: books.imageUrl,
+          position: links.position,
+        })
+        .from(links)
+        .innerJoin(
+          userBooks,
+          and(eq(links.userBookId, userBooks.id), eq(userBooks.userId, userId)),
+        )
+        .innerJoin(books, eq(userBooks.bookId, books.id))
+        .where(where)
+        .orderBy(links.position);
+  return compact && !items.length ? null : { ...group, items };
+}
 
 collectionsRouter.get("/", authMiddleware, async (c) => {
-  const user = c.get("user");
-  const collection = await db
-    .select()
-    .from(bookCollections)
-    .where(eq(bookCollections.userId, user.id))
-    .limit(1);
-
-  if (!collection[0]) {
-    return c.json([]);
-  }
-
-  return c.json([
-    {
-      ...collection[0],
-      items: await getCollectionItems(collection[0].id),
-    },
-  ]);
+  const group = await getCollection(
+    db,
+    c.get("user").id,
+    c.req.query("view") === "compact",
+  );
+  return c.json(group ? [group] : []);
 });
 
 collectionsRouter.post("/items", authMiddleware, async (c) => {
-  const user = c.get("user");
-  const userBookId = parseUserBookId(await c.req.json());
-
-  if (!userBookId) {
-    return c.json({ message: "本棚に登録済みの本を指定してください" }, 400);
-  }
-
-  const result = await db.transaction(async (tx) => {
-    const ownedBook = await tx
-      .select({ id: userBooks.id })
-      .from(userBooks)
-      .where(and(eq(userBooks.id, userBookId), eq(userBooks.userId, user.id)))
-      .limit(1);
-
-    if (!ownedBook[0]) {
-      return { error: "not-owned" as const };
-    }
-
-    const existingCollection = await tx
-      .select()
-      .from(bookCollections)
-      .where(eq(bookCollections.userId, user.id))
-      .limit(1);
-    const collection =
-      existingCollection[0] ??
+  const userId = c.get("user").id;
+  const book = uuid((await c.req.json().catch(() => null))?.userBookId);
+  if (!book) return c.json(invalid, 400);
+  return db.transaction(async (tx) => {
+    await lockReader(tx, userId);
+    if (!(await ownsBooks(tx, userId, [book]))) return c.json(invalid, 400);
+    const [existing] = await tx
+      .select({ id: groups.id })
+      .from(groups)
+      .where(eq(groups.userId, userId));
+    const group =
+      existing ??
       (
-        await tx.insert(bookCollections).values({ userId: user.id }).returning()
+        await tx.insert(groups).values({ userId }).returning({ id: groups.id })
       )[0];
-
-    if (!collection) {
-      return { error: "collection" as const };
-    }
-
-    const existingItems = await tx
-      .select({
-        userBookId: bookCollectionItems.userBookId,
-        position: bookCollectionItems.position,
-      })
-      .from(bookCollectionItems)
-      .where(eq(bookCollectionItems.collectionId, collection.id));
-
-    if (existingItems.some((item) => item.userBookId === userBookId)) {
-      return { error: "already-added" as const };
-    }
-
-    if (existingItems.length >= COLLECTION_SIZE) {
-      return { error: "full" as const };
-    }
-
-    await tx.insert(bookCollectionItems).values({
-      collectionId: collection.id,
-      userBookId,
-      position: Math.max(0, ...existingItems.map((item) => item.position)) + 1,
+    const current = await tx
+      .select()
+      .from(links)
+      .where(eq(links.collectionId, group.id))
+      .orderBy(links.position);
+    if (current.some((i) => i.userBookId === book))
+      return c.json({ message: "この本はすでに10選に追加されています" }, 409);
+    if (current.length >= 10)
+      return c.json({ message: "名刺代わりの本10選は10冊までです" }, 409);
+    await tx.insert(links).values({
+      collectionId: group.id,
+      userBookId: book,
+      position: (current.at(-1)?.position ?? 0) + 1,
     });
     await tx
-      .update(bookCollections)
+      .update(groups)
       .set({ updatedAt: new Date() })
-      .where(eq(bookCollections.id, collection.id));
-
-    return { collection };
-  });
-
-  if ("error" in result) {
-    const messages = {
-      "not-owned": "本棚に登録済みの本だけを追加できます",
-      "already-added": "この本はすでに10選に追加されています",
-      full: "名刺代わりの本10選は10冊までです",
-      collection: "10選を作成できませんでした",
-    };
-    const error = result.error as keyof typeof messages;
+      .where(eq(groups.id, group.id));
     return c.json(
-      { message: messages[error] },
-      error === "not-owned" ? 400 : 409,
+      await getCollection(tx, userId, c.req.query("view") === "compact"),
+      201,
     );
-  }
-
-  return c.json(await getCollectionForUser(result.collection.id, user.id), 201);
+  });
 });
 
 collectionsRouter.delete("/items/:userBookId", authMiddleware, async (c) => {
-  const user = c.get("user");
-  const collection = await db
-    .select()
-    .from(bookCollections)
-    .where(eq(bookCollections.userId, user.id))
-    .limit(1);
+  const userId = c.get("user").id,
+    book = uuid(c.req.param("userBookId"));
+  if (!book) return c.json(invalid, 400);
+  return db.transaction(async (tx) => {
+    await lockReader(tx, userId);
+    const [group] = await tx
+      .select({ id: groups.id })
+      .from(groups)
+      .where(eq(groups.userId, userId));
+    if (!group) return c.json(missing, 404);
+    const where = eq(links.collectionId, group.id);
+    const [removed] = await tx
+      .delete(links)
+      .where(and(where, eq(links.userBookId, book)))
+      .returning({ id: links.userBookId });
+    if (!removed) return c.json(missing, 404);
+    const [left] = await tx
+      .select({ id: links.userBookId })
+      .from(links)
+      .where(where)
+      .limit(1);
+    if (!left) {
+      await tx.delete(groups).where(eq(groups.id, group.id));
+      return c.json(null);
+    }
+    await tx
+      .update(groups)
+      .set({ updatedAt: new Date() })
+      .where(eq(groups.id, group.id));
+    return c.json(
+      await getCollection(tx, userId, c.req.query("view") === "compact"),
+    );
+  });
+});
 
-  if (!collection[0]) {
-    return c.json({ message: "10選に登録されていません" }, 404);
-  }
-
-  const collectionId = collection[0].id;
-  const deleted = await db
-    .delete(bookCollectionItems)
-    .where(
-      and(
-        eq(bookCollectionItems.collectionId, collectionId),
-        eq(bookCollectionItems.userBookId, c.req.param("userBookId")),
-      ),
-    )
-    .returning({ userBookId: bookCollectionItems.userBookId });
-
-  if (!deleted[0]) {
-    return c.json({ message: "この本は10選に登録されていません" }, 404);
-  }
-
-  const remainingItems = await db
-    .select({ userBookId: bookCollectionItems.userBookId })
-    .from(bookCollectionItems)
-    .where(eq(bookCollectionItems.collectionId, collectionId));
-
-  if (remainingItems.length === 0) {
-    await db
-      .delete(bookCollections)
-      .where(eq(bookCollections.id, collectionId));
-    return c.json(null);
-  }
-
-  await db
-    .update(bookCollections)
-    .set({ updatedAt: new Date() })
-    .where(eq(bookCollections.id, collectionId));
-
-  return c.json(await getCollectionForUser(collectionId, user.id));
+collectionsRouter.put("/:id/order", authMiddleware, async (c) => {
+  const userId = c.get("user").id,
+    id = uuid(c.req.param("id"));
+  const order = parseOrder(await c.req.json().catch(() => null), true);
+  if (!id || !order)
+    return c.json({ message: "並び順を確認してください。" }, 400);
+  return db.transaction(async (tx) => {
+    await lockReader(tx, userId);
+    const where = and(eq(groups.id, id), eq(groups.userId, userId));
+    const [group] = await tx
+      .select({ id: groups.id })
+      .from(groups)
+      .where(where);
+    if (!group) return c.json(missing, 404);
+    const state = await reorder(tx, userId, "ten", id, order);
+    if (state === "invalid") return c.json(invalid, 400);
+    if (state === "conflict")
+      return c.json({ message: "10選が更新されました。" }, 409);
+    if (state === "saved")
+      await tx.update(groups).set({ updatedAt: new Date() }).where(where);
+    return c.json(
+      await getCollection(tx, userId, c.req.query("view") === "compact"),
+    );
+  });
 });
 
 export default collectionsRouter;

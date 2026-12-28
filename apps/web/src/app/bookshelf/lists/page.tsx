@@ -11,6 +11,7 @@ import "@/components/ui/shelves.css";
 import styles from "./lists.module.css";
 import { useGetBooks } from "../hooks/useGetBooks";
 import { authFetcher } from "@/lib/fetcher";
+import { listError, useMembership } from "@/lib/useMembership";
 import type { ReadingList } from "@/types/readingList";
 import { ReadingListCardsSkeleton } from "@/components/ui/LoadingSkeleton";
 import { LoadError } from "@/components/ui/Recovery";
@@ -22,11 +23,13 @@ type Preview = Pick<
 
 function ListVolume({
   title,
+  appearance,
   href,
   items,
   favorite = false,
 }: {
   title: string;
+  appearance?: ReadingList["appearance"];
   href: string;
   items?: Preview[];
   favorite?: boolean;
@@ -34,7 +37,7 @@ function ListVolume({
   const count = items?.length;
   return (
     <Link className={styles.volume} href={href}>
-      <Bookplate title={title} favorite={favorite} />
+      <Bookplate title={title} favorite={favorite} appearance={appearance} />
       <div className={styles.label}>
         <h2 title={title}>{title}</h2>
         <div className={styles.preview} aria-hidden="true">
@@ -64,6 +67,7 @@ function ListVolume({
 }
 
 export default function ReadingListsPage() {
+  const { limits, paid } = useMembership();
   const queryClient = useQueryClient();
   const [title, setTitle] = useState("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -89,6 +93,7 @@ export default function ReadingListsPage() {
       queryClient.invalidateQueries({ queryKey: ["reading-lists"] });
     },
   });
+  const full = !!limits && lists.length >= limits.lists;
   const openCreate = () => {
     createMutation.reset();
     setIsCreateDialogOpen(true);
@@ -109,11 +114,30 @@ export default function ReadingListsPage() {
           好きなテーマで、
           <span>本棚の本をひとまとめに。</span>
         </p>
-        <button type="button" aria-haspopup="dialog" onClick={openCreate}>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          disabled={full}
+          onClick={openCreate}
+        >
           <RiAddLine aria-hidden="true" />
           新しいリストを作る
         </button>
       </header>
+      {(limits || paid) && (
+        <div className={styles.design}>
+          {limits && (
+            <p>
+              無料枠　{lists.length} / {limits.lists}件 ・ 各{limits.books}
+              冊まで
+            </p>
+          )}
+          {full && <p>無料枠に達しました。今あるリストはそのまま使えます。</p>}
+          <Link href="/bookshelf/stats#study">
+            {paid ? "書斎の会員" : "つみほんの書斎"}　会員情報を確認する →
+          </Link>
+        </div>
+      )}
       <section className={styles.volumes} aria-label="リスト一覧">
         <ListVolume
           href="/bookshelf/lists/favorites"
@@ -127,6 +151,7 @@ export default function ReadingListsPage() {
             key={list.id}
             href={`/bookshelf/lists/${list.id}`}
             title={list.title}
+            appearance={list.appearance}
             items={list.items}
           />
         ))}
@@ -155,7 +180,7 @@ export default function ReadingListsPage() {
           title={title}
           onTitleChange={setTitle}
           pending={createMutation.isPending}
-          error={createMutation.isError}
+          error={listError(createMutation.error) ?? createMutation.isError}
           onConfirm={() => createMutation.mutate()}
           onDismiss={() => {
             setTitle("");

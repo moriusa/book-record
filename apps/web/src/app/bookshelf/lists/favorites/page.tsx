@@ -2,28 +2,19 @@
 
 import Link from "next/link";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useFavorite } from "../../hooks/useFavorite";
 import { RiArrowLeftLine } from "react-icons/ri";
 import { useGetBooks } from "../../hooks/useGetBooks";
 import { ListBooks, ListHeader } from "../ListBooks";
 import styles from "../lists.module.css";
 import ReadingLoader from "@/components/ui/ReadingLoader";
 import { LoadError } from "@/components/ui/Recovery";
-import { authFetcher } from "@/lib/fetcher";
 
 export default function FavoritesPage() {
-  const queryClient = useQueryClient();
   const { data, isLoading, isError, refetch } = useGetBooks();
   const books = data ?? [];
   const favorites = books.filter((book) => book.isFavorite);
-  const favoriteMutation = useMutation({
-    mutationFn: (userBookId: string) =>
-      authFetcher(`/reading-lists/favorites/${userBookId}`, { method: "PUT" }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["books"] });
-      queryClient.invalidateQueries({ queryKey: ["reading-lists"] });
-    },
-  });
+  const favoriteMutation = useFavorite();
 
   return (
     <div className={styles.page}>
@@ -52,7 +43,10 @@ export default function FavoritesPage() {
           error={favoriteMutation.isError}
           onReset={favoriteMutation.reset}
           onRemove={(id, close) =>
-            favoriteMutation.mutate(id, { onSuccess: close })
+            favoriteMutation.mutate(
+              { id, isFavorite: false },
+              { onSuccess: close },
+            )
           }
         />
       )}
