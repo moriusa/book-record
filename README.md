@@ -1,173 +1,129 @@
-# ホームの新刊一覧とおすすめ
+# つみほん｜読書記録・積読管理アプリ
 
-ホームの新刊欄は、EventBridge Scheduler が起動する新刊取得 Lambda と、PostgreSQL に保存した共有候補を使います。ログイン後は、API が共有候補と本人の本棚から、未登録の新刊を最大8冊選びます。
+[つみほんを開く](https://tsumihon.com/) ・ [本を探す](https://tsumihon.com/books/search) ・ [使い方を見る](https://tsumihon.com/guides)
 
-## 処理の流れ
+読みたい本、読みかけの本、読み終えた本をひとつの非公開の本棚に並べるWebアプリです。本好きな妹のために作り始めました。買ったままの本を思い出したり、読み終えたときの気持ちを自分だけのメモに残したりできます。
+
+**ログイン前でも書籍検索を試せます。** 本棚への保存にはGoogleアカウントを使います。
+
+<p>
+  <img src="docs/screenshots/home.jpg" width="77%" alt="PCのホーム画面。月夜の本棚に10冊の見本が並ぶ様子">
+  <img src="docs/screenshots/search.jpg" width="21%" alt="スマートフォンの検索画面。タイトル、著者名、ISBN、バーコード、手入力から選択できる">
+</p>
+
+## できること
+
+| 場面 | 機能 |
+| --- | --- |
+| 本を見つけたとき | タイトル・著者名・ISBNで検索。手元の本はバーコードから最大30冊を一括登録。検索にない作品は手入力 |
+| 次に読む本を選ぶとき | 「読みたい」「読んでいる」「読み終わった」「積読」で絞り込み。お気に入りやテーマ別リストで整理 |
+| 読み終えたとき | 読了日、5段階評価、感想を記録。読書統計や「本10選」で振り返り |
+| 新刊を探すとき | 著者やジャンルが本棚の傾向に近い新刊を、登録済みの本を除いて最大8冊表示 |
+
+## システム構成
 
 ```mermaid
 flowchart LR
-    S["EventBridge Scheduler"] --> L["新刊取得 Lambda"]
-    L --> N["NDLサーチで図書・ISBNを取得"]
-    N --> I["楽天ブックスでISBN・発売日を照合"]
-    L --> R["楽天ブックスでジャンル別に補充"]
-    I -->|"共有候補と公開一覧を保存"| D["PostgreSQL"]
-    R -->|"共有候補を保存"| D
-    D --> G["未ログイン時の新刊一覧"]
-    D --> P["ログイン後のおすすめAPI"]
-    U["本人の本棚・前回の一覧"] --> P
+    Browser["ブラウザ"] --> Web["Next.js / Vercel"]
+    Browser <-->|"Googleログイン"| Auth["Amazon Cognito"]
+    Browser -->|"アクセストークン"| Gateway["API Gateway"]
+    Web --> Gateway
+    Gateway --> API["Hono / AWS Lambda"]
+    API -->|"JWT検証・ユーザー情報"| Auth
+    API <--> DB[("PostgreSQL")]
+    Web -->|"書籍検索"| Rakuten["楽天ブックス"]
+    Scheduler["EventBridge Scheduler"] --> Job["新刊取得 Lambda"]
+    Job --> NDL["国立国会図書館サーチ"]
+    Job --> Rakuten
+    Job -->|"候補と取得位置を保存"| DB
 ```
 
-### 実行スケジュール
+- **フロントエンド** — Next.js App Router、React、TypeScript。TanStack Queryで本棚の取得と更新後のキャッシュを管理し、React Hook Formで登録・編集フォームを共通化しています。
+- **API** — Honoの同じルートをローカルのNode.jsとAWS Lambdaで使います。Zodで入力を検証し、Drizzle ORMでPostgreSQLのテーブル定義とマイグレーションを管理します。
+- **インフラ** — Terraformの共通モジュールにAPI、認証、定期処理をまとめ、開発・本番でコールバックURLやスケジュールの有効化を切り替えます。
 
-時刻と新刊の対象期間は日本時間で扱います。NDLサーチの取得区分は、楽天ブックスの上位・詳細ジャンルとは別です。
+## 設計と実装
 
-| 時刻 | スケジュール | 取得方法 |
-| --- | --- | --- |
-| 06:00 | `refresh` | NDL・全体 |
-| 06:05 | `refresh-fiction` | NDL・小説 |
-| 06:10 | `refresh-manga` | NDL・マンガ |
-| 06:15 | `refresh-practical` | NDL・実用／ビジネス |
-| 12:00 | `refresh-fill-all` | NDL・全体の不足分 |
-| 12:05 | `refresh-fill-fiction` | NDL・小説の不足分 |
-| 12:10 | `refresh-fill-manga` | NDL・マンガの不足分 |
-| 12:15 | `refresh-fill-practical` | NDL・実用／ビジネスの不足分 |
-| 12:30 | `refresh-supplement` | 楽天ブックス・上位／詳細ジャンルの補充 |
+### 書誌情報は共有し、感想は本人だけに返す
 
-### NDLサーチ経由の取得
+```mermaid
+erDiagram
+    USERS ||--o{ USER_BOOKS : owns
+    BOOKS ||--o{ USER_BOOKS : describes
+    USERS |o--o{ BOOKS : manually_enters
+```
 
-- 朝の通常取得は当日を含む直近30日が対象です。昼の不足分取得は、同じ取得区分の直近30日の候補が8冊未満の場合に、直近60日まで範囲を広げます。
-- NDLサーチで図書のISBNを集め、楽天ブックスで同じISBNの発売日と表紙画像を確認します。全体はNDC指定なしです。小説は `913.6`、`933.7`、`943.7`、`953.7`、マンガは `726.1`、実用／ビジネスは `33`、`59`、`007`、`159` を使います。複数のNDCがある区分では、日付に応じて一つを選びます。昼はその次の分類を使います。
-- 取得した候補と次の検索位置を `recent_book_feeds` に保存します。取得が成功すると、新しく取得した本、前回未掲載の本、前回掲載した本の順に最大8冊を選び、発売日の降順で公開します。照合中や次のNDLページ取得時に通信エラーが発生した場合は、確認済みの位置まで保存し、既存の公開一覧を維持します。公開のマンガ一覧が8冊に満たない場合は、共有候補のうち楽天のジャンルIDでマンガと確認できる作品から補います。
+楽天ブックスの書誌情報は `books` にISBNごとに1件だけ保存します。読書状況・評価・感想は `user_books` に分け、`(user_id, book_id)` の一意制約で二重登録を防ぎます。手入力の本には所有者と専用の識別子を付け、公開カタログの対象を `source = 'catalog'` に限定しています。
 
-### 楽天ブックスのジャンル別補充
+登録は書誌情報と読書記録をひとつのトランザクションで扱います。同じ本を再登録すると通常登録はHTTP 409、一括登録は登録済みのISBNをスキップして結果を返します。個別の取得・更新・削除では、記録IDと認証済みユーザーIDの両方を照合します。
 
-1. 22の上位ジャンルと、後述の固定詳細ジャンルを対象にします。直近90日以内に更新された本棚のうち、お気に入り・星4以上・「読みたい」・「読んでいる」の記録に含まれる詳細ジャンルも対象になります。同じジャンルの本を複数登録していても、関心人数は1ユーザーにつき1人です。
-2. 当日まだ取得していないジャンルのうち、直近30日の候補が8冊未満、取得履歴がない、または前回の取得から14日以上経過したものを選びます。28日以上空いたものを優先し、そのほかは候補の不足、関心人数、前回取得日の順で優先度を決めます。
-3. 定期実行の上限は1日3ジャンルです。上位1枠・詳細2枠を基本に、片方の空き枠をもう片方に回します。ジャンルごとに発売日降順で最大3ページを検索し、各ページは最大30件です。
-4. 上位ジャンル、固定表にない詳細ジャンル、固定のマンガ・ライトノベルでは、最初に在庫ありの1ページ目を検索します。条件を満たしたISBNが8件未満なら、残りの枠で在庫条件なしの検索を続けます。429や通信エラーが発生した場合はその回を中断し、確認済みのページがあれば候補と次の検索位置を保存します。
+[テーブル定義](apps/api/src/db/schema.ts) ・ [ER図](docs/database/er.md) ・ [書籍登録と所有者の確認](apps/api/src/services/book.ts) ・ [APIテスト](apps/api/test/books.test.ts)
 
-どちらの取得経路でも、ISBN-13形式、タイトル、楽天の表紙画像、年月日が確認できる発売日が必要です。予約受付中や未来の発売日は除外します。楽天のジャンル別補充は発売から直近30日までを新規候補とし、保存済みの候補は両経路とも発売から最大60日まで使います。
+### 新刊の取得とおすすめの選定を分ける
 
-## 対象ジャンル
+定期処理で国立国会図書館サーチと楽天ブックスから候補を集め、共有の一覧を保存します。ホームを開くたびに外部検索を行う必要がなく、取得が途中で止まっても既存の一覧を表示できます。
 
-### 楽天ブックスの上位22ジャンル
+ログイン後はお気に入りや高評価の本から関心のある著者・ジャンルを集計します。関連度が同じなら前回表示していない本を優先し、一致する候補がなければ公開一覧を使います。
 
-番号は楽天の `booksGenreId` です。手動テストでは表のIDをそのまま `subgenre` に指定できます。
+[選定ロジック](apps/api/src/lib/recommendRecentBooks.ts) ・ [定期処理](apps/api/src/services/recentBookFeed.ts) ・ [取得スケジュール・選定基準・動作確認](docs/recent-books.md)
 
-| ID | 上位ジャンル |
-| --- | --- |
-| `001001` | 漫画（コミック） |
-| `001002` | 語学・学習参考書 |
-| `001003` | 絵本・児童書・図鑑 |
-| `001004` | 小説・エッセイ |
-| `001005` | パソコン・システム開発 |
-| `001006` | ビジネス・経済・就職 |
-| `001007` | 旅行・留学・アウトドア |
-| `001008` | 人文・思想・社会 |
-| `001009` | ホビー・スポーツ・美術 |
-| `001010` | 美容・暮らし・健康・料理 |
-| `001011` | エンタメ・ゲーム |
-| `001012` | 科学・技術 |
-| `001013` | 写真集・タレント |
-| `001016` | 資格・検定 |
-| `001017` | ライトノベル |
-| `001018` | 楽譜 |
-| `001019` | 文庫 |
-| `001020` | 新書 |
-| `001021` | ボーイズラブ（BL） |
-| `001027` | 文具・雑貨 |
-| `001028` | 医学・薬学・看護学・歯科学 |
-| `001029` | ティーンズラブ（TL） |
+## ローカルでの動作確認
 
-対象外の上位ジャンルは、付録付き、バーゲン本、セット本、カレンダー・手帳・家計簿です。文具・雑貨などの分類は、条件を満たす新刊がない場合は0冊になります。 [楽天ブックスのジャンル一覧](https://books.rakuten.co.jp/genrelist/book.html)
+### テストから試す
 
-### 固定で補充の対象にする詳細ジャンル
+Node.js 24、pnpm 12.4.1を使用します。リポジトリのルートで実行してください。テストにはAWSアカウント、外部APIキー、Dockerは不要です。
 
-固定の10分類は、関心人数の集計結果にかかわらず補充対象の候補になります。`subgenre` には9桁のIDか、表のテスト用キーを使えます。
+```sh
+pnpm install --frozen-lockfile
+pnpm typecheck
+pnpm test
+```
 
-| 上位ジャンル | 詳細ジャンル | ID | テスト用キー |
-| --- | --- | --- | --- |
-| 漫画（コミック） | 少年 | `001001001` | `shonen` |
-| 漫画（コミック） | 少女 | `001001002` | `shojo` |
-| 漫画（コミック） | 青年 | `001001003` | `seinen` |
-| 小説・エッセイ | ミステリー・サスペンス | `001004001` | `mystery` |
-| 小説・エッセイ | 外国の小説 | `001004009` | `world-fiction` |
-| ライトノベル | 少年 | `001017005` | `light-novel-shonen` |
-| ライトノベル | 少女 | `001017006` | `light-novel-shojo` |
-| ビジネス・経済・就職 | 経営 | `001006018` | `management` |
-| ビジネス・経済・就職 | 自己啓発 | `001006009` | `self-help` |
-| 美容・暮らし・健康・料理 | 生活の知識 | `001010006` | `daily-life` |
+APIの統合テストでは一時的なPGliteに実際のマイグレーションを適用し、Honoにリクエストを送ります。認証済みのケースはテスト用ユーザーを使い、未認証のケースは実際の認証ミドルウェアを通します。Webでは書影とサイトマップをテストします。[GitHub Actions](.github/workflows/ci.yml) でも型チェック、テスト、Lambdaのビルドを実行します。
 
-対象の本に付いたジャンルIDは、先頭6桁を上位、先頭9桁を詳細、12桁以上をレーベルなどのさらに細かい分類として照合します。例えばプログラミング `001005005` も、固定表に掲載されていなくても判定に使えます。実装で「その他」として登録されているIDは、上位ジャンルとして扱います。詳細IDを調べるには、楽天ブックスのジャンル一覧で該当分類を開き、URLの `g` を確認するか、ジャンル検索APIで上位ジャンルの子を調べます。手動で詳細を補充する場合は、先頭9桁を `subgenre` に指定します。 [楽天ブックスジャンル検索API](https://webservice.rakuten.co.jp/documentation/books-genre-search)
+### WebとAPIを起動する
 
-## ホームの表示とおすすめ
+1. Docker ComposeでPostgreSQL 17を起動し、環境変数の雛形をコピーします。既存の設定があれば保持してください。
 
-| API | 内容 |
-| --- | --- |
-| `GET /recent-books` | 公開用の全体一覧。各一覧は最大8冊 |
-| `GET /recent-books?byGenre=1` | 公開用の `all`、`fiction`、`manga`、`practical` |
-| `GET /recent-books/candidates` | おすすめの共有候補。上位・詳細ジャンルごとの枠を設け、ISBNで重複を除いた候補 |
-| `GET /recent-books/recommended` | 認証が必要。本人の本棚と共有候補から最大8冊を選ぶ |
-
-ログイン後は、本人の対象記録を更新が新しい順に最大120件参照します。1冊に複数の条件がある場合は、最も高い重みを使います。
-
-| 関心の手がかり | 重み |
-| --- | ---: |
-| お気に入り | 4 |
-| 星4以上 | 3 |
-| 読みたい | 2 |
-| 読んでいる | 1 |
-
-1. 本棚にすでにあるISBNを候補から外し、著者・レーベルなどの細かい分類・詳細ジャンルの一致を優先します。強い一致が少ない場合は、上位ジャンルが同じ本、次にその他の共有候補で補います。関連候補が一冊もない場合は、公開一覧を先に使います。
-2. 関連度が同じ候補は、前回の一覧に出なかった本、新しく取得した本、発売日が新しい本の順に優先します。ユーザーごとの履歴は `recent_book_recommendations` に日付と最大8件ずつのISBNを保存します。同じ日は前日以前の一覧を比較元にするため、候補や本棚に変化がなければ再表示しても同じ結果になります。
-3. 関連候補があればホームは「あなたの関心に近い新刊」を表示します。関連候補がないときや、おすすめAPIの取得に失敗したときは「最近発売された本」を表示します。未ログイン時も公開一覧を使います。表示できる本が0冊の場合、新刊欄は表示されません。
-
-## 開発環境でのテスト
-
-### 準備
-
-1. 開発DBの接続先を確認し、ルートでマイグレーションとLambdaのビルドを実行します。履歴テーブルは `0020_recent_book_recommendation_rotation` で追加されます。
-
-   ```powershell
-   pnpm --filter api db:migrate:dev
-   pnpm --filter api build
+   ```sh
+   docker compose up -d postgres
+   cp apps/api/.env.example apps/api/.env
+   cp apps/web/.env.example apps/web/.env.local
    ```
 
-2. 開発用Terraformで `enable_recent_books_schedule = true` を設定し、`TF_VAR_rakuten_application_id` と `TF_VAR_rakuten_access_key` を秘密変数として渡します。`infra/terraform/environments/development` の構成を反映して、`book-record-development-api` と `book-record-development-recent-books` を更新します。
-3. ローカルWebで確認する場合は、`NEXT_PUBLIC_API_URL` が更新済みの開発APIを指していることを確認します。
+2. 開発用の設定を入力します。
 
-### Lambdaで取得をテストする
+   | 用途 | 設定 |
+   | --- | --- |
+   | DB | [APIの設定例](apps/api/.env.example) の `DATABASE_URL` はCompose用。マイグレーション前に接続先がローカルであることを確認 |
+   | 認証 | 開発用CognitoのユーザープールID、クライアントID、ドメインをAPIと[Web](apps/web/.env.example)の両方に設定。ドメインはAPI側のみ `https://` 付き。Googleログインのコールバックとログアウト先は `http://localhost:3000` |
+   | 書籍検索 | Webの `RAKUTEN_APPLICATION_ID` と `RAKUTEN_ACCESS_KEY` を設定。新刊取得処理を実行する場合はAPI側にも設定 |
 
-AWS Lambdaの `book-record-development-recent-books` で、次のいずれかをテストイベントとして実行します。
+3. DBの起動後にマイグレーションを実行し、APIとWebを別々のターミナルで起動します。
 
-| 確認内容 | テストイベント |
+   ```sh
+   pnpm --filter api db:migrate:dev
+   pnpm --filter api dev
+   ```
+
+   ```sh
+   pnpm --filter my-app dev
+   ```
+
+[Web](http://localhost:3000) と [公開カタログAPI](http://localhost:3001/books/catalog) を開きます。新規DBのカタログは空配列です。
+
+### Lambdaのビルド
+
+Terraformのplan前に、ルートで `pnpm --filter api build` を実行します。[archive_file](infra/terraform/modules/app/lambda.tf) が `apps/api/dist/lambda.js` を各環境の `lambda.zip` にまとめます。成果物はGitの管理対象から外しています。
+
+## ディレクトリ
+
+| パス | 内容 |
 | --- | --- |
-| NDLの全体取得 | `{}` |
-| NDLのジャンル別取得 | `{"genre":"manga"}`。小説は `fiction`、実用／ビジネスは `practical` |
-| NDLの不足分取得 | `{"genre":"manga","fill":true}` |
-| 当日実行済みのNDL取得を再実行 | `{"genre":"manga","force":true}` |
-| 楽天の定期補充と同じ選定 | `{"supplement":true}` |
-| 上位ジャンルを指定 | `{"supplement":true,"subgenre":"001005","force":true}` |
-| 詳細ジャンルをIDで指定 | `{"supplement":true,"subgenre":"001005005","force":true}` |
-| 固定詳細ジャンルをキーで指定 | `{"supplement":true,"subgenre":"light-novel-shonen","force":true}` |
+| [apps/web/src](apps/web/src) | 画面、コンポーネント、外部サービスとの連携 |
+| [apps/api/src/routes](apps/api/src/routes) ・ [schemas](apps/api/src/schemas) ・ [services](apps/api/src/services) | HTTP処理、入力検証、業務処理 |
+| [apps/api/drizzle](apps/api/drizzle) | DBマイグレーション |
+| [infra/terraform](infra/terraform) | 開発・本番の環境設定と共通モジュール |
+| [docs](docs) | データベースと新刊取得の技術資料 |
 
-楽天の `force: true` は、指定した1ジャンルを、当日の取得履歴や候補数にかかわらず実行します。`subgenre` を添えて使います。連続で確認する場合は実行間隔を空けてください。
-
-| 確認する値 | 意味 |
-| --- | --- |
-| `selected` | CloudWatchの `Recent books supplement targets` に出る選択ジャンル。定期補充では通常、上位1件と詳細2件まで |
-| `genreId` | 実際に楽天の検索に使ったID |
-| `freshBefore` | 取得前に共有候補にあった、そのジャンルの直近30日分の冊数 |
-| `saved` / `stored` | 保存できたかと、そのジャンルに残る候補の冊数 |
-| `added` / `inStockMatched` | 今回保存した新規ISBN数と、在庫あり検索で見つかった候補。取得済みの本だけなら `added: 0` |
-| `nextPage` / `nextRecord` | 楽天の在庫条件なし検索／NDL検索の次回位置 |
-| `interrupted` / `skipped` | 楽天の中断理由、または当日取得済みなどのスキップ理由 |
-
-### ホームでおすすめをテストする
-
-1. プログラミング `001005005` など確認したい詳細ジャンルを補充し、開発APIの `GET /recent-books/candidates` で対応する `booksGenreId` の作品を確認します。ローカルWebでは `http://localhost:3000/api/recent-books?candidates=1` も使えます。更新直後に古い結果が返る場合は、共有候補APIのキャッシュが最大5分、Webの公開候補経由では共有キャッシュが最大15分続くことがあります。
-2. テストアカウントで同じ詳細ジャンルの本を1冊だけ「読んでいる」にして、ホームに戻ります。ライトノベルで試す場合は、先に `light-novel-shonen` を補充し、『Re:ゼロから始める異世界生活 1』で確認できます。関連候補があれば「あなたの関心に近い新刊」が表示され、登録済みのISBNは一覧に出ません。
-3. 開発者ツールのネットワーク欄で `GET /recent-books/recommended` を開き、`personalized`、`books`、`relatedCount` を確認します。`relatedCount` は著者やジャンルなどが一致した表示冊数で、上位ジャンルだけ一致した本も含みます。
-4. 同日の再表示では、候補と本棚に変更がなければ `books` の並びが変わらないことを確認します。翌日以降の表示では、前日以前の最後の一覧になかったISBNの数を `changedCount` で確認できます。比較元がない初回は `null` です。入れ替えの冊数は、候補数と関連度に依存します。
-
-外部データの仕様と利用条件は各サービスの公式ページを参照してください。 [NDLサーチAPI](https://ndlsearch.ndl.go.jp/help/api) · [楽天ブックス書籍検索API](https://webservice.rakuten.co.jp/documentation/books-book-search)
+次の改善候補は、ログインから本の登録・編集までをブラウザで確認するE2Eテストと、通信障害後に新刊の取得を再開する処理のテストです。
