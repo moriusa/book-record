@@ -87,8 +87,8 @@ resource "aws_lambda_function" "deletion" {
 resource "aws_cloudwatch_event_rule" "deletion" {
   count = var.deletion_worker_enabled ? 1 : 0
   name  = local.deletion_name
-  # Fixed slots let the device tester plan a check while the development DB can suspend.
-  schedule_expression = var.environment == "development" ? "cron(10,40 * * * ? *)" : "rate(5 minutes)"
+  # Let the database suspend between checks. Access is blocked at intake.
+  schedule_expression = "cron(10,40 * * * ? *)"
   state               = var.deletion_schedule_enabled ? "ENABLED" : "DISABLED"
 }
 
@@ -116,7 +116,7 @@ resource "aws_cloudwatch_metric_alarm" "deletion" {
   metric_name       = "Errors"
   dimensions        = { FunctionName = aws_lambda_function.deletion[0].function_name }
   # Leave time for a scheduled invocation and metric delivery before flagging missing data.
-  period              = var.environment == "development" ? 3600 : 900
+  period              = 3600
   evaluation_periods  = 1
   statistic           = "Sum"
   threshold           = 1
