@@ -22,23 +22,55 @@ data "archive_file" "lambda" {
   output_path = "${path.root}/lambda.zip"
 }
 
+variable "api_timeout_seconds" {
+  type    = number
+  default = 3
+}
+
 resource "aws_lambda_function" "api" {
   function_name = "${var.resource_prefix}-api"
-  role          = aws_iam_role.lambda.arn
+  role          = local.sandbox_store ? aws_iam_role.study_api[0].arn : aws_iam_role.lambda.arn
+  depends_on    = [aws_iam_role_policy.study_api]
   runtime       = "nodejs22.x"
   handler       = "lambda.handler"
+  timeout       = var.api_timeout_seconds
 
   filename         = data.archive_file.lambda.output_path
   source_code_hash = data.archive_file.lambda.output_base64sha256
 
-  environment {
-    variables = {
-      DATABASE_URL         = var.database_url
-      COGNITO_USER_POOL_ID = aws_cognito_user_pool.main.id
-      COGNITO_CLIENT_ID    = aws_cognito_user_pool_client.web.id
-      COGNITO_DOMAIN       = "https://${aws_cognito_user_pool_domain.main.domain}.auth.ap-northeast-1.amazoncognito.com"
-      CORS_ORIGIN          = var.cors_origin
+  lifecycle {
+    precondition {
+      condition     = !var.account_deletion_enabled || (var.deletion_worker_enabled && var.deletion_schedule_enabled)
+      error_message = "Provision and schedule the dedicated deletion worker before accepting requests."
     }
+  }
+
+  environment {
+    variables = merge(
+      {
+        DATABASE_URL         = var.database_url
+        COGNITO_USER_POOL_ID = aws_cognito_user_pool.main.id
+        COGNITO_CLIENT_ID    = aws_cognito_user_pool_client.web.id
+        COGNITO_DOMAIN       = "https://${aws_cognito_user_pool_domain.main.domain}.auth.ap-northeast-1.amazoncognito.com"
+        CORS_ORIGIN          = var.cors_origin
+      },
+      var.account_deletion_enabled ? { ACCOUNT_DELETION_ENABLED = "true" } : {},
+      local.sandbox_store ? {
+        APP_STORE_ENABLED     = "true"
+        APP_STORE_ENVIRONMENT = "Sandbox"
+        APP_STORE_SECRET_ARN  = var.app_store_secret_arn
+      } : {},
+      var.ios_callback_url == null ? {} : {
+        COGNITO_IOS_CLIENT_ID = aws_cognito_user_pool_client.ios[0].id
+      },
+      var.environment == "development" ? {
+        # Notifications target the development primary App ID, separate from OAuth.
+        APPLE_NOTIFICATION_AUDIENCE = "jp.tsumihon.ios.dev"
+        LIST_DESIGN_ENABLED         = local.sandbox_store ? "false" : "true"
+        RAKUTEN_APPLICATION_ID      = var.rakuten_application_id
+        RAKUTEN_ACCESS_KEY          = var.rakuten_access_key
+      } : {}
+    )
   }
 }
 
