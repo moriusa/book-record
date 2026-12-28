@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, or, isNull } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { lockReader } from "../db/lockReader.js";
 import { studySubscriptions } from "../db/schema.js";
@@ -6,7 +6,8 @@ import {
   entitled,
   environment,
   StoreError,
-  verifyStore,
+  storeFor,
+  testFlightStore,
   type Subscription,
 } from "./appStore.js";
 import { storePolicy } from "./storeDeployment.js";
@@ -18,17 +19,23 @@ export type Membership = {
   listLimits?: typeof limits;
 } & (Subscription | { state: "free" });
 export function hasAccess(m: Membership) {
-  return m.available && m.state !== "free" && entitled(m);
+  return m.available && m.state !== "free" &&
+    (entitled(m) || testFlightStore?.entitled(m) === true);
 }
 export async function membership(
   account: string,
   proof?: string,
+  testFlight = false,
 ): Promise<Membership> {
   const policy = storePolicy(process.env);
   if (!policy.enabled) {
     if (proof !== undefined) throw new StoreError();
     return { account, available: false, state: "free" };
   }
+  const app = storeFor(testFlight);
+  // Before 0027 only the default app could create a link in each database.
+  const sameBundle = eq(studySubscriptions.bundleId, app.bundle);
+  const scope = testFlight ? sameBundle : or(isNull(studySubscriptions.bundleId), sameBundle);
   const links = await db
     .select({ id: studySubscriptions.originalTransactionId })
     .from(studySubscriptions)
@@ -36,27 +43,27 @@ export async function membership(
       and(
         eq(studySubscriptions.userId, account),
         eq(studySubscriptions.environment, environment),
+        scope,
       ),
     );
   // Pausing new purchases must not disable settlement, restoration or access.
   const base = {
     account,
     available: true,
-    purchasesEnabled: policy.purchases,
+    purchasesEnabled: policy.purchases && (!testFlight || process.env.TESTFLIGHT_PURCHASES_ENABLED === "true"),
     ...(policy.limits ? { listLimits: limits } : {}),
   };
   if (!links.length && proof === undefined) {
-    if (!policy.purchases) return { ...base, state: "free" };
+    if (!base.purchasesEnabled) return { ...base, state: "free" };
     // Do not advertise purchases until a valid key and group are configured.
-    const { store } = await import("./appStore.js");
     try {
-      await store.gateway();
+      await app.store.gateway();
     } catch {
       throw new StoreError();
     }
     return { ...base, state: "free" };
   }
-  const { best, original } = await verifyStore(
+  const { best, original } = await app.verifyStore(
     account,
     links.map((x) => x.id),
     proof,
@@ -66,7 +73,7 @@ export async function membership(
     if (!original) return;
     await tx
       .insert(studySubscriptions)
-      .values({ userId: account, environment, originalTransactionId: original })
+      .values({ userId: account, environment, bundleId: app.bundle, originalTransactionId: original })
       .onConflictDoNothing();
     const [match] = await tx
       .select({ owner: studySubscriptions.userId })
@@ -74,6 +81,7 @@ export async function membership(
       .where(
         and(
           eq(studySubscriptions.environment, environment),
+          scope,
           eq(studySubscriptions.originalTransactionId, original),
         ),
       );

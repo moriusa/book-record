@@ -7,6 +7,7 @@ export type AppEnv = {
     requestContext?: { requestId?: string };
   };
   Variables: {
+    testFlight: boolean;
     user: typeof users.$inferSelect;
     phase: "jwt" | "user" | "userInfo" | "register" | "handler";
     jwtMs: number;

@@ -46,7 +46,7 @@ async function guarded(
   if (result !== verify) return result;
   let m: Membership;
   try {
-    m = await membership(userId);
+    m = await membership(userId, undefined, c.get("testFlight"));
   } catch (e) {
     if (e instanceof HTTPException && e.status === 401) throw e;
     if (e instanceof StoreError || e instanceof HTTPException)

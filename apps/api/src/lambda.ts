@@ -16,9 +16,11 @@ export const handler = async (
     !("requestContext" in event) &&
     Object.keys(event).length === 1 &&
     "check" in event &&
-    event.check === "sandbox-store"
+    (event.check === "sandbox-store" || event.check === "testflight-store")
   ) {
-    const { sandboxHealth } = await import("./services/appStore.js");
+    const { sandboxHealth, testFlightStore } = await import("./services/appStore.js");
+    if (event.check === "testflight-store")
+      return { check: await testFlightStore?.sandboxHealth() ?? "disabled" };
     return { check: await sandboxHealth() };
   }
   apiHandler ??= import("./index.js").then(({ default: app }) => handle(app));

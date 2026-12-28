@@ -16,22 +16,13 @@ const release = {
     "arn:aws:secretsmanager:ap-northeast-1:000000000000:secret:book-record-production/app-store-ABC123",
 };
 
-test("release and validation use separate stores, secrets and allowlists", () => {
+test("production and development use separate stores, secrets and allowlists", () => {
   const production = storeDeployment(release);
   assert.ok(production.secretArn);
   assert.equal(production.bundle, "jp.tsumihon.ios");
   assert.equal(production.environment, "Production");
   assert.equal(production.appAppleId, 6852963909);
   assert.deepEqual([...production.products], ["jp.tsumihon.study.monthly", "jp.tsumihon.study.yearly"]);
-  const validation = storeDeployment({
-    ...release,
-    AWS_LAMBDA_FUNCTION_NAME: "book-record-validation-api",
-    APP_STORE_ENVIRONMENT: "Sandbox",
-    APP_STORE_SECRET_ARN: release.APP_STORE_SECRET_ARN.replace("production", "validation"),
-  });
-  assert.ok(validation.secretArn);
-  assert.equal(validation.environment, "Sandbox");
-  assert.deepEqual(validation.products, production.products);
   const dev = storeDeployment({
     AWS_LAMBDA_FUNCTION_NAME: "book-record-development-api",
     APP_STORE_ENVIRONMENT: "Sandbox",
@@ -51,7 +42,7 @@ test("release and validation use separate stores, secrets and allowlists", () =>
     { APP_STORE_GROUP_ID: dev.group },
     { APP_STORE_APPLE_ID: "6852816227" },
     { APP_STORE_SECRET_ARN: dev.secretArn },
-    { APP_STORE_SECRET_ARN: validation.secretArn },
+    { AWS_LAMBDA_FUNCTION_NAME: "book-record-validation-api" },
   ]) {
     assert.equal(storeDeployment({ ...release, ...invalid }).secretArn, undefined);
   }

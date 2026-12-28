@@ -1,3 +1,4 @@
+import { testFlightClient } from "../services/storeDeployment.js";
 import {
   appleSessionAllowed,
   type AppleSessionCheck,
@@ -15,6 +16,7 @@ import { AppEnv } from "../types/hono.js";
 import { getOrCreateUser } from "../services/user.js";
 import { createAccessTokenVerifier } from "./accessToken.js";
 
+const beta = testFlightClient(process.env);
 const verifier = createAccessTokenVerifier(process.env);
 
 export async function verifiedAccess(
@@ -56,6 +58,7 @@ export const authMiddleware: MiddlewareHandler<AppEnv> = async (c, next) => {
   } finally {
     c.set("jwtMs", Date.now() - start);
   }
+  c.set("testFlight", !!beta && payload.client_id === beta);
   c.set("phase", "user");
   const verified = Date.now();
   try {

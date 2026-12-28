@@ -54,6 +54,38 @@ function verifier(env: NodeJS.ProcessEnv) {
   return instance;
 }
 
+test("distribution and development pools reject all cross-environment access tokens", async () => {
+  for (const stage of ["Development", "Production"]) {
+    const auth = verifier({
+      COGNITO_USER_POOL_ID: "ap-northeast-1_" + stage,
+      COGNITO_CLIENT_ID: "web" + stage,
+      COGNITO_IOS_CLIENT_ID: stage,
+    });
+    for (const source of ["Development", "Production"]) {
+      const iss = issuer.replace("TestPool", source);
+      if (source === stage) {
+        assert.equal((await auth.verify(token(source, { iss }))).sub, "same-reader");
+        await assert.rejects(auth.verify(token("beta", { iss })));
+      } else {
+        await assert.rejects(auth.verify(token(source, { iss })));
+        await assert.rejects(auth.verify(token(stage, { iss })));
+      }
+    }
+  }
+});
+
+test("only the development verifier allows a separate TestFlight client", async () => {
+  const env = { ...both, AWS_LAMBDA_FUNCTION_NAME: "book-record-development-api",
+    COGNITO_TESTFLIGHT_CLIENT_ID: "beta" };
+  const auth = verifier(env);
+  for (const id of ["beta", "web", "ios"])
+    assert.equal((await auth.verify(token(id))).client_id, id);
+  await assert.rejects(auth.verify(token("other")));
+  await assert.rejects(auth.verify(token("beta", { token_use: "id" })));
+  assert.throws(() => verifier({ ...env, AWS_LAMBDA_FUNCTION_NAME: "book-record-production-api" }));
+  assert.throws(() => verifier({ ...env, COGNITO_TESTFLIGHT_CLIENT_ID: "ios" }));
+});
+
 test("without an iOS client only Web access tokens are accepted", async () => {
   for (const env of [web, { ...web, COGNITO_IOS_CLIENT_ID: " " }]) {
     const auth = verifier(env);

@@ -11,7 +11,7 @@ import { db } from "../db/index.js";
 const router = new Hono<AppEnv>();
 router.use("*", authMiddleware);
 
-router.get("/", async (c) => c.json(await membership(c.get("user").id)));
+router.get("/", async (c) => c.json(await membership(c.get("user").id, undefined, c.get("testFlight"))));
 router.post(
   "/",
   bodyLimit({
@@ -28,7 +28,7 @@ router.post(
       !/^[-\w]+\.[-\w]+\.[-\w]+$/.test(input.signedTransaction)
     )
       return c.json({ code: "INVALID_REQUEST" }, 400);
-    return c.json(await membership(c.get("user").id, input.signedTransaction));
+    return c.json(await membership(c.get("user").id, input.signedTransaction, c.get("testFlight")));
   },
 );
 router.get("/insights", async (c) => {
@@ -40,7 +40,7 @@ router.get("/insights", async (c) => {
     (month && (month.length !== 1 || !/^(?:[1-9]|1[0-2])$/.test(month[0])))
   )
     return c.json({ code: "INVALID_REQUEST" }, 400);
-  const m = await membership(c.get("user").id);
+  const m = await membership(c.get("user").id, undefined, c.get("testFlight"));
   if (!hasAccess(m)) return c.json({ code: "STUDY_REQUIRED" }, 403);
   const data = insights(
     await studyBooks(db, m.account),
@@ -58,7 +58,7 @@ router.post(
   async (c) => {
     if ((await c.req.text()).length || new URL(c.req.url).search)
       return c.json({ code: "INVALID_REQUEST" }, 400);
-    const m = await membership(c.get("user").id);
+    const m = await membership(c.get("user").id, undefined, c.get("testFlight"));
     const seals = hasAccess(m) ? await grantSeals(m) : null;
     return seals ? c.json(seals) : c.json({ code: "STUDY_REQUIRED" }, 403);
   },
