@@ -65,3 +65,44 @@ resource "aws_cognito_user_pool_client" "ios" {
 output "cognito_ios_client_id" {
   value = one(aws_cognito_user_pool_client.ios[*].id)
 }
+
+variable "testflight_enabled" {
+  description = "Separate public client for the distribution app in the development pool."
+  type        = bool
+  default     = false
+}
+
+variable "testflight_purchases_enabled" {
+  type    = bool
+  default = false
+}
+
+resource "aws_cognito_user_pool_client" "testflight" {
+  count        = var.testflight_enabled ? 1 : 0
+  name         = "${var.resource_prefix}-testflight"
+  user_pool_id = aws_cognito_user_pool.main.id
+
+  lifecycle {
+    precondition {
+      condition = (
+        var.environment == "development" && var.resource_prefix == "book-record-development" &&
+        local.ios_api && var.ios_callback_url == "jp.tsumihon.ios.dev://oauth/callback" &&
+        local.store_configured && (!var.ios_apple_enabled || var.account_deletion_enabled)
+      )
+      error_message = "TestFlight requires the development API, Sandbox and deletion support for Apple."
+    }
+  }
+
+  generate_secret                      = false
+  enable_token_revocation              = true
+  explicit_auth_flows                  = ["ALLOW_REFRESH_TOKEN_AUTH"]
+  allowed_oauth_flows_user_pool_client = true
+  allowed_oauth_flows                  = ["code"]
+  allowed_oauth_scopes                 = ["openid", "email", "profile"]
+  supported_identity_providers         = concat([aws_cognito_identity_provider.google.provider_name], var.ios_apple_enabled ? ["SignInWithApple"] : [])
+  callback_urls                        = ["jp.tsumihon.ios://oauth/callback"]
+}
+
+output "testflight_client_id" {
+  value = one(aws_cognito_user_pool_client.testflight[*].id)
+}

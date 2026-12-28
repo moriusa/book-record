@@ -1,5 +1,9 @@
 variable "environment" {
   type = string
+  validation {
+    condition     = contains(["development", "production"], var.environment)
+    error_message = "Use a development or production deployment."
+  }
 }
 
 variable "resource_prefix" {

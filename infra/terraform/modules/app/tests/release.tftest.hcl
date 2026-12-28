@@ -75,3 +75,35 @@ run "development_can_still_build_locally" {
     error_message = "Development should still build its own Lambda."
   }
 }
+
+run "production_cannot_create_testflight_client" {
+  command = plan
+  variables {
+    testflight_enabled = true
+  }
+  expect_failures = [aws_cognito_user_pool_client.testflight]
+}
+
+run "development_testflight_has_its_own_code_client" {
+  command = plan
+  variables {
+    environment          = "development"
+    resource_prefix      = "book-record-development"
+    ios_callback_url     = "jp.tsumihon.ios.dev://oauth/callback"
+    testflight_enabled   = true
+    app_store_secret_arn = "arn:aws:secretsmanager:ap-northeast-1:000000000000:secret:book-record-development/app-store-ABC123"
+  }
+  override_data {
+    target = data.aws_caller_identity.store[0]
+    values = { account_id = "000000000000" }
+  }
+  assert {
+    condition = (
+      one(aws_cognito_user_pool_client.testflight[0].callback_urls) == "jp.tsumihon.ios://oauth/callback" &&
+      one(aws_cognito_user_pool_client.ios[0].callback_urls) == "jp.tsumihon.ios.dev://oauth/callback" &&
+      !aws_cognito_user_pool_client.testflight[0].generate_secret &&
+      one(aws_cognito_user_pool_client.testflight[0].allowed_oauth_flows) == "code"
+    )
+    error_message = "The public beta client must not replace the existing Debug client."
+  }
+}

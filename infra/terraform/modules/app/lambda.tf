@@ -110,6 +110,10 @@ resource "aws_lambda_function" "api" {
       !local.ios_api ? {} : {
         COGNITO_IOS_CLIENT_ID = aws_cognito_user_pool_client.ios[0].id
       },
+      var.testflight_enabled ? {
+        COGNITO_TESTFLIGHT_CLIENT_ID = aws_cognito_user_pool_client.testflight[0].id
+        TESTFLIGHT_PURCHASES_ENABLED = tostring(var.testflight_purchases_enabled)
+      } : {},
       var.environment == "development" ? {
         # Notifications target the development primary App ID, separate from OAuth.
         APPLE_NOTIFICATION_AUDIENCE = "jp.tsumihon.ios.dev"

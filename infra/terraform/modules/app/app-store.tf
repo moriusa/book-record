@@ -25,7 +25,7 @@ variable "release_store" {
 
 locals {
   store_configured = var.app_store_secret_arn != null
-  distribution     = contains(["production", "validation"], var.environment)
+  distribution     = var.environment == "production"
 }
 
 data "aws_caller_identity" "store" {
@@ -53,7 +53,7 @@ resource "aws_iam_role_policy" "study_api" {
   lifecycle {
     precondition {
       condition = (
-        contains(["development", "validation", "production"], var.environment) &&
+        contains(["development", "production"], var.environment) &&
         var.resource_prefix == "book-record-${var.environment}" &&
         can(regex("^arn:aws:secretsmanager:ap-northeast-1:${data.aws_caller_identity.store[0].account_id}:secret:${var.resource_prefix}/app-store-[A-Za-z0-9]{6}$", var.app_store_secret_arn))
       )

@@ -85,12 +85,19 @@ variable "ios_apple_enabled" {
   default = true
 }
 
+variable "testflight_purchases_enabled" {
+  type    = bool
+  default = false
+}
+
 module "app" {
   source = "../../modules/app"
 
   # Keep the existing development login available if intake is paused during testing.
   allow_ios_apple_test_without_deletion = !var.account_deletion_enabled
 
+  testflight_enabled           = var.app_store_secret_arn != null
+  testflight_purchases_enabled = var.testflight_purchases_enabled
   deletion_worker_enabled      = var.deletion_worker_enabled
   app_store_secret_arn         = var.app_store_secret_arn
   deletion_schedule_enabled    = var.deletion_schedule_enabled
@@ -127,4 +134,8 @@ output "cognito_client_id" {
 
 output "cognito_ios_client_id" {
   value = module.app.cognito_ios_client_id
+}
+
+output "testflight_client_id" {
+  value = module.app.testflight_client_id
 }
