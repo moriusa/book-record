@@ -2,6 +2,7 @@
 
 import { needsTitleFallback } from "../../../../packages/shared/catalog.mjs";
 import { fetcher } from "./fetcher";
+import { HttpRequestError } from "./queryRetry";
 
 export type RakutenBookItem = {
   affiliateUrl: string;
@@ -156,3 +157,18 @@ export const fetchRakutenBooks = async ({
     Boolean(isbn),
   );
 };
+
+// Errors thrown across a Server Action boundary lose their HTTP status.
+// Forward only retry metadata, never the upstream URL, key, body or message.
+export async function searchBookPage(params: RakutenBookSearchParams) {
+  try {
+    return { ok: true, data: await fetchRakutenBooks(params) } as const;
+  } catch (error) {
+    if (!(error instanceof HttpRequestError)) throw error;
+    return {
+      ok: false,
+      status: error.status,
+      retryAfterMs: error.retryAfterMs,
+    } as const;
+  }
+}

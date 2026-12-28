@@ -1,6 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
-import { fetchRakutenBooks } from "@/lib/fetchRakutenBooks";
+import { searchBookPage } from "@/lib/fetchRakutenBooks";
+import { HttpRequestError } from "@/lib/queryRetry";
 import { BookSearchField, rankBookSearchResults } from "@/lib/bookSearch";
 
 const SEARCH_CACHE_TIME = 30 * 60 * 1_000;
@@ -35,8 +36,19 @@ export const useBookSearch = () => {
 
   const searchQuery = useInfiniteQuery({
     queryKey: ["book-search", searchField, keyword],
-    queryFn: ({ pageParam }) =>
-      fetchRakutenBooks(createSearchParams(pageParam)),
+    queryFn: async ({ pageParam }) => {
+      const result = await searchBookPage(createSearchParams(pageParam));
+      if (!result.ok) {
+        throw new HttpRequestError(
+          result.status,
+          "書籍検索に失敗しました。",
+          result.retryAfterMs,
+        );
+      }
+      return result.data;
+    },
+    // ISBN lookup already retries transient failures inside the Server Action.
+    ...(searchField === "isbn" && { retry: false }),
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>
       lastPage.page < lastPage.pageCount ? lastPage.page + 1 : undefined,
