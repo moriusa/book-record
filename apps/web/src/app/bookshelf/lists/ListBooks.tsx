@@ -100,19 +100,18 @@ function CoverShelf({ books }: { books: Item[] }) {
 
 export function ListHeader({
   title,
+  appearance,
   favorite = false,
   books,
 }: {
   title: string;
+  appearance?: import("@/types/readingList").ListAppearance | null;
   favorite?: boolean;
   books?: Item[];
 }) {
-  const binding = bindingFor(title, favorite);
+  const binding = bindingFor(title, favorite, appearance);
   return (
-    <header
-      className={design.tableau}
-      style={{ backgroundColor: binding.color }}
-    >
+    <header className={design.tableau} style={binding.cover}>
       <div className={design.sky}>
         <PopUpBook motif={binding.art} />
         <ListCat motif={binding.motif} />

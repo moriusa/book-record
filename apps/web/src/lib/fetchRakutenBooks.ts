@@ -1,6 +1,8 @@
 "use server";
 
+import { needsTitleFallback } from "../../../../packages/shared/catalog.mjs";
 import { fetcher } from "./fetcher";
+import { HttpRequestError } from "./queryRetry";
 
 export type RakutenBookItem = {
   affiliateUrl: string;
@@ -128,7 +130,10 @@ export const fetchRakutenBooks = async ({
 
   // 詳細検索のインデックスに未反映の新刊・予約本を補完する。
   // Total Search API はタイトル・ISBN・著者名を keyword として受け取れる。
-  if (!fallbackKeyword || res.count > 0) {
+  if (
+    !fallbackKeyword ||
+    (res.count > 0 && !(title && needsTitleFallback(title, res.Items)))
+  ) {
     return res;
   }
 
@@ -152,3 +157,18 @@ export const fetchRakutenBooks = async ({
     Boolean(isbn),
   );
 };
+
+// Errors thrown across a Server Action boundary lose their HTTP status.
+// Forward only retry metadata, never the upstream URL, key, body or message.
+export async function searchBookPage(params: RakutenBookSearchParams) {
+  try {
+    return { ok: true, data: await fetchRakutenBooks(params) } as const;
+  } catch (error) {
+    if (!(error instanceof HttpRequestError)) throw error;
+    return {
+      ok: false,
+      status: error.status,
+      retryAfterMs: error.retryAfterMs,
+    } as const;
+  }
+}

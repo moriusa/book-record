@@ -1,6 +1,10 @@
 import { setTimeout as delay } from "node:timers/promises";
-import { and, desc, eq, gte, inArray, lte, or, sql } from "drizzle-orm";
+import { eq, inArray, lte, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
+import {
+  recommendationInputsQuery,
+  type RecommendationInputs,
+} from "../db/recommendationInputs.js";
 import {
   books,
   recentBookFeeds,
@@ -181,51 +185,10 @@ export async function getRecentBookRecommendations(userId: string) {
   }
   const { today } = recentBookWindow();
 
-  const [preferences, owned, [history]] = await Promise.all([
-    db
-      .select({
-        isbn: books.isbn,
-        author: books.author,
-        booksGenreId: books.booksGenreId,
-        status: userBooks.status,
-        rating: userBooks.rating,
-        isFavorite: userBooks.isFavorite,
-      })
-      .from(userBooks)
-      .innerJoin(books, eq(books.id, userBooks.bookId))
-      .where(
-        and(
-          eq(userBooks.userId, userId),
-          or(
-            eq(userBooks.isFavorite, true),
-            inArray(
-              userBooks.status,
-              Object.keys(recentBookPreferenceStatusWeights),
-            ),
-            gte(userBooks.rating, 4),
-          ),
-        ),
-      )
-      .orderBy(desc(userBooks.updatedAt), desc(userBooks.id))
-      .limit(120),
-    db
-      .select({ isbn: books.isbn })
-      .from(userBooks)
-      .innerJoin(books, eq(books.id, userBooks.bookId))
-      .where(
-        and(
-          eq(userBooks.userId, userId),
-          inArray(
-            sql<string>`regexp_replace(${books.isbn}, '[-[:space:]]', '', 'g')`,
-            candidateIsbns,
-          ),
-        ),
-      ),
-    db
-      .select()
-      .from(recentBookRecommendations)
-      .where(eq(recentBookRecommendations.userId, userId)),
-  ]);
+  const { rows } = await db.execute<RecommendationInputs>(
+    recommendationInputsQuery(userId, candidateIsbns),
+  );
+  const { preferences, owned, history } = rows[0];
   const previous =
     history?.shownOn === today
       ? history.previousIsbns
@@ -234,7 +197,7 @@ export async function getRecentBookRecommendations(userId: string) {
     preferences,
     candidates,
     general,
-    owned.map((book) => book.isbn),
+    owned,
     previous,
   );
   const shownIsbns = result.books.map((book) => book.isbn);

@@ -21,6 +21,7 @@ export type Book = {
   description: string | null;
   booksGenreId?: string | null;
   status: BookStatus;
+  readingRevision?: number;
   completedAt: string | null;
   rating: number | null;
   review: string | null;

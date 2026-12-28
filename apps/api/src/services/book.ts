@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { and, eq, isNull } from "drizzle-orm";
-import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { lockReader, type BookDatabase } from "../db/lockReader.js";
+import { awardStamps, stampsFor } from "./readingStamps.js";
+import { completeLists } from "./studySeals.js";
 import { books, userBooks } from "../db/schema.js";
 import { normalizeRakutenBookGenres } from "../lib/rakutenBookGenres.js";
 import type { CatalogBook, ManualBook, RecordUpdate } from "../schemas/book.js";
-
-export type BookDatabase = PgDatabase<PgQueryResultHKT>;
 
 const bookSelection = {
   id: userBooks.id,
@@ -24,6 +24,7 @@ const bookSelection = {
   rating: userBooks.rating,
   review: userBooks.review,
   completedAt: userBooks.completedAt,
+  readingRevision: userBooks.readingRevision,
   isFavorite: userBooks.isFavorite,
   createdAt: userBooks.createdAt,
   updatedAt: userBooks.updatedAt,
@@ -55,78 +56,141 @@ async function findRecord(db: BookDatabase, userId: string, id: string) {
   return record;
 }
 
-async function resolveCatalogBook(tx: BookDatabase, book: CatalogBook) {
-  const booksGenreId = normalizeRakutenBookGenres(book.booksGenreId);
-  const [inserted] = await tx
-    .insert(books)
-    .values({
-      isbn: book.isbn,
-      title: book.title,
-      author: book.author,
-      publisher: book.publisherName,
-      series: book.seriesName,
-      salesDate: book.salesDate,
-      imageUrl: book.largeImageUrl,
-      bookFormat: book.size,
-      description: book.itemCaption,
-      booksGenreId,
-    })
-    .onConflictDoNothing({ target: books.isbn })
-    .returning({ id: books.id });
-  if (inserted) return inserted.id;
+const unknownAuthor = "著者・サークル名未登録";
+const normalized = (s: string | null) =>
+  (s ?? "").normalize("NFKC").trim().toLowerCase();
 
-  const [existing] = await tx
-    .select({ id: books.id })
-    .from(books)
-    .where(and(eq(books.isbn, book.isbn), eq(books.source, "catalog")))
-    .limit(1);
-  if (!existing)
-    throw new Error("Catalog book not found after insert conflict");
-  if (booksGenreId) {
-    await tx
-      .update(books)
-      .set({ booksGenreId })
-      .where(and(eq(books.id, existing.id), isNull(books.booksGenreId)));
-  }
-  return existing.id;
+function readingFields(book: ManualBook | CatalogBook) {
+  return {
+    status: book.status,
+    rating: book.rating ?? null,
+    review: book.review ?? null,
+    completedAt:
+      book.status === "COMPLETED" ? (book.completedAt ?? null) : null,
+  };
 }
 
-async function insertRecord(
-  tx: BookDatabase,
+function catalogEntry(input: CatalogBook) {
+  return {
+    catalog: {
+      isbn: input.isbn,
+      title: input.title,
+      author: input.author,
+      publisher: input.publisherName,
+      series: input.seriesName,
+      salesDate: input.salesDate,
+      imageUrl: input.largeImageUrl,
+      bookFormat: input.size,
+      description: input.itemCaption,
+      booksGenreId: normalizeRakutenBookGenres(input.booksGenreId),
+    },
+    reading: readingFields(input),
+  };
+}
+
+async function registerCatalog(
+  db: BookDatabase,
   userId: string,
-  bookId: string,
-  book: CatalogBook | ManualBook,
+  input: CatalogBook[],
+  includeRecords: boolean,
+  includeStamps: boolean,
 ) {
-  const [record] = await tx
-    .insert(userBooks)
-    .values({
-      userId,
-      bookId,
-      status: book.status,
-      rating: book.rating,
-      review: book.review,
-      completedAt: book.status === "COMPLETED" ? book.completedAt : null,
-    })
-    .onConflictDoNothing({
-      target: [userBooks.userId, userBooks.bookId],
-    })
-    .returning({ id: userBooks.id });
-  return record;
+  const entries = input.map(catalogEntry);
+  const byIsbn = new Map(entries.map((e) => [e.catalog.isbn, e]));
+  const requested = [...byIsbn.keys()];
+  // Take catalog and shelf locks in ISBN order even for reversed batches.
+  const sorted = [...requested].sort();
+  return db.transaction(async (tx) => {
+    await lockReader(tx, userId);
+    await tx
+      .insert(books)
+      .values(sorted.map((isbn) => byIsbn.get(isbn)!.catalog))
+      .onConflictDoUpdate({
+        target: books.isbn,
+        set: { booksGenreId: sql`excluded.books_genre_id` },
+        setWhere: and(
+          eq(books.source, "catalog"),
+          isNull(books.booksGenreId),
+          sql`excluded.books_genre_id is not null`,
+        ),
+      });
+    const rows = await tx
+      .select({ id: books.id, isbn: books.isbn })
+      .from(books)
+      .where(and(eq(books.source, "catalog"), inArray(books.isbn, sorted)))
+      .orderBy(books.isbn);
+    if (rows.length !== sorted.length) throw new Error("Incomplete catalog");
+    const inserted = await tx
+      .insert(userBooks)
+      .values(
+        rows.map((row) => ({
+          userId,
+          bookId: row.id,
+          ...byIsbn.get(row.isbn)!.reading,
+        })),
+      )
+      .onConflictDoNothing({ target: [userBooks.userId, userBooks.bookId] })
+      .returning({
+        bookId: userBooks.bookId,
+        id: userBooks.id,
+        status: userBooks.status,
+      });
+    const added = new Map(inserted.map((x) => [x.bookId, x]));
+    const created = new Set(
+      rows.filter((row) => added.has(row.id)).map((row) => row.isbn),
+    );
+    const catalogIds = new Map(rows.map((row) => [row.isbn, row.id]));
+    const finished = requested.flatMap((isbn) => {
+      const entry = added.get(catalogIds.get(isbn)!);
+      return entry?.status === "COMPLETED" ? [entry.id] : [];
+    });
+    if (finished.length) await awardStamps(tx, userId, finished);
+    const result = {
+      ...(includeStamps ? { stamps: await stampsFor(tx, userId) } : {}),
+      createdIsbns: requested.filter((i) => created.has(i)),
+      skippedIsbns: requested.filter((i) => !created.has(i)),
+    };
+    if (!includeRecords) return { ...result, records: undefined };
+    const details = await tx
+      .select(bookSelection)
+      .from(userBooks)
+      .innerJoin(books, eq(books.id, userBooks.bookId))
+      .where(and(eq(userBooks.userId, userId), inArray(books.isbn, requested)));
+    const records = new Map(details.map((record) => [record.isbn, record]));
+    if (records.size !== requested.length) throw new Error("Incomplete shelf");
+    return { ...result, records: requested.map((i) => records.get(i)!) };
+  });
 }
 
 export function createBookService(db: BookDatabase) {
+  function list(conn: BookDatabase, userId: string, isbn?: string) {
+    return conn
+      .select(bookSelection)
+      .from(userBooks)
+      .innerJoin(books, eq(userBooks.bookId, books.id))
+      .where(
+        and(
+          eq(userBooks.userId, userId),
+          isbn ? eq(books.isbn, isbn) : undefined,
+        ),
+      );
+  }
+
   return {
-    list(userId: string, isbn?: string) {
-      return db
-        .select(bookSelection)
-        .from(userBooks)
-        .innerJoin(books, eq(userBooks.bookId, books.id))
-        .where(
-          and(
-            eq(userBooks.userId, userId),
-            isbn ? eq(books.isbn, isbn) : undefined,
-          ),
-        );
+    async shelf(
+      userId: string,
+      isbn: string | undefined,
+      includeStamps: boolean,
+    ) {
+      if (!includeStamps) return list(db, userId, isbn);
+      // Return the shelf and stamps from one consistent snapshot.
+      return db.transaction(
+        async (tx) => ({
+          books: await list(tx, userId, isbn),
+          stamps: await stampsFor(tx, userId),
+        }),
+        { isolationLevel: "repeatable read", accessMode: "read only" },
+      );
     },
 
     get(userId: string, id: string) {
@@ -149,73 +213,143 @@ export function createBookService(db: BookDatabase) {
       return book;
     },
 
-    register(userId: string, book: CatalogBook | ManualBook) {
+    registerMany(
+      userId: string,
+      books: CatalogBook[],
+      includeRecords: boolean,
+      includeStamps: boolean,
+    ) {
+      return registerCatalog(db, userId, books, includeRecords, includeStamps);
+    },
+    async register(userId: string, book: CatalogBook, includeStamps: boolean) {
+      const result = await registerCatalog(
+        db,
+        userId,
+        [book],
+        true,
+        includeStamps,
+      );
+      if (result.skippedIsbns.length) return null;
+      if (!result.records?.length) throw new Error("Missing book");
+      return { ...result.records[0], stamps: result.stamps };
+    },
+    registerManual(userId: string, body: ManualBook, includeStamps: boolean) {
+      const title = body.title,
+        author = body.author?.trim() || unknownAuthor,
+        publisher = body.publisherName?.trim() || null;
+      const reading = readingFields(body);
       return db.transaction(async (tx) => {
-        const bookId =
-          "isbn" in book
-            ? await resolveCatalogBook(tx, book)
-            : (
-                await tx
-                  .insert(books)
-                  .values({
-                    isbn: `manual-${randomUUID()}`,
-                    source: "manual",
-                    ownerUserId: userId,
-                    title: book.title,
-                    author: book.author?.trim() || "著者・サークル名未登録",
-                    publisher: book.publisherName?.trim() || null,
-                  })
-                  .returning({ id: books.id })
-              )[0].id;
-
-        const record = await insertRecord(tx, userId, bookId, book);
-        if (!record) {
-          if ("isbn" in book) return null;
-          throw new Error("Manual record could not be created");
+        await lockReader(tx, userId);
+        const existing = await tx
+          .select({
+            id: userBooks.id,
+            title: books.title,
+            author: books.author,
+            publisher: books.publisher,
+          })
+          .from(userBooks)
+          .innerJoin(books, eq(userBooks.bookId, books.id))
+          .where(
+            and(
+              eq(userBooks.userId, userId),
+              eq(books.ownerUserId, userId),
+              eq(books.source, "manual"),
+            ),
+          )
+          .orderBy(userBooks.createdAt, userBooks.id);
+        const match = existing.find(
+          (row) =>
+            normalized(row.title) === normalized(title) &&
+            normalized(row.author.trim() || unknownAuthor) ===
+              normalized(author) &&
+            normalized(row.publisher) === normalized(publisher),
+        );
+        let id = match?.id;
+        if (!id) {
+          const [book] = await tx
+            .insert(books)
+            .values({
+              isbn: "manual-" + randomUUID(),
+              source: "manual",
+              ownerUserId: userId,
+              title,
+              author,
+              publisher,
+            })
+            .returning({ id: books.id });
+          const [added] = await tx
+            .insert(userBooks)
+            .values({ userId, bookId: book.id, ...reading })
+            .returning({ id: userBooks.id });
+          id = added.id;
+          if (reading.status === "COMPLETED")
+            await awardStamps(tx, userId, [id]);
         }
-        return findRecord(tx, userId, record.id);
+        const book = await findRecord(tx, userId, id);
+        if (!book) throw new Error("Missing manual book");
+        return {
+          created: !match,
+          book: includeStamps
+            ? { ...book, stamps: await stampsFor(tx, userId) }
+            : book,
+        };
       });
     },
-
-    registerMany(userId: string, input: CatalogBook[]) {
-      const unique = new Map(input.map((book) => [book.isbn, book]));
+    update(
+      userId: string,
+      id: string,
+      patch: RecordUpdate,
+      includeStamps: boolean,
+    ) {
+      const { expectedRevision, status, rating, review, completedAt } = patch;
       return db.transaction(async (tx) => {
-        const createdIsbns: string[] = [];
-        const skippedIsbns: string[] = [];
-        for (const book of unique.values()) {
-          const bookId = await resolveCatalogBook(tx, book);
-          const record = await insertRecord(tx, userId, bookId, book);
-          if (record) createdIsbns.push(book.isbn);
-          else skippedIsbns.push(book.isbn);
-        }
-        return { createdIsbns, skippedIsbns };
-      });
-    },
-
-    update(userId: string, id: string, patch: RecordUpdate) {
-      return db.transaction(async (tx) => {
-        const [record] = await tx
+        await lockReader(tx, userId);
+        const [before] =
+          status === "COMPLETED"
+            ? await tx
+                .select({ status: userBooks.status })
+                .from(userBooks)
+                .where(ownedRecord(userId, id))
+            : [];
+        const [saved] = await tx
           .update(userBooks)
           .set({
-            ...patch,
-            completedAt:
-              patch.status && patch.status !== "COMPLETED"
-                ? null
-                : patch.completedAt,
-            updatedAt: new Date(),
+            status,
+            rating,
+            review,
+            completedAt: status && status !== "COMPLETED" ? null : completedAt,
+            readingRevision: sql`${userBooks.readingRevision} + 1`,
+            updatedAt: sql`now()`,
           })
-          .where(ownedRecord(userId, id))
+          .where(
+            and(
+              ownedRecord(userId, id),
+              expectedRevision === undefined
+                ? undefined
+                : eq(userBooks.readingRevision, expectedRevision),
+            ),
+          )
           .returning({ id: userBooks.id });
-        return record && findRecord(tx, userId, record.id);
+        const book = await findRecord(tx, userId, id);
+        if (saved && book?.status === "COMPLETED") {
+          if (before && before.status !== "COMPLETED")
+            await completeLists(tx, userId, id);
+          await awardStamps(tx, userId, [book.id]);
+        }
+        const stamps =
+          book && includeStamps ? await stampsFor(tx, userId) : undefined;
+        return { saved, book, stamps };
       });
     },
-
-    async remove(userId: string, id: string) {
-      const [record] = await db
-        .delete(userBooks)
-        .where(ownedRecord(userId, id))
-        .returning();
-      return record;
+    remove(userId: string, id: string) {
+      return db.transaction(async (tx) => {
+        await lockReader(tx, userId);
+        const [record] = await tx
+          .delete(userBooks)
+          .where(ownedRecord(userId, id))
+          .returning();
+        return record;
+      });
     },
   };
 }

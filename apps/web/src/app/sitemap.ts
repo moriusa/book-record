@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { guides } from "@/data/guides";
 import { getBlogPostIndex } from "@/lib/microcms";
 import { blogCategories } from "@/data/blogCategories";
-import { fetchBookWithRetry } from "@/lib/fetchBookWithRetry";
+import { fetchCatalog } from "@/lib/fetchBookWithRetry";
 import { isValidIsbn } from "@/lib/isValidIsbn";
 import { siteUrl } from "@/lib/siteUrl";
 
@@ -16,7 +16,7 @@ async function catalogEntries(): Promise<MetadataRoute.Sitemap> {
   if (!apiUrl) return [];
 
   try {
-    const response = await fetchBookWithRetry(`${apiUrl}/books/catalog`, {
+    const response = await fetchCatalog(`${apiUrl}/books/catalog`, {
       next: { revalidate: 3600 },
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);

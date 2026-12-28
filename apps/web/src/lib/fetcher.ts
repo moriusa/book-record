@@ -1,5 +1,6 @@
 import { fetchAuthSession } from "aws-amplify/auth";
 import { fetchBookWithRetry } from "./fetchBookWithRetry";
+import { HttpRequestError, retryAfterMs } from "./queryRetry";
 
 async function parseJsonBody<T>(res: Response): Promise<T | undefined> {
   const body = await res.text();
@@ -27,10 +28,11 @@ export const fetcher = async <T>(
   });
 
   if (!res.ok) {
-    const error = new Error(
+    throw new HttpRequestError(
+      res.status,
       `An error occurred while fetching the data. ${res.status}`,
+      retryAfterMs(res),
     );
-    throw error;
   }
 
   const body = await parseJsonBody<T>(res);
@@ -42,17 +44,35 @@ export const fetcher = async <T>(
   return body;
 };
 
+export class AuthRequestError extends HttpRequestError {
+  constructor(
+    status: number,
+    message: string,
+    readonly current?: unknown,
+    readonly code?: string,
+    delayMs?: number,
+  ) {
+    super(status, `${status}: ${message}`, delayMs);
+  }
+}
+
 export async function authFetcher<T>(
   path: string,
   options?: RequestInit,
-  { allowNull = false }: { allowNull?: boolean } = {},
+  {
+    allowNull = false,
+    expectedUser,
+  }: { allowNull?: boolean; expectedUser?: string } = {},
 ): Promise<T> {
   const session = await fetchAuthSession();
 
   const accessToken = session.tokens?.accessToken.toString();
 
-  if (!accessToken) {
-    throw new Error("ログインしてください");
+  if (
+    !accessToken ||
+    (expectedUser && session.tokens?.accessToken.payload.sub !== expectedUser)
+  ) {
+    throw new HttpRequestError(401, "ログインしてください");
   }
 
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}${path}`, {
@@ -64,14 +84,24 @@ export async function authFetcher<T>(
     },
   });
 
-  const body = await parseJsonBody<{ message?: unknown }>(res);
+  const body = await parseJsonBody<{
+    message?: unknown;
+    current?: unknown;
+    code?: string;
+  }>(res);
 
   if (!res.ok) {
     const message =
       typeof body?.message === "string"
         ? body.message
         : "リクエストに失敗しました。時間をおいてもう一度お試しください。";
-    throw new Error(`${res.status}: ${message}`);
+    throw new AuthRequestError(
+      res.status,
+      message,
+      body?.current,
+      body?.code,
+      retryAfterMs(res),
+    );
   }
 
   if (body === undefined || (body === null && !allowNull)) {

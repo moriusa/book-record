@@ -1,0 +1,1 @@
+ALTER TABLE "reading_lists" ADD COLUMN "appearance" jsonb;

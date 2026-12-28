@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isValidIsbn } from "../lib/isbn.js";
+import { isbn13 } from "../lib/isbn.js";
 
 export const bookId = z.uuid();
 
@@ -7,7 +7,7 @@ const title = z.string().trim().min(1, "タイトルを入力してください"
 const shortText = z.string().max(255).nullish();
 const status = z.enum(["WANT_TO_READ", "READING", "COMPLETED", "ON_HOLD"]);
 const recordFields = {
-  status,
+  status: status.default("WANT_TO_READ"),
   rating: z.number().int().min(1).max(5).nullish(),
   review: z.string().nullish(),
   completedAt: z
@@ -18,10 +18,12 @@ const recordFields = {
 
 // Rakuten returns extra metadata. Only pass known fields to the service.
 export const catalogBook = z.object({
-  isbn: z
-    .string()
-    .transform((s) => s.replace(/[-\s]/g, "").toUpperCase())
-    .refine(isValidIsbn, "ISBNが正しくありません"),
+  isbn: z.string().transform((input, ctx) => {
+    const isbn = isbn13(input);
+    if (isbn) return isbn;
+    ctx.addIssue({ code: "custom", message: "ISBNが正しくありません" });
+    return z.NEVER;
+  }),
   title,
   author: z.string().max(255),
   publisherName: shortText,
@@ -35,8 +37,9 @@ export const catalogBook = z.object({
 });
 
 export const bulkBooks = z.object({
+  includeRecords: z.boolean().optional(),
   books: z
-    .array(catalogBook.extend({ status: status.default("WANT_TO_READ") }))
+    .array(catalogBook)
     .min(1, "登録する本を選択してください")
     .max(30, "一度に登録できるのは30冊までです"),
 });
@@ -46,16 +49,16 @@ export const manualBook = z.object({
   author: shortText,
   publisherName: shortText,
   ...recordFields,
-  status: status.default("WANT_TO_READ"),
 });
 
 export const updateBook = z
   .strictObject({
     ...recordFields,
     status: status.optional(),
+    expectedRevision: z.number().int().min(0).max(2147483647).optional(),
   })
   .refine(
-    (value) => Object.keys(value).length > 0,
+    (value) => Object.keys(value).some((key) => key !== "expectedRevision"),
     "更新内容を入力してください",
   );
 

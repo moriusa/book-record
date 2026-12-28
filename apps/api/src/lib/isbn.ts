@@ -1,21 +1,14 @@
-export function isValidIsbn(isbn: string): boolean {
-  if (/^(?:978\d|979[1-9])\d{9}$/.test(isbn)) {
-    const sum = Array.from(isbn).reduce(
-      (total, digit, index) =>
-        total + Number(digit) * (index % 2 === 0 ? 1 : 3),
-      0,
-    );
-    return sum % 10 === 0;
-  }
+import { isValidIsbn } from "../../../../packages/shared/catalog.mjs";
 
-  if (/^\d{9}[\dX]$/i.test(isbn)) {
-    const sum = Array.from(isbn.toUpperCase()).reduce(
-      (total, digit, index) =>
-        total + (digit === "X" ? 10 : Number(digit)) * (10 - index),
-      0,
-    );
-    return sum % 11 === 0;
-  }
-
-  return false;
+export function isbn13(input: unknown): string | null {
+  if (typeof input !== "string") return null;
+  const value = input.normalize("NFKC").replace(/[\s‐‑‒–—―−ー-]/g, "");
+  if (!isValidIsbn(value)) return null;
+  if (value.length === 13) return value;
+  const prefix = "978" + value.slice(0, 9);
+  const sum = Array.from(prefix).reduce(
+    (n, d, i) => n + Number(d) * (i % 2 ? 3 : 1),
+    0,
+  );
+  return prefix + ((10 - (sum % 10)) % 10);
 }

@@ -65,14 +65,63 @@ variable "rakuten_access_key" {
   default   = ""
 }
 
+variable "ios_release" {
+  description = "Enable API only after schema and package verification. Enable Apple only after deletion and revocation tests."
+  type = object({
+    api              = optional(bool, true)
+    worker           = optional(bool, true)
+    alarm_topic_arn  = optional(string)
+    schedule         = optional(bool, false)
+    deletion         = optional(bool, false)
+    apple            = optional(bool, false)
+    store_secret_arn = optional(string)
+    purchases        = optional(bool, false)
+    limits           = optional(bool, false)
+  })
+  default = {}
+  validation {
+    condition = (
+      (!var.ios_release.schedule || (var.ios_release.worker && var.ios_release.api)) &&
+      (!var.ios_release.deletion || var.ios_release.schedule) &&
+      (!var.ios_release.apple || var.ios_release.deletion) &&
+      (var.ios_release.store_secret_arn == null || var.ios_release.api) &&
+      (!(var.ios_release.purchases || var.ios_release.limits) || var.ios_release.store_secret_arn != null)
+    )
+    error_message = "Stage the API, worker, schedule and deletion before Apple. Store flags require a configured store."
+  }
+}
+
 module "app" {
   source = "../../modules/app"
+
+  ios_callback_url          = "jp.tsumihon.ios://oauth/callback"
+  ios_client_only           = !var.ios_release.api
+  ios_apple_enabled         = var.ios_release.apple
+  deletion_worker_enabled   = var.ios_release.worker
+  deletion_alarm_topic_arn  = var.ios_release.alarm_topic_arn
+  deletion_schedule_enabled = var.ios_release.schedule
+  account_deletion_enabled  = var.ios_release.deletion
+  app_store_secret_arn      = var.ios_release.store_secret_arn
+  release_store = var.ios_release.store_secret_arn == null ? null : {
+    app_apple_id      = "6852963909"
+    group_id          = "22769109"
+    purchases_enabled = var.ios_release.purchases
+    limits_enabled    = var.ios_release.limits
+  }
+
+  # Keep the verified Web-only archive available during the release.
+  release_digests = {
+    api      = var.ios_release.api ? "f20d3ce51675f38fb205a74d677b1ac13e82146b164415329f3817063955f699" : "a0771e21236c73e3bb882ee06db83f9eb833234465d777bb37b9dafd04933d40"
+    deletion = "f20d3ce51675f38fb205a74d677b1ac13e82146b164415329f3817063955f699"
+    feed     = "d7286d075a5e6d96157de1459afb1e730aecdb5d91324f5478636b563e25b239"
+  }
 
   enable_recent_books_schedule = var.enable_recent_books_schedule
   rakuten_application_id       = var.rakuten_application_id
   rakuten_access_key           = var.rakuten_access_key
 
   environment          = "production"
+  api_timeout_seconds  = 12
   resource_prefix      = "book-record-production"
   cognito_domain       = "book-record-production-auth"
   database_url         = var.database_url
@@ -93,4 +142,8 @@ output "cognito_user_pool_id" {
 
 output "cognito_client_id" {
   value = module.app.cognito_client_id
+}
+
+output "cognito_ios_client_id" {
+  value = module.app.cognito_ios_client_id
 }

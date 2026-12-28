@@ -1,0 +1,64 @@
+.dialog {
+  margin: auto;
+  width: min(30rem, 94vw);
+  max-height: 90dvh;
+  color: #133c34;
+  background: #fcf9f1;
+  border: 4px double #ad8651;
+  overscroll-behavior: contain;
+  font-size: 0.93rem;
+  line-height: 1.7;
+}
+.dialog::backdrop {
+  background: rgb(5 30 26 / 65%);
+}
+.dialog section {
+  padding: 1.2rem;
+}
+.dialog h2 {
+  font: 600 1.22rem/1.6 var(--font-literary);
+  margin-bottom: 0.6rem;
+  text-wrap: balance;
+}
+.dialog h3 {
+  margin-top: 1.1rem;
+  font-weight: 600;
+}
+.record {
+  padding: 0.6rem 0.85rem;
+  border-left: 3px solid #af7546;
+  background: #f3ecdb;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.record:last-child {
+  background: #e6eee6;
+  border-color: #396356;
+}
+.record p:first-child {
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+.dialog footer {
+  display: grid;
+  gap: 0.5rem;
+  border-top: 1px solid #dccba9;
+  padding: 1rem 1.2rem;
+}
+.dialog button {
+  min-height: 44px;
+  border: 1px solid #9b8765;
+  border-radius: 3px;
+  font-weight: 500;
+}
+.dialog button:first-of-type {
+  background: #103e36;
+  color: #fffaf2;
+}
+.dialog button:last-child {
+  color: #914123;
+}
+.dialog button:focus-visible {
+  outline: 2px solid #b15c24;
+  outline-offset: 2px;
+}

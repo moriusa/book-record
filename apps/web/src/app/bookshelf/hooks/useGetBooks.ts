@@ -8,6 +8,6 @@ export function useGetBooks({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: ["books", user?.userId],
     queryFn: () => authFetcher<Book[]>("/books"),
-    enabled: enabled && !isLoading,
+    enabled: enabled && !isLoading && !!user,
   });
 }
