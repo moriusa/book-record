@@ -20,6 +20,33 @@ run "production_cannot_use_an_unreviewed_api" {
   expect_failures = [aws_lambda_function.api]
 }
 
+run "google_client_before_api" {
+  command = plan
+  variables {
+    ios_callback_url = "jp.tsumihon.ios://oauth/callback"
+    ios_client_only  = true
+  }
+  assert {
+    condition = (
+      !local.ios_api && !aws_cognito_user_pool_client.ios[0].generate_secret &&
+      aws_cognito_user_pool_client.ios[0].enable_token_revocation &&
+      one(aws_cognito_user_pool_client.ios[0].allowed_oauth_flows) == "code" &&
+      one(aws_cognito_user_pool_client.ios[0].supported_identity_providers) == "Google" &&
+      one(aws_cognito_user_pool_client.ios[0].callback_urls) == "jp.tsumihon.ios://oauth/callback"
+    )
+    error_message = "Google client provisioning must leave the API disconnected."
+  }
+  expect_failures = [aws_lambda_function.api]
+}
+
+run "reject_wrong_store_registration" {
+  command = plan
+  variables {
+    release_store = { app_apple_id = "6852963909", group_id = "22767051" }
+  }
+  expect_failures = [var.release_store]
+}
+
 run "each_worker_needs_its_own_approval" {
   command = plan
   variables {

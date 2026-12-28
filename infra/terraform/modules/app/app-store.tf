@@ -17,11 +17,9 @@ variable "release_store" {
   default = null
   validation {
     condition = var.release_store == null ? true : (
-      can(regex("^[1-9][0-9]{0,14}$", var.release_store.app_apple_id)) &&
-      can(regex("^[1-9][0-9]{0,14}$", var.release_store.group_id)) &&
-      var.release_store.app_apple_id != "6852816227" && var.release_store.group_id != "22767051"
+      var.release_store.app_apple_id == "6852963909" && var.release_store.group_id == "22769109"
     )
-    error_message = "Use numeric distribution identifiers, never those of the development app."
+    error_message = "Use the registered distribution app and subscription group."
   }
 }
 

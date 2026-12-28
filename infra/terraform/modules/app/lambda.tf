@@ -33,7 +33,7 @@ variable "release_digests" {
 locals {
   packages = {
     for name, file in {
-      api      = "${path.root}/api/lambda.zip"
+      api      = local.ios_api ? "${path.root}/api/mobile/lambda.zip" : "${path.root}/api/lambda.zip"
       feed     = "${path.root}/lambda.zip"
       deletion = "${path.root}/deletion/lambda.zip"
       } : name => var.environment == "production" ? {
@@ -68,12 +68,12 @@ resource "aws_lambda_function" "api" {
     precondition {
       condition = local.distribution ? (
         local.store_configured == (var.release_store != null) &&
-        (!local.store_configured || var.ios_callback_url == "jp.tsumihon.ios://oauth/callback")
+        (!local.store_configured || (local.ios_api && var.ios_callback_url == "jp.tsumihon.ios://oauth/callback"))
       ) : var.release_store == null
       error_message = "Distribution store setup requires the release iOS client, identifiers and a matching secret together."
     }
     precondition {
-      condition     = !local.distribution || var.ios_callback_url == null || (var.rakuten_application_id != "" && var.rakuten_access_key != "")
+      condition     = !local.distribution || !local.ios_api || (var.rakuten_application_id != "" && var.rakuten_access_key != "")
       error_message = "Enable distribution search only with both server-side Rakuten settings."
     }
     precondition {
@@ -107,7 +107,7 @@ resource "aws_lambda_function" "api" {
         APP_STORE_PURCHASES_ENABLED = tostring(var.release_store.purchases_enabled)
         STUDY_LIST_LIMITS_ENABLED   = tostring(var.release_store.limits_enabled)
       },
-      var.ios_callback_url == null ? {} : {
+      !local.ios_api ? {} : {
         COGNITO_IOS_CLIENT_ID = aws_cognito_user_pool_client.ios[0].id
       },
       var.environment == "development" ? {
@@ -115,10 +115,10 @@ resource "aws_lambda_function" "api" {
         APPLE_NOTIFICATION_AUDIENCE = "jp.tsumihon.ios.dev"
         LIST_DESIGN_ENABLED         = local.store_configured ? "false" : "true"
       } : {},
-      local.distribution && var.ios_callback_url != null ? {
+      local.distribution && local.ios_api ? {
         APPLE_NOTIFICATION_AUDIENCE = "jp.tsumihon.ios"
       } : {},
-      var.environment == "development" || (local.distribution && var.ios_callback_url != null) ? {
+      var.environment == "development" || (local.distribution && local.ios_api) ? {
         RAKUTEN_APPLICATION_ID = var.rakuten_application_id
         RAKUTEN_ACCESS_KEY     = var.rakuten_access_key
       } : {}

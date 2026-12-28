@@ -10,6 +10,16 @@ variable "allow_ios_apple_test_without_deletion" {
   default     = false
 }
 
+variable "ios_client_only" {
+  description = "Provision the Google client before the API and database cutover."
+  type        = bool
+  default     = false
+}
+
+locals {
+  ios_api = var.ios_callback_url != null && !var.ios_client_only
+}
+
 variable "ios_callback_url" {
   description = "Enable the iOS OAuth client only in environments that supply a redirect URI."
   type        = string
@@ -22,6 +32,10 @@ resource "aws_cognito_user_pool_client" "ios" {
   user_pool_id = aws_cognito_user_pool.main.id
 
   lifecycle {
+    precondition {
+      condition     = !var.ios_client_only || !var.ios_apple_enabled
+      error_message = "Apple login requires iOS API support."
+    }
     precondition {
       condition     = !local.distribution || var.ios_callback_url == "jp.tsumihon.ios://oauth/callback"
       error_message = "Release clients must use the distribution callback URI."
