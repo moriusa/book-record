@@ -1,5 +1,9 @@
+import { sql } from "drizzle-orm";
+import type { ListAppearance } from "../lib/listAppearance.js";
 import {
   pgTable,
+  check,
+  index,
   smallint,
   text,
   timestamp,
@@ -81,6 +85,7 @@ export const userBooks = pgTable(
     rating: smallint("rating"),
     review: text("review"),
     completedAt: date("completed_at"),
+    readingRevision: integer("reading_revision").notNull().default(0),
     isFavorite: boolean("is_favorite").notNull().default(false),
 
     createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -91,12 +96,60 @@ export const userBooks = pgTable(
   ],
 );
 
+export const studySubscriptions = pgTable(
+  "study_subscriptions",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    environment: varchar("environment", { length: 12 }).notNull(),
+    originalTransactionId: text("original_transaction_id").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.environment, t.originalTransactionId] }),
+    index("study_subscriptions_reader").on(t.userId, t.environment),
+    check(
+      "study_environment",
+      sql`${t.environment} in ('Sandbox','Production')`,
+    ),
+  ],
+);
+
+export type SealMemory = { ids: string[]; fact?: string; listId?: string };
+export type ListCompletion = { day: string; ids: string[] };
+
+export const readingStamps = pgTable(
+  "reading_stamps",
+  {
+    memory: jsonb("memory").$type<SealMemory>(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    code: varchar("code", { length: 64 }).notNull(),
+    earnedOn: date("earned_on"),
+    userBookId: uuid("user_book_id").references(() => userBooks.id, {
+      onDelete: "set null",
+    }),
+    finishedCount: integer("finished_count").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.code] }),
+    check(
+      "reading_stamps_finished_count_check",
+      sql`${table.finishedCount} >= 0`,
+    ),
+    index("reading_stamps_user_book_idx").on(table.userBookId),
+  ],
+);
+
 export const readingLists = pgTable("reading_lists", {
+  sealCompletion: jsonb("seal_completion").$type<ListCompletion>(),
   id: uuid("id").defaultRandom().primaryKey(),
   userId: uuid("user_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
   title: varchar("title", { length: 80 }).notNull(),
+  appearance: jsonb("appearance").$type<ListAppearance>(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -152,4 +205,49 @@ export const bookCollectionItems = pgTable(
       table.position,
     ),
   ],
+);
+
+// Deliberately independent of users. A deleted subject must stay fenced while
+// Cognito is unavailable and until every old access token has expired.
+export const accountDeletions = pgTable(
+  "account_deletions",
+  {
+    subjectKey: varchar("subject_key", { length: 64 }).primaryKey(),
+    receiptHash: varchar("receipt_hash", { length: 64 }).notNull().unique(),
+    directoryUsername: text("directory_username"),
+    state: text("state")
+      .$type<"pending" | "blocked" | "done">()
+      .notNull()
+      .default("pending"),
+    requestedAt: timestamp("requested_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    attempts: integer("attempts").notNull().default(0),
+    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (t) => [
+    check(
+      "deletion_state",
+      sql`(${t.state} = 'done' AND ${t.directoryUsername} IS NULL AND ${t.completedAt} IS NOT NULL) OR (${t.state} IN ('pending','blocked') AND ${t.directoryUsername} IS NOT NULL AND ${t.completedAt} IS NULL)`,
+    ),
+    index("deletion_due")
+      .on(t.nextAttemptAt)
+      .where(sql`${t.state} = 'pending'`),
+  ],
+);
+
+// A cutoff survives app account deletion so an old Apple session cannot
+// authorize requests against the next registration. No email or raw ID.
+export const appleRevocations = pgTable(
+  "apple_revocations",
+  {
+    subjectKey: varchar("subject_key", { length: 64 }).primaryKey(),
+    revokedThrough: timestamp("revoked_through", {
+      withTimezone: true,
+    }).notNull(),
+  },
+  (t) => [index("apple_revocations_expiry").on(t.revokedThrough)],
 );
