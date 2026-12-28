@@ -2,6 +2,7 @@ import type {
   JWSTransactionDecodedPayload as TransactionInfo,
   JWSRenewalInfoDecodedPayload as Renewal,
   StatusResponse,
+  ResponseBodyV2DecodedPayload,
 } from "@apple/app-store-server-library";
 import { createPrivateKey } from "node:crypto";
 import { appleRoots } from "./appleRoots.js";
@@ -40,6 +41,7 @@ type Gateway = {
   checkConnection: () => Promise<void>;
   transaction: (jwt: string) => Promise<TransactionInfo>;
   renewal: (jwt: string) => Promise<Renewal>;
+  notification: (jwt: string) => Promise<ResponseBodyV2DecodedPayload>;
   statuses: (original: string) => Promise<StatusResponse>;
 };
 
@@ -121,6 +123,18 @@ async function connect(): Promise<Gateway> {
     bundle,
     deployment.appAppleId,
   );
+  const verified = async <T>(operation: () => Promise<T>) => {
+    try {
+      return await operation();
+    } catch (err) {
+      if (
+        err instanceof VerificationException &&
+        err.status !== VerificationStatus.RETRYABLE_VERIFICATION_FAILURE
+      )
+        throw new StoreError(400);
+      throw new StoreError();
+    }
+  };
   return {
     group,
     // Read-only Sandbox probe. No user transaction or test notification required.
@@ -132,18 +146,8 @@ async function connect(): Promise<Gateway> {
       });
     },
     statuses: (id) => api.getAllSubscriptionStatuses(id),
-    transaction: async (jwt) => {
-      try {
-        return await verifier.verifyAndDecodeTransaction(jwt);
-      } catch (err) {
-        if (
-          err instanceof VerificationException &&
-          err.status !== VerificationStatus.RETRYABLE_VERIFICATION_FAILURE
-        )
-          throw new StoreError(400);
-        throw new StoreError();
-      }
-    },
+    notification: (jwt) => verified(() => verifier.verifyAndDecodeNotification(jwt)),
+    transaction: (jwt) => verified(() => verifier.verifyAndDecodeTransaction(jwt)),
     renewal: (jwt) => verifier.verifyAndDecodeRenewalInfo(jwt),
   };
 }
@@ -161,6 +165,28 @@ export const store = {
     return cached.gateway;
   },
 };
+
+// No entitlement snapshot exists. Membership always checks Apple's current
+// status. Push deliveries never bind purchases, grant seals or change a user.
+// A replay or an older event is therefore harmless even across cold starts.
+export async function verifyStoreNotification(signed: string) {
+  return deadline((async () => {
+    const g = await store.gateway();
+    const event = await g.notification(signed);
+    const { data, notificationType, notificationUUID } = event;
+    check(event.version === "2.0" && notificationType && notificationUUID &&
+      data?.bundleId === bundle && data.environment === environment, 400);
+    if (environment === "Production" || data.appAppleId !== undefined)
+      check(data.appAppleId === (deployment.appAppleId ?? 6852816227), 400);
+    if (notificationType === "TEST") return "test";
+    check(data.signedTransactionInfo, 400);
+    const tx = await g.transaction(data.signedTransactionInfo);
+    check(tx.environment === environment && tx.bundleId === bundle &&
+      tx.subscriptionGroupIdentifier === g.group && tx.productId &&
+      products.has(tx.productId), 400);
+    return "verified";
+  })(), 7500);
+}
 
 // IAM direct invocation only. Never expose raw responses or exception details.
 export async function sandboxHealth() {

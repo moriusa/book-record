@@ -10,8 +10,8 @@ import { books, userBooks, users, studySubscriptions } from "../src/db/schema.js
 const release = {
   AWS_LAMBDA_FUNCTION_NAME: "book-record-production-api",
   APP_STORE_ENVIRONMENT: "Production",
-  APP_STORE_APPLE_ID: "1234",
-  APP_STORE_GROUP_ID: "42",
+  APP_STORE_APPLE_ID: "6852963909",
+  APP_STORE_GROUP_ID: "22769109",
   APP_STORE_SECRET_ARN:
     "arn:aws:secretsmanager:ap-northeast-1:000000000000:secret:book-record-production/app-store-ABC123",
 };
@@ -21,7 +21,8 @@ test("release and validation use separate stores, secrets and allowlists", () =>
   assert.ok(production.secretArn);
   assert.equal(production.bundle, "jp.tsumihon.ios");
   assert.equal(production.environment, "Production");
-  assert.equal(production.appAppleId, 1234);
+  assert.equal(production.appAppleId, 6852963909);
+  assert.deepEqual([...production.products], ["jp.tsumihon.study.monthly", "jp.tsumihon.study.yearly"]);
   const validation = storeDeployment({
     ...release,
     AWS_LAMBDA_FUNCTION_NAME: "book-record-validation-api",
@@ -44,6 +45,8 @@ test("release and validation use separate stores, secrets and allowlists", () =>
     { APP_STORE_ENVIRONMENT: "Sandbox" },
     { APP_STORE_ENVIRONMENT: "Xcode" },
     { APP_STORE_GROUP_ID: "" },
+    { APP_STORE_GROUP_ID: "22769108" },
+    { APP_STORE_APPLE_ID: "6852963908" },
     { APP_STORE_APPLE_ID: undefined },
     { APP_STORE_GROUP_ID: dev.group },
     { APP_STORE_APPLE_ID: "6852816227" },
@@ -91,20 +94,21 @@ test("sales pause preserves restores and access, rejects mixed purchases and lea
   const now = Date.now();
   const purchase = {
     environment: "Production", bundleId: "jp.tsumihon.ios",
-    productId: "jp.tsumihon.study.monthly", subscriptionGroupIdentifier: "42",
+    productId: "jp.tsumihon.study.monthly", subscriptionGroupIdentifier: release.APP_STORE_GROUP_ID,
     type: "Auto-Renewable Subscription", inAppOwnershipType: "PURCHASED",
     appAccountToken: reader.id, originalTransactionId: "1", transactionId: "2",
     purchaseDate: now - 1000, expiresDate: now + 3600000,
   };
   let submitted = purchase;
-  let appAppleId = 1234;
+  let appAppleId = Number(release.APP_STORE_APPLE_ID);
   const gateway = t.mock.method(store, "gateway", async () => ({
-    group: "42",
+    group: release.APP_STORE_GROUP_ID,
+    notification: async () => { throw new Error("unused"); },
     transaction: async (proof: string) => proof === "proof" ? submitted : purchase,
     renewal: async () => ({ ...purchase, autoRenewStatus: 1 }),
     statuses: async () => ({
       environment: "Production", bundleId: purchase.bundleId, appAppleId,
-      data: [{ subscriptionGroupIdentifier: "42", lastTransactions: [{
+      data: [{ subscriptionGroupIdentifier: release.APP_STORE_GROUP_ID, lastTransactions: [{
         originalTransactionId: "1", status: 1,
         signedTransactionInfo: "signed", signedRenewalInfo: "renewal",
       }] }],
@@ -170,4 +174,53 @@ test("sales pause preserves restores and access, rejects mixed purchases and lea
   assert.equal(resumed.purchasesEnabled, true);
   assert.equal(resumed.listLimits, undefined);
   assert.equal((await local.select().from(studySubscriptions)).length, 1);
+});
+
+test("V2 deliveries cannot grant access, replay a refund or cross environments", async (t) => {
+  Object.assign(process.env, release, { APP_STORE_ENABLED: "true" });
+  const { store, StoreError } = await import("../src/services/appStore.js");
+  const { default: router } = await import("../src/routes/storeNotifications.js");
+  const send = async (signedPayload: string) => (await router.request("/notifications", {
+    method: "POST", body: JSON.stringify({ signedPayload }),
+  })).status;
+  const tx = {
+    environment: "Production", bundleId: "jp.tsumihon.ios",
+    productId: "jp.tsumihon.study.yearly", subscriptionGroupIdentifier: "22769109",
+  };
+  const data = {
+    environment: tx.environment, bundleId: tx.bundleId,
+    appAppleId: 6852963909, signedTransactionInfo: "inner",
+  };
+  const event = {
+    version: "2.0", notificationType: "REFUND", notificationUUID: "fixture", data,
+  };
+  t.mock.method(store, "gateway", async () => ({
+    group: tx.subscriptionGroupIdentifier,
+    notification: async (jwt: string) => {
+      if (jwt === "bad.sig.here") throw new StoreError(400);
+      if (jwt === "temporary.verify.error") throw new Error();
+      return event;
+    },
+    transaction: async () => tx,
+    statuses: assert.fail, renewal: assert.fail, checkConnection: assert.fail,
+  }));
+  const ok = "test.signed.event";
+  assert.equal(await send("malformed"), 400);
+  assert.equal(await send("bad.sig.here"), 400);
+  assert.equal(await send("temporary.verify.error"), 503);
+  assert.equal(await send(ok), 204);
+  assert.equal(await send(ok), 204);
+  event.notificationType = "DID_RENEW";
+  assert.equal(await send(ok), 204);
+  tx.productId = "jp.tsumihon.ios.dev.study.monthly";
+  assert.equal(await send(ok), 400);
+  event.notificationType = "TEST";
+  assert.equal(await send(ok), 204);
+  data.environment = "Sandbox";
+  assert.equal(await send(ok), 400);
+  data.environment = "Production";
+  data.appAppleId++;
+  assert.equal(await send(ok), 400);
+  process.env.APP_STORE_ENABLED = "false";
+  assert.equal(await send(ok), 404);
 });

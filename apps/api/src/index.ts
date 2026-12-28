@@ -1,4 +1,5 @@
 import appleNotifications from "./routes/appleNotifications.js";
+import storeNotifications from "./routes/storeNotifications.js";
 import membershipRouter from "./routes/membership.js";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
@@ -33,6 +34,7 @@ app.use(
 );
 
 app.route("/auth/apple", appleNotifications);
+app.route("/app-store", storeNotifications);
 app.route("/users", usersRouter);
 app.route("/membership", membershipRouter);
 app.route("/books", createBooksRouter(db, authMiddleware));

@@ -18,13 +18,7 @@ export function storeDeployment(env: NodeJS.ProcessEnv) {
     new RegExp(
       `^arn:aws:secretsmanager:ap-northeast-1:[0-9]{12}:secret:book-record-${stage}/app-store-[a-zA-Z0-9]{6}$`,
     ).test(arn ?? "");
-  const numericId = /^[1-9][0-9]{0,14}$/;
-  const validIds =
-    !release ||
-    (numericId.test(group ?? "") &&
-      group !== "22767051" &&
-      numericId.test(appleId ?? "") &&
-      appleId !== "6852816227");
+  const validIds = !release || (group === "22769109" && appleId === "6852963909");
   return {
     bundle: release ? "jp.tsumihon.ios" : "jp.tsumihon.ios.dev",
     environment,
