@@ -69,16 +69,68 @@ export const handleError: ErrorHandler<AppEnv> = (error, c) => {
   );
 };
 
+// Keep the vocabulary bounded. Never derive a label from a URL, an exception
+// message or the response body (a conflict can include a private review).
+function clientResult(
+  status: number,
+  route: string,
+  method: string,
+  hasAuthorization: boolean,
+) {
+  switch (status) {
+    case 400:
+    case 422:
+      return "invalid_request";
+    case 401:
+      if (route === "/auth/apple/notifications") return "notification_rejected";
+      return hasAuthorization ? "auth_rejected" : "auth_missing";
+    case 403:
+      return "forbidden";
+    case 404:
+      if (route === "/books/catalog/:isbn") return "catalog_miss";
+      if (!route || route.endsWith("*")) return "route_not_found";
+      return "not_found";
+    case 408:
+      return "request_timeout";
+    case 409:
+      if (
+        method === "POST" &&
+        (route === "/books" || route === "/books/manual")
+      )
+        return "duplicate_book";
+      if (method === "PATCH" && route === "/books/:id")
+        return "revision_conflict";
+      return "conflict";
+    case 429:
+      return "rate_limited";
+    default:
+      return "client_error";
+  }
+}
+
+const methods = new Set([
+  "GET",
+  "HEAD",
+  "POST",
+  "PUT",
+  "PATCH",
+  "DELETE",
+  "OPTIONS",
+]);
+
 export const requestLog: MiddlewareHandler<AppEnv> = async (c, next) => {
   const start = Date.now();
+  const method = methods.has(c.req.method) ? c.req.method : "OTHER";
   const diagnostic =
     process.env.APPLE_NOTIFICATION_AUDIENCE === "jp.tsumihon.ios.dev" &&
     ((c.req.path === "/books" && c.req.method === "GET") ||
       (c.req.path === "/auth/apple/notifications" && c.req.method === "POST"));
   const metrics = () => ({
     requestId: c.env?.lambdaContext?.awsRequestId,
-    method: c.req.method,
-    route: routePath(c, -1),
+    method,
+    // Use the active handler's pattern. The last match can be a shadowed
+    // /books/:id even when /books/search or /books/catalog handled the request.
+    route: routePath(c),
     durationMs: Date.now() - start,
     phase: c.get("phase"),
     jwtMs: c.get("jwtMs"),
@@ -93,16 +145,27 @@ export const requestLog: MiddlewareHandler<AppEnv> = async (c, next) => {
   } finally {
     clearTimeout(slow);
   }
+  const status = c.res.status;
+  const completed = metrics();
   const event = {
-    ...metrics(),
+    ...completed,
     ...(diagnostic && {
       gatewayRequestId: c.env?.requestContext?.requestId,
       appleNotification: c.get("appleNotification"),
       appleSession: c.get("appleSession"),
     }),
-    status: c.res.status,
+    status,
+    result:
+      status >= 400 && status < 500
+        ? clientResult(
+            status,
+            completed.route,
+            method,
+            status === 401 && !!c.req.header("Authorization"),
+          )
+        : undefined,
     failure: c.error ? failureCode(c.error) : undefined,
   };
-  if (c.res.status >= 500) console.error(JSON.stringify(event));
+  if (status >= 500) console.error(JSON.stringify(event));
   else console.info(JSON.stringify(event));
 };
