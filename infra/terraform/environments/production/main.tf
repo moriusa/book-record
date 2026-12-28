@@ -68,6 +68,12 @@ variable "rakuten_access_key" {
 module "app" {
   source = "../../modules/app"
 
+  # Review each artifact separately. No production deletion worker yet.
+  release_digests = {
+    api  = "a0771e21236c73e3bb882ee06db83f9eb833234465d777bb37b9dafd04933d40"
+    feed = "d7286d075a5e6d96157de1459afb1e730aecdb5d91324f5478636b563e25b239"
+  }
+
   enable_recent_books_schedule = var.enable_recent_books_schedule
   rakuten_application_id       = var.rakuten_application_id
   rakuten_access_key           = var.rakuten_access_key

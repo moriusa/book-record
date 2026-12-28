@@ -25,8 +25,8 @@ resource "aws_lambda_function" "recent_books" {
   handler       = "lambda.refreshRecentBookFeed"
   timeout       = 120
 
-  filename         = data.archive_file.lambda.output_path
-  source_code_hash = data.archive_file.lambda.output_base64sha256
+  filename         = local.packages.feed.filename
+  source_code_hash = local.packages.feed.hash
 
   environment {
     variables = {
@@ -37,6 +37,10 @@ resource "aws_lambda_function" "recent_books" {
   }
 
   lifecycle {
+    precondition {
+      condition     = local.packages.feed.approved
+      error_message = "Missing or unapproved production feed ZIP."
+    }
     precondition {
       condition     = var.rakuten_application_id != "" && var.rakuten_access_key != ""
       error_message = "Rakuten credentials are required when the recent books schedule is enabled."

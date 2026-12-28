@@ -67,8 +67,14 @@ resource "aws_lambda_function" "deletion" {
   runtime          = "nodejs22.x"
   handler          = "lambda.retryDeletions"
   timeout          = 90
-  filename         = data.archive_file.lambda.output_path
-  source_code_hash = data.archive_file.lambda.output_base64sha256
+  filename         = local.packages.deletion.filename
+  source_code_hash = local.packages.deletion.hash
+  lifecycle {
+    precondition {
+      condition     = local.packages.deletion.approved
+      error_message = "Missing or unapproved production deletion worker ZIP."
+    }
+  }
   environment {
     variables = {
       DATABASE_URL         = var.database_url

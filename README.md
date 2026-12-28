@@ -114,7 +114,9 @@ APIの統合テストでは一時的なPGliteに実際のマイグレーショ�
 
 ### Lambdaのビルド
 
-Terraformのplan前に、ルートで `pnpm --filter api build` を実行します。[archive_file](infra/terraform/modules/app/lambda.tf) が `apps/api/dist/lambda.js` を各環境の `lambda.zip` にまとめます。成果物はGitの管理対象から外しています。
+開発環境ではTerraformのplan前に、ルートで `pnpm --filter api build` を実行します。[archive_file](infra/terraform/modules/app/lambda.tf) が `apps/api/dist/lambda.js` を開発用の `lambda.zip` にまとめます。
+
+本番では自動生成を行いません。`infra/terraform/environments/production/` を基準に、APIは `api/lambda.zip`、新刊は `lambda.zip`、削除ワーカーは有効化時のみ `deletion/lambda.zip` を使います。成果物はGit管理外です。新しい端末では保管済みの検証済みZIPを復元してください。各ZIPのSHA-256を[本番用設定](infra/terraform/environments/production/main.tf)の `release_digests` と照合します。差分がある場合は、対象の関数・認可対策・適用済みDB構造・復旧先を確認し、更新対象のZIPとダイジェストだけを一緒に更新してください。plan後にZIPを差し替えないでください。
 
 ## ディレクトリ
 

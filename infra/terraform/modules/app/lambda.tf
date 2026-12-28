@@ -17,9 +17,35 @@ resource "aws_iam_role_policy_attachment" "lambda_basic_execution" {
 }
 
 data "archive_file" "lambda" {
+  count       = var.environment == "production" ? 0 : 1
   type        = "zip"
   source_file = "${path.module}/../../../../apps/api/dist/lambda.js"
   output_path = "${path.root}/lambda.zip"
+}
+
+# Production only reads reviewed ZIPs. A plan must not overwrite the live feed
+# package or pick up a development build from apps/api/dist.
+variable "release_digests" {
+  type    = map(string)
+  default = {}
+}
+
+locals {
+  packages = {
+    for name, file in {
+      api      = "${path.root}/api/lambda.zip"
+      feed     = "${path.root}/lambda.zip"
+      deletion = "${path.root}/deletion/lambda.zip"
+      } : name => var.environment == "production" ? {
+      filename = file
+      hash     = try(filebase64sha256(file), null)
+      approved = try(filesha256(file) == var.release_digests[name], false)
+      } : {
+      filename = data.archive_file.lambda[0].output_path
+      hash     = data.archive_file.lambda[0].output_base64sha256
+      approved = true
+    }
+  }
 }
 
 variable "api_timeout_seconds" {
@@ -35,10 +61,14 @@ resource "aws_lambda_function" "api" {
   handler       = "lambda.handler"
   timeout       = var.api_timeout_seconds
 
-  filename         = data.archive_file.lambda.output_path
-  source_code_hash = data.archive_file.lambda.output_base64sha256
+  filename         = local.packages.api.filename
+  source_code_hash = local.packages.api.hash
 
   lifecycle {
+    precondition {
+      condition     = local.packages.api.approved
+      error_message = "Missing or unapproved production API ZIP. Check the authorization fix and schema compatibility."
+    }
     precondition {
       condition     = !var.account_deletion_enabled || (var.deletion_worker_enabled && var.deletion_schedule_enabled)
       error_message = "Provision and schedule the dedicated deletion worker before accepting requests."
