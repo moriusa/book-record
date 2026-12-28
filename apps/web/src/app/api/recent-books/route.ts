@@ -9,8 +9,9 @@ export async function GET(request: Request) {
       ? "/recent-books/candidates"
       : "/recent-books?byGenre=1";
     const response = await fetch(`${apiUrl.replace(/\/+$/, "")}${path}`, {
-      next: candidates ? { revalidate: 900 } : undefined,
-      signal: AbortSignal.timeout(4000),
+      // Only the public feed is shared. Personalized recommendations bypass this route.
+      next: { revalidate: candidates ? 900 : 60 },
+      signal: AbortSignal.timeout(8000),
     });
     if (response.ok) {
       return Response.json(
