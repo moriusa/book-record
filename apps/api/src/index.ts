@@ -1,3 +1,4 @@
+import appleNotifications from "./routes/appleNotifications.js";
 import membershipRouter from "./routes/membership.js";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
@@ -14,11 +15,14 @@ import {
   getRecentBookRecommendations,
 } from "./services/recentBookFeed.js";
 import { authMiddleware } from "./middleware/auth.js";
+import { handleError, requestLog } from "./middleware/requestLog.js";
 
 const app = new Hono<AppEnv>();
 
 const corsOrigin = process.env.CORS_ORIGIN;
 
+app.onError(handleError);
+app.use("*", requestLog);
 app.use(
   "*",
   cors({
@@ -28,6 +32,7 @@ app.use(
   }),
 );
 
+app.route("/auth/apple", appleNotifications);
 app.route("/users", usersRouter);
 app.route("/membership", membershipRouter);
 app.route("/books", createBooksRouter(db, authMiddleware));
