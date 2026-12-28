@@ -1,0 +1,104 @@
+.study {
+  margin: 1.5rem 0;
+  padding: clamp(1rem, 4vw, 2rem);
+  background: #fbf7ed;
+  color: #20372f;
+  border-block: 3px double #ab9056;
+  font-size: 0.92rem;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.study h2,
+.study h3 {
+  font-family: var(--font-mincho, serif);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+.study h2 {
+  font-size: 1.15rem;
+}
+.study h3 {
+  font-size: 1rem;
+  margin-top: 1.2rem;
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.study button,
+.study summary,
+.study a {
+  min-height: 44px;
+  line-height: 1.6;
+  cursor: pointer;
+  padding-block: 0.7rem;
+}
+.study button {
+  border: 1px solid #37584b;
+  padding-inline: 1rem;
+  background: #20372f;
+  color: #fff6df;
+  border-radius: 4px;
+}
+.study button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.study a {
+  display: inline-block;
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+.study summary {
+  font-weight: 600;
+  border-top: 1px solid #c9be9e;
+  margin-top: 0.75rem;
+}
+.study table {
+  width: 100%;
+  margin-block: 0.7rem;
+}
+.study th,
+.study td {
+  text-align: right;
+  border-bottom: 1px solid #dcd5c2;
+  padding: 0.4rem 0;
+  font-variant-numeric: tabular-nums;
+}
+.study th:first-child {
+  text-align: left;
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  padding: 0.5rem 0;
+  background: #efe9d8;
+  margin: 0.5rem 0 1rem;
+}
+.days b,
+.seals small {
+  display: block;
+}
+.ranks,
+.seals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 1rem;
+  margin-block: 0.8rem;
+}
+.seals li {
+  border-left: 3px solid #ab603e;
+  padding-inline: 0.75rem;
+}
+.seals span {
+  color: #8c4a27;
+  letter-spacing: 0.12em;
+  margin-left: 0.5rem;
+}
+.seals small {
+  font-size: 0.8rem;
+}

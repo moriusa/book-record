@@ -1,4 +1,5 @@
 "use client";
+import { Study } from "./Study";
 
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -464,6 +465,7 @@ function ReadingOverview({ books }: { books: Book[] }) {
         </div>
       </section>
 
+      <Study year={year} month={month === null ? null : month + 1} />
       <section
         id="reading-period"
         aria-labelledby="reading-period-title"
@@ -528,6 +530,7 @@ export default function ReadingStatistics() {
       <Frame>
         <h1 className="sr-only">読書の振り返り</h1>
         <LoadError onRetry={refetch}>読書記録を読み込めませんでした</LoadError>
+        <Study year={Number(dateLabel.format(new Date()))} month={null} />
       </Frame>
     );
   }
@@ -579,6 +582,7 @@ export default function ReadingStatistics() {
             </Link>
           </div>
         </section>
+        <Study year={Number(dateLabel.format(new Date()))} month={null} />
       </Frame>
     );
   }
