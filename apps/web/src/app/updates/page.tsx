@@ -1,6 +1,8 @@
 import { publicPageMetadata } from "@/lib/publicPageMetadata";
+import Link from "next/link";
 import {
   RiArrowUpLine,
+  RiFileTextLine,
   RiQuillPenLine,
   RiSparkling2Line,
   RiToolsLine,
@@ -21,9 +23,10 @@ export const metadata = publicPageMetadata({
   },
 });
 
-type UpdateKind = "新機能" | "改善" | "修正";
+type UpdateKind = "新機能" | "改善" | "修正" | "規約改定";
 
 type Update = {
+  id?: string;
   date: string;
   version: string;
   title: string;
@@ -41,6 +44,7 @@ function monthName(month: string) {
 }
 
 const icons = {
+  規約改定: RiFileTextLine,
   新機能: RiSparkling2Line,
   改善: RiQuillPenLine,
   修正: RiToolsLine,
@@ -71,6 +75,12 @@ function Changes({ changes }: Pick<Update, "changes">) {
                   <li key={text}>{text}</li>
                 ))}
               </ul>
+              {kind === "規約改定" && (
+                <div className="mt-2 flex flex-wrap gap-x-6 font-medium underline-offset-4">
+                  <Link className="py-2 underline" href="/terms">利用規約の全文</Link>
+                  <Link className="py-2 underline" href="/privacy">プライバシーポリシーの全文</Link>
+                </div>
+              )}
             </dd>
           </div>
         );
@@ -90,7 +100,7 @@ function IssueDate({ update }: { update: Update }) {
 
 function Latest({ update }: { update: Update }) {
   return (
-    <article className={styles.latest}>
+    <article className={styles.latest} id={update.id}>
       <div className={styles.postmark} aria-hidden="true">
         <svg
           viewBox="0 0 68 32"
@@ -119,7 +129,7 @@ function Latest({ update }: { update: Update }) {
 function ArchiveEntry({ update }: { update: Update }) {
   return (
     <li>
-      <details>
+      <details id={update.id}>
         <summary>
           <svg className={styles.mail} viewBox="0 0 32 30" aria-hidden="true">
             <use href="#sealed-letter" />
@@ -208,7 +218,7 @@ export default function UpdatesPage() {
               </div>
               <ol>
                 {entries?.map((entry) => (
-                  <ArchiveEntry key={entry.version} update={entry} />
+                  <ArchiveEntry key={entry.id ?? entry.version} update={entry} />
                 ))}
               </ol>
             </section>
