@@ -103,6 +103,8 @@ export const studySubscriptions = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     environment: varchar("environment", { length: 12 }).notNull(),
+    // NULL denotes a pre-0027 link from the original app for this environment.
+    bundleId: text("bundle_id"),
     originalTransactionId: text("original_transaction_id").notNull(),
   },
   (t) => [
