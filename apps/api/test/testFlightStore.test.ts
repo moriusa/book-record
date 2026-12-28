@@ -70,6 +70,70 @@ test("TestFlight accepts only distribution Sandbox transactions and notification
   await assert.rejects(verifyStoreNotification("fixture"), { status: 400 });
 });
 
+test("TestFlight renewal, replay and expiry use the latest signed status even during notification delivery", async (t) => {
+  configure();
+  const { storeFor } = await import("../src/services/appStore.js");
+  const app = storeFor(true);
+  const now = Date.now();
+  const original = {
+    originalTransactionId: "10", transactionId: "10", appAccountToken: "reader",
+    bundleId: app.bundle, environment: "Sandbox", subscriptionGroupIdentifier: "22769109",
+    productId: "jp.tsumihon.study.monthly", type: "Auto-Renewable Subscription",
+    inAppOwnershipType: "PURCHASED", purchaseDate: now - 180_000, expiresDate: now,
+  };
+  const renewed = {
+    ...original, transactionId: "11", purchaseDate: now, expiresDate: now + 180_000,
+  };
+  let status = 1;
+  let autoRenewStatus = 1;
+  let appAppleId = 6852963909;
+  const statuses = t.mock.fn(async () => ({
+    environment: "Sandbox", bundleId: app.bundle, appAppleId,
+    data: [{ subscriptionGroupIdentifier: original.subscriptionGroupIdentifier,
+      lastTransactions: [{ originalTransactionId: original.originalTransactionId,
+        status, signedTransactionInfo: "latest", signedRenewalInfo: "renewal" }] }],
+  }));
+  t.mock.method(app.store, "gateway", async () => ({
+    group: original.subscriptionGroupIdentifier,
+    transaction: async (signed: string) => signed === "latest" ? renewed : original,
+    renewal: async () => ({ ...renewed, autoRenewStatus }),
+    statuses,
+    notification: async (kind: string) => ({
+      version: "2.0", notificationUUID: kind, notificationType: kind,
+      data: { environment: "Sandbox", bundleId: app.bundle, appAppleId,
+        signedTransactionInfo: kind === "DID_RENEW" ? "latest" : "original" },
+    }),
+    checkConnection: assert.fail,
+  }));
+  const restore = () => app.verifyStore("reader", ["10"], "original");
+  const [result, delivery, repeat] = await Promise.all([
+    restore(), app.verifyStoreNotification("DID_RENEW"), app.verifyStoreNotification("DID_RENEW"),
+  ]);
+  assert.equal(delivery, "verified");
+  assert.equal(repeat, "verified");
+  assert.equal(statuses.mock.callCount(), 1);
+  assert.equal(result.original, "10");
+  assert.equal(result.best.until, Math.floor(renewed.expiresDate / 1000));
+  assert.equal(result.best.state, "active");
+  await app.verifyStoreNotification("EXPIRED");
+  assert.deepEqual(await restore(), result);
+  autoRenewStatus = 0;
+  assert.equal((await restore()).best.state, "ending");
+  status = 2;
+  await app.verifyStoreNotification("DID_RENEW");
+  const expired = (await restore()).best;
+  assert.equal(expired.state, "expired");
+  assert.equal(app.entitled(expired), false);
+  status = 5;
+  assert.equal((await restore()).best.state, "revoked");
+  status = 1;
+  autoRenewStatus = 1;
+  assert.equal((await restore()).best.state, "active");
+  appAppleId = 6852816227;
+  await assert.rejects(restore(), { status: 503 });
+  await assert.rejects(app.verifyStoreNotification("DID_RENEW"), { status: 400 });
+});
+
 test("same reader, legacy Sandbox link, TestFlight purchase and independent restores", async (t) => {
   configure();
   const client = new PGlite();
