@@ -194,7 +194,20 @@ test("a failed record insert rolls back the new catalog entry", async (t) => {
     });
     await next();
   });
-  const res = await staleSession.request("/", {
+  const stale = await staleSession.request("/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(sample),
+  });
+  assert.equal(stale.status, 401);
+  // Fail after inserting the catalog row, not at the initial reader lock.
+  await client.exec(
+    "ALTER TABLE user_books ADD CONSTRAINT test_failure CHECK (review IS NULL)",
+  );
+  t.after(async () => {
+    await client.exec("ALTER TABLE user_books DROP CONSTRAINT test_failure");
+  });
+  const res = await app.request("/", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ ...sample, review: "private note" }),
