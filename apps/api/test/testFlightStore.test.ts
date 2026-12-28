@@ -142,7 +142,9 @@ test("same reader, legacy Sandbox link, TestFlight purchase and independent rest
   assert.equal(beta.product, "jp.tsumihon.study.monthly");
   assert.equal(beta.purchasesEnabled, false);
   assert.equal((await api("testflight", "apple.signed.tx")).state, "active");
-  const rows = await local.select().from(studySubscriptions);
+  const subscriptions = () => local.select().from(studySubscriptions)
+    .orderBy(studySubscriptions.originalTransactionId);
+  const rows = await subscriptions();
   assert.equal(rows.length, 2);
   assert.equal(rows.find(r => r.originalTransactionId === "11")?.bundleId, null);
   assert.equal(rows.find(r => r.originalTransactionId === "22")?.bundleId, "jp.tsumihon.ios");
@@ -151,4 +153,52 @@ test("same reader, legacy Sandbox link, TestFlight purchase and independent rest
   })).status;
   assert.equal(await notify("/notifications"), 400);
   assert.equal(await notify("/notifications/testflight"), 204);
+
+  // A transient DB failure must not turn an existing subscriber into a free user.
+  t.mock.method(db, "select", () => {
+    throw Object.assign(new Error(), { code: "08006" });
+  });
+  await api("testflight", undefined, 503);
+  assert.deepEqual(await subscriptions(), rows);
 });
+
+for (const beta of [false, true]) {
+  const channel = beta ? "TestFlight" : "Debug";
+  test(`${channel} Sandbox TEST delivery is route-bound and has no settlement side effects`, async (t) => {
+    configure();
+    const { storeFor, StoreError } = await import("../src/services/appStore.js");
+    const { default: router } = await import("../src/routes/storeNotifications.js");
+    const { store, bundle } = storeFor(beta);
+    const path = beta ? "/notifications/testflight" : "/notifications";
+    const send = async (body: string) => router.request(`${path}?testFlight=${!beta}`, {
+      method: "POST", headers: { "content-type": "application/json" }, body,
+    });
+    const data = { bundleId: bundle, environment: "Sandbox" };
+    const verify = t.mock.fn(async (payload: string) => {
+      if (payload === "bad.signed.event") throw new StoreError(400);
+      if (payload === "temporary.verify.failure") throw new StoreError(503);
+      return { version: "2.0", notificationUUID: "same-test", notificationType: "TEST", data };
+    });
+    t.mock.method(store, "gateway", async () => ({
+      group: beta ? "22769109" : "22767051",
+      notification: verify, transaction: assert.fail, renewal: assert.fail,
+      statuses: assert.fail, checkConnection: assert.fail,
+    }));
+    for (const invalid of ["{", "{}", '{"signedPayload":"unsigned"}'])
+      assert.equal((await send(invalid)).status, 400);
+    assert.equal(verify.mock.callCount(), 0);
+    const deliver = (signedPayload = "same.signed.event") => send(JSON.stringify({ signedPayload }));
+    assert.equal((await deliver("bad.signed.event")).status, 400);
+    assert.equal((await deliver("temporary.verify.failure")).status, 503);
+    for (let i = 0; i < 2; i++) {
+      const response = await deliver();
+      assert.equal(response.status, 204);
+      assert.equal(await response.text(), "");
+    }
+    data.environment = "Production";
+    assert.equal((await deliver()).status, 400);
+    data.environment = "Sandbox";
+    data.bundleId = storeFor(!beta).bundle;
+    assert.equal((await deliver()).status, 400);
+  });
+}
