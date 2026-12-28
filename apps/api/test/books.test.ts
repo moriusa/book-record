@@ -3,7 +3,16 @@ import { after, before, beforeEach, test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
-import { books, users } from "../src/db/schema.js";
+import {
+  books,
+  recentBookRecommendations,
+  userBooks,
+  users,
+} from "../src/db/schema.js";
+import {
+  recommendationInputsQuery,
+  type RecommendationInputs,
+} from "../src/db/recommendationInputs.js";
 import { createBooksRouter } from "../src/routes/books.js";
 
 const client = new PGlite();
@@ -28,6 +37,77 @@ beforeEach(async () => {
   await client.exec("TRUNCATE books CASCADE");
 });
 after(() => client.close());
+
+test("recommendations read one reader's preferences, full ownership and rotation in one query", async () => {
+  const [reader, other] = await db
+    .insert(users)
+    .values([{ cognitoSub: "feed-A" }, { cognitoSub: "feed-B" }])
+    .returning();
+  const history = {
+    shownOn: "2026-12-01",
+    shownIsbns: [second.isbn],
+    previousIsbns: [sample.isbn],
+  };
+  await db
+    .insert(recentBookRecommendations)
+    .values({ userId: reader.id, ...history });
+  const titles = await db
+    .insert(books)
+    .values([
+      { ...sample, isbn: "978-0 14-032872-1" },
+      second,
+      ...Array.from({ length: 121 }, (_, i) => ({
+        isbn: String(i),
+        title: "test",
+        author: "writer",
+        booksGenreId: "001001",
+      })),
+    ])
+    .returning();
+  await db.insert(userBooks).values(
+    titles.map(({ id }, i) => ({
+      userId: i === 1 ? other.id : reader.id,
+      bookId: id,
+      status: i < 2 || i > 120 ? "COMPLETED" : "READING",
+      rating: i === 121 ? 4 : null,
+      isFavorite: i === 122,
+      updatedAt: new Date(2026, 0, 1, 0, i),
+    })),
+  );
+  const read = async (id: string) => {
+    const { rows } = await db.execute<RecommendationInputs>(
+      recommendationInputsQuery(id, [sample.isbn, second.isbn, "0"]),
+    );
+    assert.equal(rows.length, 1);
+    return rows[0];
+  };
+  const result = await read(reader.id);
+  assert.deepEqual(result.history, history);
+  assert.deepEqual(result.owned.sort(), ["0", "978-0 14-032872-1"]);
+  assert.deepEqual(
+    result.preferences.map((p) => p.isbn),
+    Array.from({ length: 120 }, (_, i) => String(120 - i)),
+  );
+  assert.deepEqual(result.preferences[0], {
+    isbn: "120",
+    author: "writer",
+    booksGenreId: "001001",
+    status: "COMPLETED",
+    isFavorite: true,
+    rating: null,
+  });
+  assert.equal(result.preferences[1].rating, 4);
+  assert.deepEqual(await read(other.id), {
+    preferences: [],
+    owned: [second.isbn],
+    history: null,
+  });
+  assert.deepEqual(await read(readers[0].id), {
+    preferences: [],
+    owned: [],
+    history: null,
+  });
+});
 
 const app = createBooksRouter(db, async (c, next) => {
   c.set("user", readers[c.req.header("X-Test-Reader") === "B" ? 1 : 0]);
