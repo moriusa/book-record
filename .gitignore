@@ -1,12 +1,31 @@
-node_modules
+# Dependencies and generated files
+node_modules/
+.pnpm-store/
+dist/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+*.log
 
-# Environment variables and deployment secrets
+# Local environment and credentials
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.p8
+*.p12
 
-# Terraform state and variable files
-terraform.tfstate
-terraform.tfstate.*
-terraform.tfvars
+# Terraform and Lambda packages
+.terraform/
+*.tfstate
+*.tfstate.*
 *.tfvars
+*.tfvars.json
+*.tfplan
+/infra/terraform/**/lambda.zip
+
+# OS
+.DS_Store
+Thumbs.db
