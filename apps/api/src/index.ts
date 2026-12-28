@@ -1,7 +1,8 @@
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
-import booksRouter from "./routes/books.js";
+import { db } from "./db/index.js";
+import { createBooksRouter } from "./routes/books.js";
 import collectionsRouter from "./routes/collections.js";
 import readingListsRouter from "./routes/readingLists.js";
 import usersRouter from "./routes/users.js";
@@ -27,7 +28,7 @@ app.use(
 );
 
 app.route("/users", usersRouter);
-app.route("/books", booksRouter);
+app.route("/books", createBooksRouter(db, authMiddleware));
 app.route("/collections", collectionsRouter);
 app.route("/reading-lists", readingListsRouter);
 app.get("/recent-books", async (c) => {

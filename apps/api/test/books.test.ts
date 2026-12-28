@@ -1,0 +1,208 @@
+import assert from "node:assert/strict";
+import { after, before, beforeEach, test } from "node:test";
+import { PGlite } from "@electric-sql/pglite";
+import { drizzle } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
+import { books, users } from "../src/db/schema.js";
+import { createBooksRouter } from "../src/routes/books.js";
+
+const client = new PGlite();
+const db = drizzle(client);
+const sample = {
+  isbn: "9780140328721",
+  title: "サンプル",
+  author: "著者",
+  status: "WANT_TO_READ",
+};
+const second = { ...sample, isbn: "9780306406157", title: "二冊目" };
+
+let readers: (typeof users.$inferSelect)[];
+before(async () => {
+  await migrate(db, { migrationsFolder: "./drizzle" });
+  readers = await db
+    .insert(users)
+    .values([{ cognitoSub: "A" }, { cognitoSub: "B" }])
+    .returning();
+});
+beforeEach(async () => {
+  await client.exec("TRUNCATE books CASCADE");
+});
+after(() => client.close());
+
+const app = createBooksRouter(db, async (c, next) => {
+  c.set("user", readers[c.req.header("X-Test-Reader") === "B" ? 1 : 0]);
+  await next();
+});
+
+function request(method: string, path: string, body?: unknown, reader = "A") {
+  return app.request(path, {
+    method,
+    headers: { "Content-Type": "application/json", "X-Test-Reader": reader },
+    body: JSON.stringify(body),
+  });
+}
+
+test("the real auth middleware rejects missing credentials before parsing a book", async () => {
+  process.env.COGNITO_USER_POOL_ID = "ap-northeast-1_example";
+  process.env.COGNITO_CLIENT_ID = "test";
+  process.env.COGNITO_DOMAIN = "https://example.invalid";
+  process.env.DATABASE_URL = "postgres://unused.invalid/test";
+  const { authMiddleware } = await import("../src/middleware/auth.js");
+  const protectedApp = createBooksRouter(db, authMiddleware);
+  for (const method of ["GET", "POST", "PATCH", "DELETE"]) {
+    const path = method === "GET" || method === "POST" ? "/" : "/invalid";
+    assert.equal((await protectedApp.request(path, { method })).status, 401);
+  }
+});
+
+test("registration shares a catalog entry but prevents duplicate records per reader", async () => {
+  const created = await request("POST", "/", {
+    ...sample,
+    review: "自分のメモ",
+  });
+  assert.equal(created.status, 201);
+  const record = await created.json();
+  assert.equal(record.isbn, sample.isbn);
+  assert.equal(record.status, sample.status);
+  assert.equal(
+    (await request("POST", "/", { ...sample, isbn: "978-0-14-032872-1" }))
+      .status,
+    409,
+  );
+  assert.equal((await request("POST", "/", sample, "B")).status, 201);
+  assert.equal((await db.select().from(books)).length, 1);
+  assert.deepEqual(await (await request("GET", "/")).json(), [record]);
+  const other = await (await request("GET", "/", undefined, "B")).json();
+  assert.equal(other.length, 1);
+  assert.equal(other[0].review, null);
+});
+
+test("another reader cannot list, read, modify or delete a private record", async () => {
+  const { id } = await (await request("POST", "/", sample)).json();
+  assert.deepEqual(
+    await (
+      await request("GET", "/?isbn=" + sample.isbn, undefined, "B")
+    ).json(),
+    [],
+  );
+  for (const method of ["GET", "PATCH", "DELETE"]) {
+    const body = method === "PATCH" ? { rating: 1 } : undefined;
+    assert.equal((await request(method, "/" + id, body, "B")).status, 404);
+  }
+  assert.equal((await (await request("GET", "/" + id)).json()).rating, null);
+});
+
+test("partial updates preserve omitted fields and deletion removes the record", async () => {
+  const { id } = await (await request("POST", "/", sample)).json();
+  const path = "/" + id;
+  const patch = { status: "COMPLETED", completedAt: "2024-02-29", rating: 5 };
+  assert.equal((await request("PATCH", path, patch)).status, 200);
+  const updated = await (
+    await request("PATCH", path, { review: "読了" })
+  ).json();
+  assert.equal(updated.completedAt, patch.completedAt);
+  assert.equal(updated.status, patch.status);
+  assert.equal(updated.rating, 5);
+  assert.equal(updated.review, "読了");
+  const reopened = await (
+    await request("PATCH", path, { status: "READING" })
+  ).json();
+  assert.equal(reopened.completedAt, null);
+  assert.equal((await request("DELETE", path)).status, 200);
+  assert.equal((await request("GET", path)).status, 404);
+});
+
+test("invalid JSON, IDs, record fields and catalog data are rejected", async () => {
+  assert.equal(
+    (await app.request("/", { method: "POST", body: "{" })).status,
+    400,
+  );
+  assert.equal((await request("GET", "/invalid")).status, 400);
+  for (const invalid of [
+    { status: "unknown" },
+    { rating: 0 },
+    { rating: 6 },
+    { rating: 1.5 },
+    { completedAt: "2025-02-29" },
+    { review: false },
+    { title: "  " },
+    { author: 42 },
+    { isbn: "9780140328722" },
+    { title: "本".repeat(256) },
+  ]) {
+    assert.equal(
+      (await request("POST", "/", { ...sample, ...invalid })).status,
+      400,
+    );
+  }
+  assert.equal((await request("POST", "/manual", { title: "  " })).status, 400);
+  assert.deepEqual(await db.select().from(books), []);
+  const { id } = await (await request("POST", "/", sample)).json();
+  for (const invalid of [
+    {},
+    { userId: readers[1].id },
+    { status: "unknown" },
+    { rating: "5" },
+  ]) {
+    assert.equal((await request("PATCH", "/" + id, invalid)).status, 400);
+  }
+});
+
+test("manual titles are private and never appear in the catalog", async () => {
+  const created = await request("POST", "/manual", { title: "  私家版  " });
+  assert.equal(created.status, 201);
+  const book = await created.json();
+  assert.equal(book.title, "私家版");
+  assert.equal(book.status, "WANT_TO_READ");
+  assert.deepEqual(await (await request("GET", "/catalog")).json(), []);
+  assert.equal((await request("GET", "/catalog/" + book.isbn)).status, 404);
+  assert.equal(
+    (await request("POST", "/", { ...sample, isbn: book.isbn }, "B")).status,
+    400,
+  );
+});
+
+test("bulk validates every entry before writing and reports existing ISBNs", async () => {
+  for (const input of [
+    [],
+    Array(31).fill(sample),
+    [sample, { ...second, status: "bad" }],
+  ]) {
+    assert.equal(
+      (await request("POST", "/bulk", { books: input })).status,
+      400,
+    );
+  }
+  assert.deepEqual(await db.select().from(books), []);
+  await request("POST", "/", sample);
+  const result = await request("POST", "/bulk", {
+    books: [sample, second, second],
+  });
+  assert.equal(result.status, 201);
+  assert.deepEqual(await result.json(), {
+    createdIsbns: [second.isbn],
+    skippedIsbns: [sample.isbn],
+  });
+});
+
+test("a failed record insert rolls back the new catalog entry", async (t) => {
+  const log = t.mock.method(console, "error", () => {});
+  const staleSession = createBooksRouter(db, async (c, next) => {
+    c.set("user", {
+      ...readers[0],
+      id: "00000000-0000-4000-8000-000000000000",
+    });
+    await next();
+  });
+  const res = await staleSession.request("/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...sample, review: "private note" }),
+  });
+  assert.equal(res.status, 500);
+  assert.deepEqual(await db.select().from(books), []);
+  assert.doesNotMatch(
+    JSON.stringify(log.mock.calls.map((call) => call.arguments)),
+    /private note/,
+  );
+});

@@ -262,7 +262,7 @@ export async function getRecentBookRecommendations(userId: string) {
 
 async function recentBookGenreDemand(now: Date): Promise<Map<string, number>> {
   const cutoff = new Date(now.getTime() - 90 * 86_400_000).toISOString();
-  const demand = await db.execute(sql`
+  const demand = await db.execute<{ id: string; interested_users: number }>(sql`
     select genres.id, count(distinct ${userBooks.userId})::integer as interested_users
     from ${userBooks}
     join ${books} on ${books.id} = ${userBooks.bookId}
@@ -278,7 +278,7 @@ async function recentBookGenreDemand(now: Date): Promise<Map<string, number>> {
       )
     group by genres.id
   `);
-  const rows: { id: string; interested_users: number }[] = demand.rows;
+  const rows = demand.rows;
   return new Map(
     rows.map(({ id, interested_users }) => [id, interested_users]),
   );
