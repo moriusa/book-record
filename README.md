@@ -126,4 +126,6 @@ Terraformのplan前に、ルートで `pnpm --filter api build` を実行しま�
 | [infra/terraform](infra/terraform) | 開発・本番の環境設定と共通モジュール |
 | [docs](docs) | データベースと新刊取得の技術資料 |
 
+[つみほんブログの下書き編集とCodexスキルの設定](docs/blog.md)
+
 次の改善候補は、ログインから本の登録・編集までをブラウザで確認するE2Eテストと、通信障害後に新刊の取得を再開する処理のテストです。

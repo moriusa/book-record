@@ -4,6 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "blog": "node scripts/blog.mjs",
+    "test:blog": "node --test scripts/blog.test.mjs",
     "test": "pnpm --filter api test && pnpm --filter my-app test",
     "typecheck": "pnpm --filter api typecheck && pnpm --filter my-app typecheck"
   },

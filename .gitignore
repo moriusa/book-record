@@ -12,10 +12,14 @@ coverage/
 .env
 .env.*
 !.env.example
+!/.env.blog.example
 *.pem
 *.key
 *.p8
 *.p12
+
+# Local blog drafts, originals and submission receipts
+/.blog/
 
 # Terraform and Lambda packages
 .terraform/

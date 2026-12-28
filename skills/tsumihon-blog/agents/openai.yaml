@@ -1,0 +1,4 @@
+interface:
+  display_name: "つみほんブログ編集"
+  short_description: "つみほんブログの記事を執筆・校正し、microCMSに下書き保存"
+  default_prompt: "$tsumihon-blog で過去のつみほんブログを調べ、新しい書評の構成を提案して。"
