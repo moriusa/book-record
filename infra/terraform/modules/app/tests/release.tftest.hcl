@@ -47,6 +47,57 @@ run "reject_wrong_store_registration" {
   expect_failures = [var.release_store]
 }
 
+run "production_apple_requires_working_deletion" {
+  command = plan
+  variables {
+    ios_callback_url  = "jp.tsumihon.ios://oauth/callback"
+    ios_apple_enabled = true
+  }
+  expect_failures = [aws_cognito_user_pool_client.ios]
+}
+
+run "production_rejects_development_purchase_secret" {
+  command = plan
+  variables {
+    ios_callback_url       = "jp.tsumihon.ios://oauth/callback"
+    rakuten_application_id = "fixture"
+    rakuten_access_key     = "fixture"
+    release_store          = { app_apple_id = "6852963909", group_id = "22769109" }
+    app_store_secret_arn   = "arn:aws:secretsmanager:ap-northeast-1:000000000000:secret:book-record-development/app-store-ABC123"
+  }
+  override_data {
+    target = data.aws_caller_identity.store[0]
+    values = { account_id = "000000000000" }
+  }
+  expect_failures = [aws_iam_role_policy.study_api]
+}
+
+run "production_verifier_does_not_start_sales_or_enforce_web_limits" {
+  command = plan
+  variables {
+    ios_callback_url       = "jp.tsumihon.ios://oauth/callback"
+    rakuten_application_id = "fixture"
+    rakuten_access_key     = "fixture"
+    release_store          = { app_apple_id = "6852963909", group_id = "22769109" }
+    app_store_secret_arn   = "arn:aws:secretsmanager:ap-northeast-1:000000000000:secret:book-record-production/app-store-ABC123"
+  }
+  override_data {
+    target = data.aws_caller_identity.store[0]
+    values = { account_id = "000000000000" }
+  }
+  assert {
+    condition = (
+      !var.release_store.purchases_enabled && !var.release_store.limits_enabled &&
+      length(aws_iam_role.study_api) == 1 &&
+      length(aws_cognito_user_pool_client.testflight) == 0 &&
+      one(aws_cognito_user_pool_client.ios[0].supported_identity_providers) == "Google"
+    )
+    error_message = "Preparing verification must not open sales, change existing limits or enable Apple sign-in."
+  }
+  # No actual release ZIP is mounted in the mock module.
+  expect_failures = [aws_lambda_function.api]
+}
+
 run "each_worker_needs_its_own_approval" {
   command = plan
   variables {
