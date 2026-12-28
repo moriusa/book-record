@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<title>商品紹介カードの比較｜つみほん</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; height:100vh; height:100dvh; display:flex; flex-direction:column; font:14px/1.5 system-ui,sans-serif; background:#dce2dd; color:#173b33 }
+button,select { cursor:pointer; color:inherit; background:none; font:inherit; font-weight:600; border:0; border-radius:7px; min-height:36px; padding:0 12px }
+button:hover,select:hover { background:#e7efe9 }
+button:focus-visible,select:focus-visible { outline:3px solid #c58439; outline-offset:1px }
+header,footer { display:flex; align-items:center; justify-content:center; gap:16px; flex-wrap:wrap; background:#fffef9; padding:10px 16px; box-shadow:0 1px 9px #233f3214; z-index:1 }
+header { border-bottom:1px solid #cfd7ce }
+h1 { font:700 17px/1.3 "Yu Mincho",serif; letter-spacing:.08em; margin:0 10px 0 0; display:flex; gap:9px; align-items:center }
+h1::before { content:""; width:14px; height:23px; background:#b55d3f; clip-path:polygon(0 0,100% 0,100% 100%,50% 74%,0 100%) }
+select { border:1px solid #cbd6cc; padding-right:6px; background:#fff }
+nav { display:flex; gap:3px; padding:4px; background:#eef1eb; border-radius:10px }
+nav button { font-size:13px; white-space:nowrap; padding-inline:14px; color:#50665b }
+button[aria-pressed=true] { background:#164638; color:#fffdf6; box-shadow:0 1px 4px #122d2033 }
+nav b { margin-right:7px; font-family:Georgia,serif; font-size:15px }
+nav button[aria-pressed=true] b { color:#ffda88 }
+#mobile { display:flex; align-items:center; gap:7px; font-size:13px }
+#mobile::before { content:""; width:9px; height:15px; border:1.6px solid currentColor; border-radius:3px }
+iframe { display:block; border:0; margin:auto; min-height:0; flex:1; width:100%; background:#f8f5ee }
+iframe.phone { max-width:390px; box-shadow:0 0 25px #192a221f }
+footer { font-size:13px; padding:5px 8px; gap:10px; border-top:1px solid #cbd6cc }
+footer button { padding-inline:9px }
+#number { font-weight:700; font-variant-numeric:tabular-nums; min-width:76px; text-align:center }
+#notice { font-size:12px; color:#59685e; border-left:1px solid #d7dcd4; padding-left:18px }
+#notice.active { color:#92432e; font-weight:bold }
+@media(max-width:1050px){
+  header { gap:7px; padding:7px }
+  nav { order:1; flex-basis:100%; max-width:590px }
+  nav button { flex:1 }
+  h1 { font-size:15px; margin:0 }
+  footer { gap:2px }
+}
+@media(max-width:640px){
+  #mobile { display:none }
+  header { justify-content:space-around }
+  nav { padding:3px }
+  nav button { padding:0 3px; font-size:12px }
+  nav b { margin-right:4px; font-size:13px }
+  #notice { width:100%; text-align:center; border:0; padding:0; font-size:11px }
+  footer { padding:2px 0 5px }
+  footer button { padding-inline:6px; font-size:12px }
+}
+@media(max-width:460px){
+  nav button { display:grid; justify-items:center; padding:3px 0; line-height:1.35; font-size:clamp(10px,3.1vw,12px) }
+  nav b { margin:0 }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>商品カード比較</h1>
+  <select id="article" aria-label="記事を選ぶ"></select>
+  <nav aria-label="デザインを選ぶ">
+    <button data-design="a" aria-pressed="true"><b>A</b>文具イラスト</button>
+    <button data-design="b" aria-pressed="false"><b>B</b>夜汽車の切符</button>
+    <button data-design="c" aria-pressed="false"><b>C</b>コンパクト</button>
+    <button data-design="d" aria-pressed="false"><b>D</b>看板猫</button>
+  </nav>
+  <button id="mobile" aria-pressed="false">スマホ幅</button>
+</header>
+<iframe title="記事内での商品カードの表示例" sandbox="allow-same-origin"></iframe>
+<footer>
+  <button id="top">記事の先頭</button>
+  <button id="prev">← 前へ</button>
+  <span id="number" aria-live="polite"></span>
+  <button id="next">次へ →</button>
+  <span id="notice" role="status">商品は表示例です。購入先には移動しません。</span>
+</footer>
+<script>
+const {css,pages} = /* SNAPSHOTS */;
+const $ = query => document.querySelector(query);
+const frame = $("iframe"), picker = $("#article"), notice = $("#notice");
+const controls = [...document.querySelectorAll("nav button")];
+const initial = new URLSearchParams(location.search);
+let design = controls.find(b => b.dataset.design === initial.get("design"))?.dataset.design || "a";
+let cards = [], current = 0, timer;
+pages.forEach(({label},i)=>picker.add(new Option(label+"の記事",i)));
+if (pages[initial.get("article")]) picker.value = initial.get("article");
+
+function go(index) {
+  if (!cards.length) return;
+  current = (index+cards.length)%cards.length;
+  cards[current].scrollIntoView({block:"center"});
+  track();
+}
+function track() {
+  const distance = el => Math.abs(el.getBoundingClientRect().top + el.offsetHeight/2 - frame.clientHeight/2);
+  current = cards.reduce((best, el, i) => distance(el)<distance(cards[best]) ? i : best, 0);
+  $("#number").textContent = "商品 "+(current+1)+" / "+cards.length;
+  const toc = frame.contentDocument.querySelector(".toc-desktop");
+  if (toc) {
+    let active = toc.querySelector(".toc-link");
+    for (const link of toc.querySelectorAll(".toc-link")) {
+      if (frame.contentDocument.querySelector(link.hash)?.getBoundingClientRect().top <= frame.clientHeight/2) active = link;
+      link.removeAttribute("aria-current");
+    }
+    active?.setAttribute("aria-current","location");
+  }
+}
+function showDesign(value) {
+  design = value;
+  for (const b of controls) b.setAttribute("aria-pressed", b.dataset.design === value);
+  frame.contentDocument.body.dataset.design = value;
+}
+function loadArticle() {
+  const page = pages[picker.selectedIndex];
+  cards = [];
+  frame.onload = () => {
+    const doc = frame.contentDocument;
+    cards = [...doc.querySelectorAll(".sample")];
+    showDesign(design);
+    doc.addEventListener("click", event => {
+      const button = event.target.closest("button, a");
+      if (!button || (button.hash && button.hash !== "#preview-only")) return;
+      event.preventDefault();
+      clearTimeout(timer);
+      notice.textContent = (button.matches("button") ? button.textContent : "記事リンク") + "（プレビューのため移動しません）";
+      notice.classList.add("active");
+      timer = setTimeout(() => {
+        notice.textContent = "商品は表示例です。購入先には移動しません。";
+        notice.classList.remove("active");
+      }, 2400);
+    });
+    doc.addEventListener("scroll", track, {passive:true});
+    go(0);
+  };
+  frame.srcdoc = '<!DOCTYPE html><html lang="ja" class="antialiased"><meta charset="utf-8"><style>'+css+'</style><body class="bg-paper text-stone-900">'+page.html+'</body></html>';
+}
+for (const button of controls) button.onclick = () => {
+  showDesign(button.dataset.design);
+  go(current);
+};
+picker.onchange = loadArticle;
+$("#next").onclick = () => go(current+1);
+$("#prev").onclick = () => go(current-1);
+$("#top").onclick = () => frame.contentWindow.scrollTo(0,0);
+$("#mobile").onclick = () => {
+  const index = current;
+  $("#mobile").setAttribute("aria-pressed", frame.classList.toggle("phone"));
+  requestAnimationFrame(()=>go(index));
+};
+loadArticle();
+</script>
+</body>
+</html>
