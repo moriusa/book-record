@@ -73,6 +73,7 @@ module "app" {
   rakuten_access_key           = var.rakuten_access_key
 
   environment          = "production"
+  api_timeout_seconds  = 12
   resource_prefix      = "book-record-production"
   cognito_domain       = "book-record-production-auth"
   database_url         = var.database_url
