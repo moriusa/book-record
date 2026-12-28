@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>つみほんブログ ｜ SEOレポート</title>
+<style>/*STYLE*/</style>
+<header><div class="wrap brand">
+<div class="logo"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6q6-2 13 3 7-5 13-3v19q-6-2-13 2-7-4-13-2zM16 9v18"/><path d="M7 12l5 1m-5 4 5 1m9-6 4-1" stroke="#ffc47d"/></svg>つみほんブログ<span>検索レポート</span></div>
+<div class="stamp" id="stamp"></div></div></header>
+<main class="wrap">
+<div class="head"><div><h1>検索パフォーマンス</h1><div class="sub" id="range"></div></div>
+<div class="seg" id="period"><button data-period="7">直近7日</button><button data-period="28">直近28日</button></div></div>
+<div id="warning"></div>
+<nav><button data-tab="overview">概要</button><button data-tab="pages">記事別</button><button data-tab="terms">検索キーワード</button><button data-tab="index">登録状況</button></nav>
+<section id="overview">
+<div id="kpi" class="grid"></div>
+<div class="split"><article class="panel"><div class="between"><h2 id="chartTitle"></h2><div class="legend"><i></i>今回 <i class="past"></i>前期</div></div>
+<div id="chart"></div><div class="sub" id="readout" aria-live="polite"></div></article>
+<article class="panel" id="ring"></article></div>
+<article class="panel"><div class="between"><h2>直近7日と前週の比較</h2><button data-period="7" class="link">7日間の推移を見る ↑</button></div><div id="weekly"></div></article>
+<article class="panel"><h2>今日の確認ポイント</h2><div id="focus"></div></article>
+<div class="two"><article class="panel"><div class="between"><h2>クリック上位の記事</h2><button data-tab="pages" class="link">すべて見る →</button></div><div id="top"></div></article>
+<article class="panel"><div class="between"><h2>表示の多い検索語</h2><button data-tab="terms" class="link">すべて見る →</button></div><div id="keywords"></div></article></div>
+<article class="panel"><h2>カテゴリ別の実績</h2><p class="sub">公開中の記事を先頭のカテゴリで集計。行を選ぶと対象の記事を表示します。</p><div id="categories" class="scroll"></div></article>
+</section>
+<section id="explore" hidden>
+<div id="intro"></div>
+<article class="panel"><div class="between"><h2 id="listTitle"></h2><span id="count"></span></div>
+<div class="controls"><input id="search" type="search" aria-label="検索" placeholder="タイトル・検索語・記事ID"><select id="cat" aria-label="カテゴリ"></select><select id="filter" aria-label="条件"></select><select id="sort" aria-label="並び順"></select><button class="link" id="reset">クリア</button></div>
+<p id="hint" class="sub"></p><div id="detail" class="scroll"></div><div id="pager" class="between"></div></article>
+</section>
+<footer><details><summary>データの範囲と読み方</summary>
+<p>Google Search Console のウェブ検索で、つみほんブログの記事URLだけを集計。日付は米国太平洋時間です。記事別合計には当時表示された非公開化済みのURLも含みます。記事一覧とカテゴリ別集計には現時点の公開記事を使います。</p>
+<p>CTRは表示に対するクリックの割合、平均掲載順位は表示回数で重み付けした値で、小さいほど上位です。差は丸める前の値で計算し、CTRの差はポイントで表示します。破線は直前の同じ日数です。「—」と線の途切れは実績行がないか、情報がない箇所です。検索語は匿名化や取得件数の制限があり、合計が一致しないことがあります。</p>
+<p>公開日・検査日・更新日は日本時間です。URL検査は各記事の直近の記録を使います。サイトマップの更新日時とGoogleの最終クロールを比較しており、最新の本文が検索に反映されたことまでは保証できません。登録状態と過去の検索実績は別の時点の情報です。</p></details>
+<div class="between"><span>つみほんブログ　／　運営者用・ローカル保存</span><a href="latest.html">最新版を開く ↗</a></div></footer>
+</main>
+<dialog id="drawer" aria-label="詳しいデータ"><div class="between"><strong id="caption"></strong><button id="close" aria-label="閉じる">閉じる ×</button></div><div id="body"></div></dialog>
+<script>const source=/*DATA*/;
+/*VIEW*/</script></html>

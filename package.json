@@ -4,6 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "gsc": "node scripts/gsc.mjs",
+    "test:gsc": "node --test scripts/gsc.test.mjs",
     "blog": "node scripts/blog.mjs",
     "test:blog": "node --test scripts/blog.test.mjs",
     "test": "pnpm --filter api test && pnpm --filter my-app test",

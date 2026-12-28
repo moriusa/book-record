@@ -1,0 +1,43 @@
+*{box-sizing:border-box}
+:root{--ink:#182f32;--green:#076859;--muted:#576b71;--line:#e0e7e5;--gold:#a35617;--wash:#eaf5f0}
+body{background:#f4f7f6;color:var(--ink);margin:0;font:14px/1.65 "Yu Gothic UI","Meiryo",sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit;border:1px solid #d6e1df;border-radius:8px;padding:8px 13px;background:white;max-width:100%}
+button,summary,select{cursor:pointer}button:hover,tr[data-open]:hover,tr[data-cat]:hover{background:#edf6f2}button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #df9844}
+a,.link{color:var(--green);font-weight:600}.link{border:none;background:transparent;padding:3px;font-size:13px}
+header{background:#133e3d;color:white}.wrap{width:min(1220px,94%);margin:auto}
+.brand,.between,.head,.logo,.controls,.legend,.line,.rank,.focus,.seg,nav{display:flex;align-items:center;gap:12px}
+.brand,.between,.head{justify-content:space-between}.brand{padding:16px 0}.logo{font-size:18px;font-weight:700;letter-spacing:.04em}.logo span{border-left:1px solid #628483;padding-left:15px;color:#d3ede4;font-size:14px;font-weight:500}
+.stamp{color:#d6eae4;font-size:13px}.head{margin:26px 0 12px;flex-wrap:wrap}
+h1,h2,h3,p{margin:0}h1{font-size:26px;letter-spacing:.03em}h2{font-size:17px}h3{font-size:15px;margin:20px 0 7px}
+.sub,small,footer,.legend{color:var(--muted);font-size:13px}.sub{margin-top:4px}
+.seg{border:1px solid #d8e2df;background:white;border-radius:10px;padding:4px;gap:3px}
+.seg button,nav button{background:transparent;border:none;font-weight:600}.seg button{padding:7px 20px}.seg .active,.page.active{background:var(--green);color:white}
+nav{gap:28px;border-bottom:1px solid #d9e3e0;margin-bottom:19px;overflow:auto}
+nav button{white-space:nowrap;color:var(--muted);padding:12px 2px;border-radius:0;border-bottom:3px solid transparent}
+nav .active{color:var(--green);border-color:var(--green)}
+.panel,.card,dialog{border:1px solid var(--line);border-radius:15px;background:white;min-width:0;box-shadow:0 2px 5px #1b454308}
+.panel{padding:20px 23px;margin-bottom:18px}.grid,.split,.two{display:grid;gap:16px}
+.grid{grid-template-columns:repeat(4,1fr);margin-bottom:18px}.split{grid-template-columns:minmax(0,2.15fr) minmax(290px,1fr)}.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{padding:15px 18px;text-align:left;position:relative;overflow:hidden}
+.card.active{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green);background:#fafffc}
+.card b{display:block;font:600 31px/1.4 "Segoe UI",sans-serif;letter-spacing:-.03em;margin:3px 0 6px}
+.card strong{font-size:14px}.card small{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.up,.down,.neutral,.badge{display:inline-block;font-weight:600;font-size:12px;white-space:nowrap;border-radius:5px;padding:2px 7px}
+.up{background:#def4e9;color:#05654d}.down{background:#ffede6;color:#a43421}.neutral{background:#eff3f6;color:#546273}.badge{color:var(--gold);background:#ffefd9}
+.legend{gap:7px}.legend i{width:20px;border-top:3px solid var(--green)}.legend .past{border-top:2px dashed #90a5ad;margin-left:10px}
+#chart svg{display:block;overflow:visible;touch-action:pan-y}#chart{margin-top:10px}#readout{min-height:22px}
+.donut{width:136px;aspect-ratio:1;margin:13px auto 14px;display:grid;place-items:center;border-radius:50%}.donut div{background:white;width:111px;height:111px;border-radius:50%;display:flex;align-items:center;flex-direction:column;justify-content:center}.donut b{font-size:26px;line-height:1.35}
+.line,.rank,.focus{width:100%;background:transparent;border:0;padding:6px 0;text-align:left;border-radius:5px}
+.line b,.focus span:last-child{margin-left:auto}.line i{width:9px;height:9px;border-radius:3px}
+.focus{border-top:1px solid var(--line);margin-top:10px;padding:13px 0 4px}.focus div,.rank div{min-width:0;flex:1}.focus small{display:block}.rank{padding:9px 1px;border-radius:0;border-bottom:1px solid #edf1ef}.rank:last-child{border:none}.rank i{display:block;background:#73baa2;height:4px;border-radius:5px;margin-top:5px}.rank span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rank b{min-width:42px;text-align:right}.rank small{font-size:12px}
+#top,#keywords{margin-top:9px}.scroll{overflow:auto;margin-top:12px}table{width:100%;border-collapse:collapse;text-align:right;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:12px 10px;white-space:nowrap}th{color:var(--muted);background:#f5f8f7;font-weight:600}td:first-child,th:first-child{text-align:left;white-space:normal;min-width:175px;overflow-wrap:anywhere}
+td small{display:block;font-size:12px;margin-top:3px}td button{border:0;background:transparent;text-align:left;color:var(--green);font-weight:600;padding:0;overflow-wrap:anywhere}tr[data-open],tr[data-cat]{cursor:pointer}
+.controls{flex-wrap:wrap;margin:15px 0}input{flex:1;min-width:200px}#pager{margin-top:16px}#count{color:var(--green);font-weight:bold}
+footer{padding:10px 0 35px}footer .between,details p{margin-top:10px}
+dialog{position:fixed;inset:0 0 0 auto;margin:0;height:100%;max-height:100%;width:min(640px,100%);max-width:100%;border-radius:16px 0 0 16px;padding:0 24px 25px}
+dialog::backdrop{background:#122e3660}dialog>.between{position:sticky;top:0;background:white;border-bottom:1px solid var(--line);padding:15px 0;margin-bottom:18px}
+dialog h2{font-size:21px;overflow-wrap:anywhere}dialog p{margin-top:12px;overflow-wrap:anywhere}dialog table td:first-child,dialog table th:first-child{min-width:64px}dialog .related td:first-child{min-width:140px}
+.note,#warning:not(:empty){padding:13px 16px;border-radius:9px;background:var(--wash);margin:14px 0}#warning:not(:empty){background:#ffefd9}
+@media(max-width:920px){.grid{grid-template-columns:repeat(2,1fr)}.two,.split{grid-template-columns:minmax(0,1fr);gap:0}.panel{padding:17px}.brand{flex-wrap:wrap}.controls{gap:8px}}
+@media(max-width:590px){.wrap{width:93%}.head{margin-top:16px;gap:8px}h1{font-size:22px}h2{font-size:16px}.grid{gap:8px}.card{padding:12px}.card b{font-size:24px}.card small{font-size:12px}.seg button{padding:5px 14px}nav{gap:14px}nav button{font-size:13px}.brand{gap:5px}.stamp{font-size:12px}.panel{padding:14px}.between{flex-wrap:wrap;gap:5px}.controls input{flex-basis:100%}.controls select{font-size:13px;padding:7px}.focus{align-items:flex-start;gap:7px}.focus span:last-child{display:none}dialog{padding:0 14px 20px}.sub{font-size:12px}.legend{font-size:12px}.rank{gap:7px}}
+@media print{body{background:white}nav,.seg,#pager,.controls,footer a{display:none}.panel,.grid{break-inside:avoid}*{print-color-adjust:exact}.wrap{width:100%}}
