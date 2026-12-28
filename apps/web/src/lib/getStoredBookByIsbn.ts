@@ -1,5 +1,5 @@
 import { unstable_cache } from "next/cache";
-import { fetchBookWithRetry } from "./fetchBookWithRetry";
+import { fetchCatalog } from "./fetchBookWithRetry";
 
 export type BookDetails = {
   isbn: string;
@@ -26,7 +26,7 @@ const fetchStoredBookByIsbn = async (isbn: string): Promise<BookDetails> => {
     throw new Error("NEXT_PUBLIC_API_URL が設定されていません");
   }
 
-  const response = await fetchBookWithRetry(
+  const response = await fetchCatalog(
     `${apiUrl}/books/catalog/${encodeURIComponent(isbn)}`,
     {
       // `unstable_cache` is responsible for the persistent cache below.
