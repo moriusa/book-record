@@ -19,11 +19,9 @@ export async function studyBooks(
       title: books.title,
       author: books.author,
       publisher: books.publisher,
-      series: books.series,
-      sale: books.salesDate,
       day: userBooks.completedAt,
       status: userBooks.status,
-      added: sql<string>`to_char(${userBooks.createdAt} at time zone 'Asia/Tokyo','YYYY-MM-DD')`,
+      added: sql<string>`to_char(${userBooks.createdAt} at time zone 'UTC' at time zone 'Asia/Tokyo','YYYY-MM-DD')`,
       noted: sql<boolean>`coalesce(${userBooks.review} ~ '[^[:space:]　]',false)`,
       rating: userBooks.rating,
       favorite: userBooks.isFavorite,
@@ -41,7 +39,6 @@ export async function studyBooks(
     ...b,
     author: label(b.author),
     publisher: label(b.publisher),
-    series: label(b.series),
   }));
 }
 export type StudyBook = Awaited<ReturnType<typeof studyBooks>>[number];

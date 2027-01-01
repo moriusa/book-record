@@ -117,7 +117,6 @@ export const studySubscriptions = pgTable(
   ],
 );
 
-export type SealMemory = { ids: string[]; fact?: string; listId?: string };
 export type SealMemoryV2 = {
   version: 2;
   userBookIds: string[];
@@ -132,7 +131,6 @@ export type SealMemoryV2 = {
   completedMonth?: string;
   newYear?: number;
   listIds?: string[];
-  decade?: string;
 };
 export type ListCompletion = { day: string; ids: string[] };
 
@@ -160,7 +158,7 @@ export const studyAnniversaries = pgTable(
 export const readingStamps = pgTable(
   "reading_stamps",
   {
-    memory: jsonb("memory").$type<SealMemory | SealMemoryV2>(),
+    memory: jsonb("memory").$type<SealMemoryV2>(),
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),

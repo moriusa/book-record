@@ -113,6 +113,13 @@ test(
       status: 200,
       data: [created.data],
     });
+    // This API has always provided full snapshots. A stale validator still needs both arrays.
+    const snapshot = await app.request("/books?include=stamps&sync=1", {
+      headers: { Authorization: "Bearer web", "If-None-Match": 'W/"s1-11111111-1111-4111-8111-111111111111"' },
+    });
+    assert.equal(snapshot.status, 200);
+    assert.equal(snapshot.headers.get("cache-control"),"private, no-store");
+    assert.deepEqual(await snapshot.json(),(await request("/books?include=stamps&sync=1")).data);
     for (const query of ["?include=stamps", "?include=stamps&sync=1"]) {
       const shelf = await request("/books" + query);
       assert.equal(shelf.status, 200);
@@ -123,7 +130,6 @@ test(
           "finished.1",
           "note.1",
           "rating.1",
-          "record.complete",
           "season.winter",
         ],
       );

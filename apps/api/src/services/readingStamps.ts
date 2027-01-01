@@ -1,21 +1,28 @@
 import { and, eq, sql, inArray } from "drizzle-orm";
 import type { Transaction } from "../db/lockReader.js";
 import { lockReader } from "../db/lockReader.js";
-import { readingLists, readingStamps, userBooks, users } from "../db/schema.js";
-import { apiMemory, validReference, writesV2 } from "./stampMemory.js";
-
-export function stampTime(live: boolean, v2: boolean) {
-  if (!live) return { earnedOn: null, earnedAt: null };
-  return v2
-    ? {} // PostgreSQL supplies statement_timestamp() for new awards only.
-    : { earnedOn: sql`(statement_timestamp() at time zone 'Asia/Tokyo')::date`, earnedAt: null };
-}
+import {
+  books,
+  readingLists,
+  readingListItems,
+  readingStamps,
+  userBooks,
+  users,
+  type SealMemoryV2,
+} from "../db/schema.js";
+import { apiMemory } from "./stampMemory.js";
+import { albumCodes, normalRules, normalCode, sealKinds, type Normal } from "./albumRules.js";
+import { label } from "./readingInsights.js";
 
 type FinishedBook = {
   id: string;
   month: number | null;
+  weekday: number | null;
+  title: string;
+  author: string | null;
   rating: number | null;
   hasNote: boolean;
+  lists: string[];
 };
 
 function progress() {
@@ -23,75 +30,84 @@ function progress() {
     finished: 0,
     notes: 0,
     rated: 0,
-    fives: 0,
     complete: 0,
+    short: 0,
+    selection: 0,
     seasons: Array<number>(4).fill(0),
-    months: Array<number>(12).fill(0),
+    months: new Set<number>(),
+    weekdays: new Set<number>(),
+    authors: new Set<string>(),
+    colors: new Set<string>(),
+    lists: new Map<string, number>(),
   };
 }
 type Progress = ReturnType<typeof progress>;
+const characters = new Intl.Segmenter("ja", { granularity: "grapheme" });
 
 function count(p: Progress, b: FinishedBook) {
   p.finished++;
-  const rated =
-    b.rating !== null &&
-    Number.isInteger(b.rating) &&
-    b.rating >= 1 &&
-    b.rating <= 5;
+  const rated = b.rating !== null && Number.isInteger(b.rating) && b.rating >= 1 && b.rating <= 5;
   if (b.hasNote) p.notes++;
   if (rated) p.rated++;
-  if (b.rating === 5) p.fives++;
-  if (b.month !== null && b.month >= 1 && b.month <= 12) {
-    p.months[b.month - 1]++;
-    // March is the first month of spring. December through February share a bucket.
+  if (b.month != null && b.month >= 1 && b.month <= 12) {
+    p.months.add(b.month);
     p.seasons[Math.floor(((b.month + 9) % 12) / 3)]++;
     if (rated && b.hasNote) p.complete++;
+    if (b.weekday != null) p.weekdays.add(b.weekday);
+  }
+  const author = label(b.author);
+  if (author) p.authors.add(author);
+  const title = b.title.trim();
+  if (title && [...characters.segment(title)].length <= 2) p.short++;
+  for (const color of title.match(/[赤青黄緑白黒金銀]/gu) ?? []) p.colors.add(color);
+  for (const list of b.lists) {
+    const n = (p.lists.get(list) ?? 0) + 1;
+    p.lists.set(list, n);
+    p.selection = Math.max(p.selection, n);
   }
 }
 
-function levels(p: Progress) {
-  const rules: [string, number, number, number, number][] = [
-    ["finished.1", p.finished, 1, 3, 5],
-    ["finished.10", p.finished, 10, 15, 20],
-    ["finished.30", p.finished, 30, 35, 40],
-    ["finished.50", p.finished, 50, 65, 80],
-    ["finished.100", p.finished, 100, 125, 150],
-    ["finished.200", p.finished, 200, 300, 500],
-    ["note.1", p.notes, 1, 2, 3],
-    ["note.5", p.notes, 5, 10, 15],
-    ["note.20", p.notes, 20, 50, 100],
-    ["rating.1", p.rated, 1, 30, 100],
-    ["rating.five", p.fives, 1, 10, 30],
-    ["record.complete", p.complete, 1, 15, 50],
-    ["season.spring", p.seasons[0], 1, 10, 30],
-    ["season.summer", p.seasons[1], 1, 10, 30],
-    ["season.autumn", p.seasons[2], 1, 10, 30],
-    ["season.winter", p.seasons[3], 1, 10, 30],
-    ["season.all", Math.min(...p.seasons), 1, 5, 15],
-    ["month.all", Math.min(...p.months), 1, 3, 5],
-  ];
-  return rules.flatMap(([base, value, ...thresholds]) =>
-    thresholds.flatMap((threshold, i) =>
-      value >= threshold
-        ? [
+function levels(p: Progress, finishedCount = p.finished) {
+  const values: Record<Normal, number> = {
+    "finished.1": p.finished,
+    "finished.10": p.finished,
+    "finished.40": p.finished,
+    "finished.100": p.finished,
+    "note.1": p.notes,
+    "rating.1": p.rated,
+    "record.complete": p.complete,
+    "discovery.authors": p.authors.size,
+    "discovery.week": p.weekdays.size,
+    "discovery.title": p.short,
+    "discovery.colors": p.colors.size,
+    "discovery.selection": p.selection,
+    "season.spring": p.seasons[0],
+    "season.summer": p.seasons[1],
+    "season.autumn": p.seasons[2],
+    "season.winter": p.seasons[3],
+    "season.all": Math.min(...p.seasons),
+    "month.all": p.months.size,
+  };
+  const reached = (Object.keys(values) as Normal[]).flatMap((kind) =>
+    normalRules[kind].flatMap((threshold, tier) =>
+      values[kind] < threshold
+        ? []
+        : [
             {
-              code: i === 0 ? base : base + ".star" + (i + 1),
-              finishedCount: base.startsWith("finished.")
-                ? threshold
-                : p.finished,
+              code: normalCode(kind, tier),
+              finishedCount: kind.startsWith("finished.") ? threshold : finishedCount,
             },
-          ]
-        : [],
+          ],
     ),
   );
+  for (const n of [300, 500])
+    if (p.finished >= n) reached.push({ code: "shelf." + n, finishedCount: n });
+  return reached;
 }
 
 // Null means a historical import. For batches, attribute each level to the
 // first new book crossing it in request order, regardless of SQL lock order.
-export function earnedStamps(
-  books: FinishedBook[],
-  changedIds: readonly string[] | null,
-) {
+export function earnedStamps(books: FinishedBook[], changedIds: readonly string[] | null) {
   const p = progress();
   const changed = new Map<string, FinishedBook>();
   const pending = new Set(changedIds);
@@ -99,11 +115,10 @@ export function earnedStamps(
     if (pending.has(book.id)) changed.set(book.id, book);
     else count(p, book);
   }
-  if (changedIds === null)
-    return levels(p).map((level) => ({ ...level, userBookId: null }));
-  const seen = new Set(levels(p).map((level) => level.code));
-  const earned: { code: string; finishedCount: number; userBookId: string }[] =
-    [];
+  // An existing shelf can already qualify for a newly introduced tier.
+  // Attribute only actual crossings to a book, never infer an earlier origin.
+  const earned: Award[] = levels(p, books.length).map((level) => ({ ...level, userBookId: null }));
+  const seen = new Set(earned.map((level) => level.code));
   for (const id of pending) {
     const book = changed.get(id);
     if (!book) continue;
@@ -117,6 +132,52 @@ export function earnedStamps(
   return earned;
 }
 
+type Award = {
+  code: string;
+  finishedCount: number;
+  userBookId: string | null;
+  memory?: SealMemoryV2;
+};
+
+// Omit the retired date column entirely. Only the offline Web import lacks a known instant.
+export async function insertAwards(
+  tx: Transaction,
+  userId: string,
+  awards: Award[],
+  historical = false,
+) {
+  if (!awards.length) return 0;
+  const rows = awards.map(
+    (a) => sql`(${userId}, ${a.code}, ${a.finishedCount}, ${a.userBookId},
+      ${a.memory ? JSON.stringify(a.memory) : null}::jsonb, ${historical ? sql`null` : sql`default`})`,
+  );
+  const inserted = await tx.execute(sql`insert into reading_stamps
+      (user_id,code,finished_count,user_book_id,memory,earned_at)
+      values ${sql.join(rows, sql`, `)}
+      on conflict (user_id,code) do nothing returning code`);
+  return (inserted as { rows: unknown[] }).rows.length;
+}
+
+// List membership is many-to-many. Never multiply the number of completed books.
+export async function listLinks(tx: Transaction, userId: string) {
+  return tx
+    .select({ bookId: readingListItems.userBookId, listId: readingLists.id })
+    .from(readingLists)
+    .innerJoin(readingListItems, eq(readingLists.id, readingListItems.listId))
+    .where(eq(readingLists.userId, userId))
+    .orderBy(readingLists.id, readingListItems.position);
+}
+
+export function listsByBook(links: { bookId: string; listId: string }[]) {
+  const lists = new Map<string, string[]>();
+  for (const { bookId, listId } of links) {
+    const ids = lists.get(bookId) ?? [];
+    ids.push(listId);
+    lists.set(bookId, ids);
+  }
+  return lists;
+}
+
 // Every caller holds lockReader from before the shelf write until commit.
 // Only database rows from this reader can supply an origin or award criteria.
 export async function awardStamps(
@@ -127,31 +188,47 @@ export async function awardStamps(
   const rows = await tx
     .select({
       id: userBooks.id,
+      title: books.title,
+      author: books.author,
+      weekday: sql<number | null>`extract(dow from ${userBooks.completedAt})::int`,
       rating: userBooks.rating,
-      month: sql<
-        number | null
-      >`extract(month from ${userBooks.completedAt})::int`,
+      month: sql<number | null>`extract(month from ${userBooks.completedAt})::int`,
       hasNote: sql<boolean>`coalesce(${userBooks.review} ~ '[^[:space:]　]',false)`,
     })
     .from(userBooks)
-    .where(
-      and(eq(userBooks.userId, userId), eq(userBooks.status, "COMPLETED")),
-    );
-  const earned = earnedStamps(rows, changedIds);
-  if (!earned.length) return 0;
-  const v2 = writesV2();
-  const inserted = await tx
-    .insert(readingStamps)
-    .values(
-      earned.map((s) => ({
-        ...s,
-        userId,
-        ...stampTime(s.userBookId !== null, v2),
-      })),
+    .innerJoin(books, eq(userBooks.bookId, books.id))
+    .where(and(eq(userBooks.userId, userId), eq(userBooks.status, "COMPLETED")));
+  const lists = listsByBook(await listLinks(tx, userId));
+  const earned = earnedStamps(
+    rows.map((b) => ({ ...b, lists: lists.get(b.id) ?? [] })),
+    changedIds,
+  );
+  return insertAwards(tx, userId, earned, changedIds === null);
+}
+
+// Completed books can also enter a list through a replacement, without a reading edit.
+export async function awardSelection(tx: Transaction, userId: string, listId: string) {
+  const [row] = await tx
+    .select({
+      finished: sql<number>`count(*)::int`,
+      selected: sql<number>`count(${readingListItems.userBookId})::int`,
+    })
+    .from(userBooks)
+    .leftJoin(
+      readingListItems,
+      and(eq(readingListItems.userBookId, userBooks.id), eq(readingListItems.listId, listId)),
     )
-    .onConflictDoNothing({ target: [readingStamps.userId, readingStamps.code] })
-    .returning({ code: readingStamps.code });
-  return inserted.length;
+    .where(and(eq(userBooks.userId, userId), eq(userBooks.status, "COMPLETED")));
+  const kind = "discovery.selection";
+  await insertAwards(
+    tx,
+    userId,
+    normalRules[kind].flatMap((n, tier) =>
+      row.selected < n
+        ? []
+        : [{ code: normalCode(kind, tier), finishedCount: row.finished, userBookId: null }],
+    ),
+  );
 }
 
 export async function stampsFor(tx: Transaction, userId: string) {
@@ -159,43 +236,36 @@ export async function stampsFor(tx: Transaction, userId: string) {
     .select({
       memory: readingStamps.memory,
       code: readingStamps.code,
-      earnedOn: sql<string | null>`to_char(coalesce(
-        (${readingStamps.earnedAt} at time zone 'Asia/Tokyo')::date,
-        ${readingStamps.earnedOn}), 'YYYY-MM-DD')`,
+      earnedOn: sql<
+        string | null
+      >`to_char(${readingStamps.earnedAt} at time zone 'Asia/Tokyo', 'YYYY-MM-DD')`,
       userBookId: userBooks.id,
       finishedCount: readingStamps.finishedCount,
     })
     .from(readingStamps)
     .leftJoin(
       userBooks,
-      and(
-        eq(userBooks.id, readingStamps.userBookId),
-        eq(userBooks.userId, readingStamps.userId),
-      ),
+      and(eq(userBooks.id, readingStamps.userBookId), eq(userBooks.userId, readingStamps.userId)),
     )
-    .where(eq(readingStamps.userId, userId))
+    .where(and(eq(readingStamps.userId, userId), inArray(readingStamps.code, albumCodes)))
     .orderBy(readingStamps.finishedCount, readingStamps.code);
   const rows = stored.map(({ memory, ...s }) => {
-    const legacy = apiMemory(memory);
-    const pair = (memory && typeof memory === "object" && "version" in memory &&
-      memory.version === 2 && Array.isArray(memory.listIds) && memory.listIds.length === 2) ||
-      /^(?:study\.v\d+\.)?crossing(\.|$)/.test(s.code);
-    const references = pair ? legacy?.fact?.split("/") ?? [] : [];
-    return { ...s, memory: legacy, pair, references };
+    const kind = sealKinds.get(s.code);
+    const display = apiMemory(kind, memory);
+    const references = kind === "crossing" ? (display?.fact?.split("/") ?? []) : [];
+    return { ...s, memory: display, references };
   });
-  const ids = rows.flatMap((s) => s.memory?.ids ?? []).filter(validReference);
+  const ids = [...new Set(rows.flatMap((s) => s.memory?.ids ?? []))];
   const listIds = rows.flatMap((s) =>
     s.memory?.listId ? [s.memory.listId, ...s.references] : s.references,
-  ).filter(validReference);
+  );
   const owned = new Set(
     ids.length
       ? (
           await tx
             .select({ id: userBooks.id })
             .from(userBooks)
-            .where(
-              and(eq(userBooks.userId, userId), inArray(userBooks.id, ids)),
-            )
+            .where(and(eq(userBooks.userId, userId), inArray(userBooks.id, ids)))
         ).map((r) => r.id)
       : [],
   );
@@ -205,39 +275,31 @@ export async function stampsFor(tx: Transaction, userId: string) {
           await tx
             .select({ id: readingLists.id })
             .from(readingLists)
-            .where(
-              and(
-                eq(readingLists.userId, userId),
-                inArray(readingLists.id, listIds),
-              ),
-            )
+            .where(and(eq(readingLists.userId, userId), inArray(readingLists.id, listIds)))
         ).map((r) => r.id)
       : [],
   );
-  return rows.map(({ memory, pair, references, ...s }) =>
+  return rows.map(({ memory, references, ...s }) =>
     !memory
       ? s
       : {
           ...s,
           memory: {
             ids: memory.ids.filter((id) => owned.has(id)),
-            fact: !pair || (references.length === 2 && references.every((id) => lists.has(id)))
-              ? memory.fact : undefined,
-            listId:
-              memory.listId && lists.has(memory.listId)
-                ? memory.listId
+            fact:
+              !references.length ||
+              (references.every((id) => lists.has(id)) && memory.ids.every((id) => owned.has(id)))
+                ? memory.fact
                 : undefined,
+            listId: memory.listId && lists.has(memory.listId) ? memory.listId : undefined,
           },
         },
   );
 }
 
-// Run after 0023 and before enabling the new responses. Never infer dates from completedAt.
+// Offline import only. No migration or request invokes this operation.
 export async function backfillStamps(tx: Transaction) {
-  const readers = await tx
-    .select({ id: users.id })
-    .from(users)
-    .orderBy(users.id);
+  const readers = await tx.select({ id: users.id }).from(users).orderBy(users.id);
   let inserted = 0;
   for (const reader of readers) {
     await lockReader(tx, reader.id);

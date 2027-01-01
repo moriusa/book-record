@@ -5,222 +5,181 @@ import {
   bookCollections,
   bookCollectionItems,
   readingLists,
-  readingStamps,
   type ListCompletion,
-  type SealMemory,
   type SealMemoryV2,
 } from "../db/schema.js";
-import { stampsFor, stampTime } from "./readingStamps.js";
-import { apiMemory, writesV2 } from "./stampMemory.js";
+import { stampsFor, insertAwards, listLinks, listsByBook } from "./readingStamps.js";
+import { pairs, sealCode, sealRules, sealKinds, type Seal } from "./albumRules.js";
 import { studyBooks, type StudyBook as Book } from "./readingInsights.js";
 import { hasAccess, type Membership } from "./membership.js";
 
-export const levels = {
-  waiting: [1, 5, 12],
-  window: [2, 4, 6],
-  authors: [36, 72, 108],
-  publishers: [18, 36, 54],
-  eras: [2, 4, 6],
-  triangle: [1, 4, 12],
-  reunion: [1, 3, 8],
-  letters: [1, 3, 6],
-  rewind: [1, 3, 8],
-  series: [1, 3, 6],
-  beacon: [1, 3, 6],
-  neighbors: [1, 4, 10],
-  echo: [1, 3, 7],
-  calendar: [7, 21, 31],
-  seasons: [1, 2, 3],
-  card: [3, 5, 10],
-  journey: [1, 3, 6],
-  chorus: [1, 6, 12],
-};
-type Kind = keyof typeof levels;
-const days = (from: string, to: string) =>
-  (Date.parse(to) - Date.parse(from)) / 86400000;
-function saleMonth(s: string | null) {
-  const m = s
-    ?.normalize("NFKC")
-    .trim()
-    .match(/^(\d{4})[年./-](\d{1,2})(?!\d)/);
-  return m && Number(m[2]) >= 1 && Number(m[2]) <= 12
-    ? m[1] + "-" + m[2].padStart(2, "0")
-    : null;
-}
-function group<T>(map: Map<string, T[]>, key: string, row: T) {
-  const list = map.get(key) ?? [];
-  list.push(row);
-  map.set(key, list);
-  return list;
-}
-
-// At most two matched pairs are needed before adding the next book.
-// Augmenting paths find a valid trio even when a greedy first pairing fails.
-class Triangle {
-  byAuthor = new Map<string, Book[]>();
-  matched = new Map<string, Book>();
-  add(book: Book) {
-    if (this.matched.size === 3) return;
-    group(this.byAuthor, book.author, book);
-    const assigned = new Set([...this.matched.values()].map((b) => b.author));
-    const seen = new Set<string>();
-    const visit = (author: string): boolean => {
-      for (const b of this.byAuthor.get(author) ?? []) {
-        if (seen.has(b.publisher)) continue;
-        seen.add(b.publisher);
-        const other = this.matched.get(b.publisher);
-        if (!other || visit(other.author)) {
-          this.matched.set(b.publisher, b);
-          return true;
-        }
-      }
-      return false;
-    };
-    for (const a of this.byAuthor.keys())
-      if (!assigned.has(a) && visit(a)) break;
-    if (this.matched.size >= 3)
-      return [...this.matched.values()].map((b) => b.id);
-  }
-}
+const days = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86400000;
 
 type Journey = { id: string; completion: ListCompletion };
+type Link = { bookId: string; listId: string };
+
+// studyBooks orders by completion date (undated last), then shelf ID.
 export function milestones(
   rows: Book[],
   cards: Set<string>,
   journeys: Journey[],
+  links: Link[] = [],
 ) {
   const done = rows.filter((b) => b.status === "COMPLETED");
-  const seen = new Map<Kind, Set<string>>();
+  const seen = new Map<Seal, Set<string>>();
   const awards: {
     code: string;
     userBookId: string | null;
     finishedCount: number;
-    memory: SealMemory;
-    structured: SealMemoryV2;
+    memory: SealMemoryV2;
   }[] = [];
   function mark(
-    kind: Kind,
+    kind: Seal,
     key: string,
     ids: string[],
     details: Omit<SealMemoryV2, "version" | "userBookIds"> = {},
-    legacyFact?: string,
   ) {
     const set = seen.get(kind) ?? new Set<string>();
     if (set.has(key)) return;
-    seen.set(kind, set);
     set.add(key);
-    const tier = levels[kind].indexOf(set.size);
+    seen.set(kind, set);
+    const tier = sealRules[kind].indexOf(set.size);
     if (tier < 0) return;
-    const structured: SealMemoryV2 = { version: 2, userBookIds: ids, ...details };
     awards.push({
-      code: "study.v2." + kind + (tier ? ".star" + (tier + 1) : ""),
+      code: sealCode(kind, tier),
       userBookId: ids[0] ?? null,
       finishedCount: done.length,
-      // Three old writers used abbreviated dates or a year-only fact.
-      memory: legacyFact === undefined ? apiMemory(structured)! : { ids, fact: legacyFact },
-      structured,
+      memory: { version: 2, userBookIds: [...ids], ...details },
     });
   }
-  const letters = new Map<string, string[]>(),
-    series = new Map<string, string[]>();
-  const beacon = new Map<string, Map<string, string>>();
+
+  const lists = listsByBook(links);
+  const titles = done.map(({ id, title }) => ({
+    id,
+    title: title.replace(/月曜|[0-9０-９]+月/g, "").replace(/ねこ|ネコ/g, "猫"),
+  }));
+  for (const [left, right] of pairs) {
+    const a = titles.find((b) => b.title.includes(left));
+    const b = titles.find((b) => b.title.includes(right));
+    if (!a || !b) continue;
+    // If one title has both words, find a distinct witness for either side.
+    const rightBook =
+      a.id !== b.id ? b : titles.find((t) => t.id !== a.id && t.title.includes(right));
+    const leftBook = rightBook ? a : titles.find((t) => t.id !== b.id && t.title.includes(left));
+    if (leftBook)
+      mark("pair", left, [leftBook.id, (rightBook ?? b).id], { keywordPair: [left, right] });
+  }
+
+  const spines = new Map<string, Map<string, string>>();
+  const crossings = new Map<string, Map<string, string>>();
+  const triangle = new Map<string, Map<string, string>>();
+  const letters = new Map<string, string[]>();
   const first = new Map<string, Book>(),
-    registered = new Map<string, Book>(),
-    anniversary = new Map<string, Book>();
-  const triangle = new Map<string, Triangle>(),
-    seasons = new Map<string, Map<number, string>>();
-  const newest = new Map<string, { month: string; book: Book }>();
-  const priorDays = new Map<string, { month: string; book: Book }>();
-  const chorus = new Map<string, { discovery?: string; returning?: string }>();
-  for (const b of done) {
-    const { author: a, publisher: p, series: s, id, day } = b;
-    const publication = saleMonth(b.sale);
-    if (publication) {
-      const decade = publication.slice(0, 3) + "0";
-      mark("eras", decade, [id], { decade });
-    }
-    for (const m of b.title.matchAll(
-      /(?<![0-9０-９])月(?!曜)|[星雨雪花森海猫]|ねこ|ネコ/gu,
-    )) {
-      const word = m[0].length > 1 ? "猫" : m[0];
+    registered = new Map<string, Book>();
+  const anniversary = new Map<string, Book>(),
+    december = new Map<string, string>();
+  const latest = new Map<string, Book>(),
+    earlier = new Map<string, Book>();
+  const last = new Map<string, Book>();
+  let previous: Book | undefined;
+  const seasons: string[][] = [[], [], [], []];
+  let rounds = 0;
+
+  for (const [index, b] of done.entries()) {
+    const { author: a, id, day } = b;
+    for (const word of titles[index].title.match(/[月星雨雪花森海猫]/gu) ?? [])
       mark("window", word, [id], { keyword: word });
+
+    const initial = b.title.match(/^[\s「」『』【】（）()]*(\p{Ideographic})/u)?.[1];
+    if (initial) {
+      const names = spines.get(initial) ?? new Map<string, string>();
+      if (names.size < 3 && !names.has(b.title)) {
+        names.set(b.title, id);
+        spines.set(initial, names);
+        if (names.size === 3) mark("spines", initial, [...names.values()], { initial });
+      }
     }
-    if (a) mark("authors", a, [id]);
-    if (p) mark("publishers", p, [id]);
+    if (a && lists.has(id)) {
+      const witnesses = crossings.get(a) ?? new Map<string, string>();
+      for (const list of lists.get(id)!) {
+        for (const [source, book] of witnesses) {
+          if (book !== id && source !== list) {
+            mark("crossing", a, [book, id], { listIds: [source, list] });
+            break;
+          }
+        }
+        // Two distinct source lists suffice to witness every future match.
+        if (witnesses.size < 2 && !witnesses.has(list)) witnesses.set(list, id);
+      }
+      crossings.set(a, witnesses);
+    }
     if (a && b.noted) {
-      const ids = group(letters, a, id);
+      const ids = letters.get(a) ?? [];
+      ids.push(id);
+      letters.set(a, ids);
       if (ids.length === 3) mark("letters", a, [...ids].reverse());
-    }
-    if (s) {
-      const ids = group(series, s, id);
-      if (ids.length === 3) mark("series", s, [...ids].reverse());
-    }
-    if (a && p) {
-      const authors = beacon.get(p) ?? new Map<string, string>();
-      if (!authors.has(a)) authors.set(a, id);
-      beacon.set(p, authors);
-      if (authors.size === 5)
-        mark("beacon", p, [...authors.values()].reverse());
     }
     if (b.noted && cards.has(id)) mark("card", id, [id]);
     if (!day) continue;
+
     const ym = day.slice(0, 7),
       year = day.slice(0, 4),
       md = day.slice(5);
+    const month = Number(day.slice(5, 7));
     const wait = days(b.added, day);
     if (wait >= 90) mark("waiting", id, [id], { intervalDays: wait });
-    mark("calendar", day.slice(8), [id], { completedOn: day }, day.slice(8));
+    mark("calendar", day.slice(8), [id], { completedOn: day });
     const neighbor = registered.get(b.added);
     if (!neighbor) registered.set(b.added, b);
     else if (neighbor.day!.slice(0, 7) !== ym)
       mark("neighbors", b.added, [id, neighbor.id], { registeredOn: b.added });
+    const registeredMonth = b.added.slice(0, 7);
+    if (
+      (Number(year) - Number(b.added.slice(0, 4))) * 12 + month - Number(b.added.slice(5, 7)) ===
+      1
+    )
+      mark("nextMonth", id, [id], { registeredMonth, completedMonth: ym });
     const echo = anniversary.get(md);
     if (!echo) anniversary.set(md, b);
     else if (echo.day!.slice(0, 4) !== year)
-      mark("echo", md, [id, echo.id], { completionDates: [day, echo.day!] }, md);
+      mark("echo", md, [id, echo.id], { completionDates: [day, echo.day!] });
+    if (month === 12 && !december.has(year)) december.set(year, id);
+    const prior = december.get(String(Number(year) - 1));
+    if (month === 1 && prior) mark("newYear", year, [id, prior], { newYear: Number(year) });
     if (b.favorite) {
-      const season = Math.floor(Number(day.slice(5, 7)) / 3) % 4;
-      const map = seasons.get(year) ?? new Map<number, string>();
-      if (!map.has(season)) map.set(season, id);
-      seasons.set(year, map);
-      if (map.size === 4)
-        mark("seasons", year, [...map.values()].reverse(), {}, year);
+      const season = Math.floor(month / 3) % 4;
+      seasons[season].push(id);
+      if (seasons.every((ids) => ids.length > rounds)) {
+        const ids = seasons.map((ids) => ids[rounds]);
+        mark("seasons", String(rounds), [id, ...ids.filter((i) => i !== id)]);
+        rounds++;
+      }
     }
     if (!a) continue;
-    if (p) {
-      const tracker = triangle.get(ym) ?? new Triangle();
-      triangle.set(ym, tracker);
-      const ids = tracker.add(b);
-      if (ids) mark("triangle", ym, [id, ...ids.filter((i) => i !== id)], { completedMonth: ym });
+    const authors = triangle.get(ym) ?? new Map<string, string>();
+    if (authors.size < 3 && !authors.has(a)) {
+      authors.set(a, id);
+      triangle.set(ym, authors);
+      if (authors.size === 3)
+        mark("triangle", ym, [...authors.values()].reverse(), { completedMonth: ym });
     }
-    const initial = first.get(a);
-    const month = chorus.get(ym) ?? {};
-    if (!initial) {
-      first.set(a, b);
-      month.discovery ??= id;
-    } else {
-      const elapsed = days(initial.day!, day);
-      if (elapsed >= 180) mark("reunion", a, [id, initial.id], { intervalDays: elapsed });
-      if (initial.day!.slice(0, 4) < year) month.returning ??= id;
+    const initialBook = first.get(a);
+    if (!initialBook) first.set(a, b);
+    else {
+      const elapsed = days(initialBook.day!, day);
+      if (elapsed >= 180) mark("reunion", a, [id, initialBook.id], { intervalDays: elapsed });
     }
-    chorus.set(ym, month);
-    if (month.discovery && month.returning)
-      mark(
-        "chorus",
-        ym,
-        [id, month.discovery === id ? month.returning : month.discovery],
-        { completedMonth: ym },
-      );
-    if (publication) {
-      // Same-day books cannot witness each other's reading order.
-      const latest = newest.get(a);
-      if (latest && latest.book.day! < day) priorDays.set(a, latest);
-      const earlier = priorDays.get(a);
-      if (earlier && earlier.month > publication)
-        mark("rewind", a, [id, earlier.book.id]);
-      if (!latest || latest.month < publication)
-        newest.set(a, { month: publication, book: b });
-    }
+    const newest = latest.get(a);
+    if (newest && newest.day! < day) earlier.set(a, newest);
+    const passed = earlier.get(a);
+    if (passed && passed.added > b.added) mark("overtake", a, [id, passed.id]);
+    if (!newest || newest.added < b.added) latest.set(a, b);
+
+    const priorBook = last.get(a);
+    if (priorBook && previous && previous.author !== a)
+      mark("detour", a, [id, previous.id, priorBook.id]);
+    last.set(a, b);
+    previous = b;
   }
   for (const { id, completion } of journeys)
     mark("journey", id, completion.ids, { completedOn: completion.day, listIds: [id] });
@@ -228,11 +187,7 @@ export function milestones(
 }
 
 // Called only on a successful non-completed -> completed transition under lockReader.
-export async function completeLists(
-  tx: Transaction,
-  owner: string,
-  bookId: string,
-) {
+export async function completeLists(tx: Transaction, owner: string, bookId: string) {
   await tx.execute(sql`
  update reading_lists l set seal_completion=jsonb_build_object(
  'day',to_char(statement_timestamp() at time zone 'Asia/Tokyo','YYYY-MM-DD'),
@@ -252,20 +207,12 @@ export async function grantSeals(m: Membership) {
     const cards = await tx
       .select({ id: bookCollectionItems.userBookId })
       .from(bookCollectionItems)
-      .innerJoin(
-        bookCollections,
-        eq(bookCollections.id, bookCollectionItems.collectionId),
-      )
+      .innerJoin(bookCollections, eq(bookCollections.id, bookCollectionItems.collectionId))
       .where(eq(bookCollections.userId, userId));
     const lists = await tx
       .select({ id: readingLists.id, completion: readingLists.sealCompletion })
       .from(readingLists)
-      .where(
-        and(
-          eq(readingLists.userId, userId),
-          sql`${readingLists.sealCompletion} is not null`,
-        ),
-      )
+      .where(and(eq(readingLists.userId, userId), sql`${readingLists.sealCompletion} is not null`))
       .orderBy(sql`${readingLists.sealCompletion}->>'day'`, readingLists.id);
     const owned = new Set(rows.map((b) => b.id));
     const journeys = lists.flatMap((l) =>
@@ -281,23 +228,14 @@ export async function grantSeals(m: Membership) {
           ]
         : [],
     );
-    const awards = milestones(rows, new Set(cards.map((c) => c.id)), journeys);
-    const v2 = writesV2();
-    if (!hasAccess(m)) return null;
-    if (awards.length)
-      await tx
-        .insert(readingStamps)
-        .values(
-          awards.map(({ structured, memory, ...a }) => ({
-            ...a,
-            memory: v2 ? structured : memory,
-            userId,
-            ...stampTime(true, v2),
-          })),
-        )
-        .onConflictDoNothing();
-    return (await stampsFor(tx, userId)).filter((s) =>
-      s.code.startsWith("study.v2."),
+    const awards = milestones(
+      rows,
+      new Set(cards.map((c) => c.id)),
+      journeys,
+      await listLinks(tx, userId),
     );
+    if (!hasAccess(m)) return null;
+    await insertAwards(tx, userId, awards);
+    return (await stampsFor(tx, userId)).filter((s) => sealKinds.has(s.code));
   });
 }

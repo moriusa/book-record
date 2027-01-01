@@ -28,7 +28,8 @@ export async function phaseF(t, request, pool, db) {
   const toBooks = (months) =>
     months.map((month, i) => ({
       id: String(i),
-      month,
+      month, weekday: i%7, author: "Author " + i,
+      title: [..."赤青黄緑白黒金銀"][i%8], lists: ["1"],
       hasNote: true,
       rating: 5,
     }));
@@ -37,23 +38,23 @@ export async function phaseF(t, request, pool, db) {
     () => {
       const rules = {
         "finished.1": [1, 3, 5],
-        "finished.10": [10, 15, 20],
-        "finished.30": [30, 35, 40],
-        "finished.50": [50, 65, 80],
-        "finished.100": [100, 125, 150],
-        "finished.200": [200, 300, 500],
-        "note.1": [1, 2, 3],
-        "note.5": [5, 10, 15],
-        "note.20": [20, 50, 100],
-        "rating.1": [1, 30, 100],
-        "rating.five": [1, 10, 30],
-        "record.complete": [1, 15, 50],
-        "season.spring": [1, 10, 30],
-        "season.summer": [1, 10, 30],
-        "season.autumn": [1, 10, 30],
-        "season.winter": [1, 10, 30],
-        "season.all": [1, 5, 15],
-        "month.all": [1, 3, 5],
+        "finished.10": [10, 20, 30],
+        "finished.40": [40, 60, 80],
+        "finished.100": [100, 150, 200],
+        "note.1": [1,10,50],
+        "rating.1": [1,12,50],
+        "record.complete": [3,15,40],
+        "discovery.authors": [3,15,50],
+        "discovery.week": [3,5,7],
+        "discovery.title": [1,3,7],
+        "discovery.colors": [2,4,6],
+        "discovery.selection": [3,6,10],
+        "season.spring": [1,5,15],
+        "season.summer": [1,5,15],
+        "season.autumn": [1,5,15],
+        "season.winter": [1,5,15],
+        "season.all": [1,3,8],
+        "month.all": [4,8,12],
       };
       const cycles = {
         "season.spring": [3, 4, 5],
@@ -64,17 +65,13 @@ export async function phaseF(t, request, pool, db) {
       const all = new Set();
       for (const [base, thresholds] of Object.entries(rules)) {
         thresholds.forEach((threshold, i) => {
-          const code = base + (i ? ".star" + (i + 1) : "");
-          const months =
-            base === "month.all"
-              ? Array.from({ length: 12 }, (_, i) => i + 1)
-              : base === "season.all"
-                ? [3, 6, 9, 12]
-                : null;
+          const prefix = base === "month.all" || (base === "record.complete" ? i !== 1 : i > 0 && !base.startsWith("discovery.") && !["finished.40","finished.1"].includes(base));
+          const code = (prefix ? "v2." : "") + base + (i ? ".star" + (i + 1) : "");
+          const months = base === "season.all" ? [3,6,9,12] : null;
           const rows = toBooks(
             Array.from(
               { length: threshold },
-              (_, j) => months ?? [cycles[base]?.[j % 3] ?? 5],
+              (_, j) => months ?? [base === "month.all" ? j+1 : cycles[base]?.[j % 3] ?? 5],
             ).flat(),
           );
           assert.equal(
@@ -89,6 +86,12 @@ export async function phaseF(t, request, pool, db) {
         });
       }
       assert.equal(all.size, 54);
+      for (const n of [300,500]) {
+        const rows = toBooks(Array(n).fill(1));
+        assert.ok(!find(earnedStamps(rows.slice(1),null),"shelf."+n));
+        assert.equal(find(earnedStamps(rows,null),"shelf."+n).finishedCount,n);
+        all.add("shelf."+n);
+      }
       assert.deepEqual(
         new Set(
           codes(
@@ -109,7 +112,12 @@ export async function phaseF(t, request, pool, db) {
         { month: 2, rating: 5, hasNote: false },
         { month: null, rating: 5, hasNote: true },
       ];
-      assert.ok(!find(earnedStamps(split, null), "record.complete"));
+      const invalid = [...split,...split,...split].map((b,i) => ({...b,id:String(i),title:"",author:"–",lists:[]}));
+      assert.ok(!find(earnedStamps(invalid, null), "v2.record.complete"));
+      assert.ok(!find(earnedStamps(invalid,null),"discovery.authors"));
+      const separate = toBooks([3,3,3]).map((b,i) => ({...b,lists:[String(i)],title:"赤赤赤"}));
+      for (const k of ["colors","title","selection"])
+        assert.ok(!find(earnedStamps(separate,null),"discovery."+k));
     },
   );
 
@@ -178,14 +186,13 @@ export async function phaseF(t, request, pool, db) {
         "finished.1",
         "note.1",
         "rating.1",
-        "rating.five",
       ]);
       const conflict = await patch(1, { completedAt: "2000-03-01" }, 409);
       assert.equal(conflict.current.readingRevision, 2);
       assert.ok(!("stamps" in conflict.current));
       assert.deepEqual(conflict.stamps, rated.stamps);
       const full = await patch(2, { completedAt: "2000-03-01" });
-      assert.ok(find(full.stamps, "record.complete"));
+      assert.ok(!find(full.stamps, "v2.record.complete"));
       assert.ok(find(full.stamps, "season.spring"));
       assert.ok(
         full.stamps.every(
@@ -266,7 +273,7 @@ export async function phaseF(t, request, pool, db) {
         ["finished.1.star3", 4],
         ["season.all", 9],
         ["finished.10", 9],
-        ["month.all", 12],
+        ["v2.month.all", 4], ["v2.month.all.star2",8], ["v2.month.all.star3",12], ["v2.record.complete",3],
       ]) {
         const stamp = find(result.stamps, code);
         assert.equal(stamp.userBookId, result.records[pos].id);
@@ -307,11 +314,11 @@ export async function phaseF(t, request, pool, db) {
       );
       const { stamps } = await api(shelf);
       assert.deepEqual(find(stamps, "finished.1"), before.book.stamps[0]);
-      assert.equal(stamps.length, 4);
-      assert.equal(new Set(codes(stamps)).size, 4);
+      assert.equal(stamps.length, 3);
+      assert.equal(new Set(codes(stamps)).size, 3);
       assert.equal(
         find(stamps, "finished.1.star2").userBookId,
-        results.find((r) => r.stamps.length === 4).id,
+        results.find((r) => r.stamps.length === 3).id,
       );
       assert.deepEqual(
         (await api(urls[0], "PATCH", { expectedRevision: 0, ...done }, 409))
@@ -360,6 +367,38 @@ export async function phaseF(t, request, pool, db) {
     );
     return api;
   };
+  await t.test("selection on add and replacement counts one list, preserving Web book records", async () => {
+    const api = await seed("selection", 6);
+    const pending = (await api(manual,"PUT",{title:"pending"},201)).book.id;
+    const books = await api("/books");
+    const completed = books.filter(b=>b.status==="COMPLETED").map(b=>b.id);
+    const create = async title => "/reading-lists/" + (await api("/reading-lists","POST",{title},201)).id;
+    const a = await create("first"), b = await create("second");
+    const selection = async () => (await api(shelf)).stamps.filter(s=>s.code.startsWith("discovery.selection"));
+    for(const id of completed.slice(0,2)) await api(a+"/items/"+id,"PUT");
+    for(const id of completed.slice(2,4)) await api(b+"/items/"+id,"PUT");
+    assert.deepEqual(await selection(),[]);
+    for(const id of [...completed.slice(2,5),pending]) await api(a+"/items/"+id,"PUT");
+    assert.deepEqual(codes(await selection()),["discovery.selection"]);
+    const order = {expectedIds:[...completed.slice(0,5),pending], orderedIds:completed};
+    await api(a+"/order","PUT",order);
+    await api(a+"/order","PUT",order);
+    assert.deepEqual(codes(await selection()),["discovery.selection","discovery.selection.star2"]);
+    assert.deepEqual(await api("/books"),books);
+  });
+
+  await t.test("older codes do not grant or suppress current tiers on a real completion", async () => {
+    const api = await seed("upgraded", 19);
+    await pool.query(`insert into reading_stamps(user_id,code,finished_count,earned_at,earned_on)
+       select id,'finished.10.star2',15,null,'2025-01-01' from users where cognito_sub='test-upgraded'`);
+    assert.deepEqual((await api(shelf)).stamps,[]);
+    const result = await api(manual,"PUT",{title:"twentieth",...done},201);
+    const stamp = find(result.book.stamps,"v2.finished.10.star2");
+    assert.equal(stamp.userBookId,result.book.id);
+    assert.equal(stamp.earnedOn,today());
+    assert.equal((await pool.query("select 1 from reading_stamps where code='finished.10.star2' and earned_at is null and earned_on='2025-01-01'")).rowCount,1);
+  });
+
   await t.test(
     "repeatable historical import with null origins and account cascade",
     async () => {
@@ -375,7 +414,6 @@ export async function phaseF(t, request, pool, db) {
           "finished.1.star2",
           "finished.1.star3",
           "finished.10",
-          "finished.10.star2",
         ],
       );
       assert.ok(
@@ -386,7 +424,7 @@ export async function phaseF(t, request, pool, db) {
             (s.code.startsWith("finished.") || s.finishedCount === 15),
         ),
       );
-      assert.ok(find(stamps, "month.all"));
+      assert.ok(find(stamps, "v2.month.all.star3"));
       assert.equal(await db.transaction(backfillStamps), 0);
       assert.deepEqual((await api(shelf)).stamps, stamps);
       const {
@@ -414,7 +452,10 @@ export async function phaseF(t, request, pool, db) {
         await db.transaction(backfillStamps);
         const { books, stamps } = await api(shelf);
         assert.equal(books.length, n);
-        if (n === 500) assert.equal(stamps.length, 54);
+        if (n === 500) {
+          assert.equal(stamps.length, 44); // No named authors, short titles, colors or lists
+          assert.ok(find(stamps,"shelf.300") && find(stamps,"shelf.500"));
+        }
         const timings = [];
         for (const action of [
           () => api("/books"),

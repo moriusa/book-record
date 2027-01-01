@@ -14,7 +14,8 @@ import {
   subscriptionState,
   verifyStore,
 } from "../src/services/appStore.ts";
-import { milestones, levels } from "../src/services/studySeals.ts";
+import { milestones } from "../src/services/studySeals.ts";
+import { sealRules } from "../src/services/albumRules.ts";
 import { apiMemory } from "../src/services/stampMemory.ts";
 import { insights, todayJST, label } from "../src/services/readingInsights.ts";
 import { acceptDeletion } from "../src/services/accountDeletion.ts";
@@ -22,12 +23,10 @@ import { acceptDeletion } from "../src/services/accountDeletion.ts";
 const monthly = bundle + ".study.monthly",
   yearly = bundle + ".study.yearly";
 const make = (i, attrs = {}) => ({
-  id: String(i).padStart(4, "0"),
+  id: "00000000-0000-4000-8000-" + String(i).padStart(12, "0"),
   title: "",
   author: "",
   publisher: "",
-  series: "",
-  sale: null,
   noted: false,
   rating: null,
   favorite: false,
@@ -44,9 +43,8 @@ const nth = (i, d = 1) =>
 const sample = {
   waiting: (i) => [make(i, { day: day(90 + i) })],
   window: (i) => [make(i, { title: [..."月星雨雪花森海猫"][i] })],
-  authors: (i) => [make(i, { author: String(i) })],
-  publishers: (i) => [make(i, { publisher: String(i) })],
-  eras: (i) => [make(i, { sale: 1950 + 10 * i + "年01月" })],
+  nextMonth: (i) => [make(i,{added:nth(11),day:nth(12)})],
+  pair: (i) => list(2, j => make(i*2+j,{title:["朝夜","空海","山川","春秋","夏冬"][i][j]})),
   triangle: (i) =>
     list(3, (j) =>
       make(i * 3 + j, { day: nth(i), author: String(j), publisher: String(j) }),
@@ -57,19 +55,10 @@ const sample = {
   ],
   letters: (i) =>
     list(3, (j) => make(3 * i + j, { author: String(i), noted: true })),
-  rewind: (i) =>
-    list(2, (j) =>
-      make(2 * i + j, {
-        author: String(i),
-        day: day(j),
-        sale: 2000 - j + "-01",
-      }),
-    ),
-  series: (i) => list(3, (j) => make(3 * i + j, { series: String(i) })),
-  beacon: (i) =>
-    list(5, (j) =>
-      make(5 * i + j, { publisher: String(i), author: String(j) }),
-    ),
+  overtake: (i) => list(2,j=>make(i*2+j,{author:String(i),day:day(3+j),added:day(1-j)})),
+  detour: (i) => list(3,j=>make(i*3+j,{author:String(i)+(j===1?"-other":""),day:day(3*i+j)})),
+  spines: (i) => list(3,j=>make(i*3+j,{title:[..."朝夜空海山川"][i]+j})),
+  crossing: (i) => list(2,j=>make(i*2+j,{author:String(i)})),
   neighbors: (i) =>
     list(2, (j) => make(2 * i + j, { added: day(i), day: nth(260 + j) })),
   echo: (i) => list(2, (j) => make(2 * i + j, { day: nth(12 * j, i + 1) })),
@@ -80,12 +69,9 @@ const sample = {
     ),
   card: (i) => [make(i, { noted: true })],
   journey: (i) => [make(i)],
-  chorus: (i) => [
-    make(3 * i, { author: "old", day: nth(0) }),
-    make(3 * i + 1, { author: "old", day: nth(12 + i) }),
-    make(3 * i + 2, { author: String(i), day: nth(12 + i) }),
-  ],
+  newYear: (i) => list(2,j=>make(i*2+j,{day:nth(12*i+11+j)})),
 };
+const version = kind => ["waiting","window","reunion","letters","echo","calendar","card","journey"].includes(kind) ? 2 : 3;
 const qualify = (kind, n) => {
   const rows = list(n, sample[kind])
     .flat()
@@ -97,7 +83,9 @@ const qualify = (kind, n) => {
     rows,
     new Set(rows.map((b) => b.id)),
     rows.map((b) => ({ id: b.id, completion: { day: day(0), ids: [b.id] } })),
-  ).filter((s) => s.code.startsWith("study.v2." + kind));
+    rows.map(b=>({bookId:b.id,listId:b.id})),
+  ).filter((s) => s.code.split(".")[2] === kind);
+
 };
 export async function phaseH(t, request, pool, app) {
   const old = process.env.APP_STORE_ENABLED;
@@ -106,7 +94,7 @@ export async function phaseH(t, request, pool, app) {
     else process.env.APP_STORE_ENABLED = old;
   };
   try {
-    for (const [kind, thresholds] of Object.entries(levels)) {
+    for (const [kind, thresholds] of Object.entries(sealRules)) {
       await t.test("study threshold / " + kind, () => {
         thresholds.forEach((n, tier) => {
           assert.equal(qualify(kind, n - 1).length, tier);
@@ -114,19 +102,18 @@ export async function phaseH(t, request, pool, app) {
           assert.equal(result.length, tier + 1);
           assert.equal(
             result[tier].code,
-            "study.v2." + kind + (tier ? ".star" + (tier + 1) : ""),
+            "study.v" + version(kind) + "." + kind + (tier ? ".star" + (tier + 1) : ""),
           );
-          assert.ok(result[tier].memory.ids.length);
-          const { structured, memory } = result[tier];
-          assert.equal(structured.version, 2);
-          const restored = apiMemory(structured);
-          assert.deepEqual(restored.ids, memory.ids);
-          assert.equal(restored.listId, memory.listId);
-          if (kind === "calendar") assert.equal(restored.fact.slice(8), memory.fact);
-          else if (kind === "echo") {
-            assert.deepEqual(restored.fact.split("/").map(d => d.slice(5)), [memory.fact, memory.fact]);
-          } else if (kind === "seasons") assert.equal(restored.fact, undefined);
-          else assert.equal(restored.fact, memory.fact);
+          const { memory } = result[tier];
+          assert.ok(memory.userBookIds.length);
+          assert.equal(memory.version, 2);
+          const restored = apiMemory(kind,memory);
+          assert.deepEqual(restored.ids, memory.userBookIds);
+          assert.deepEqual(result.slice(0,tier).map(s=>s.memory),qualify(kind,n-1).map(s=>s.memory));
+          if(kind==="journey") assert.equal(restored.listId,memory.listIds[0]);
+          if(kind==="calendar") assert.equal(restored.fact,day(n-1));
+          if(kind==="echo") assert.deepEqual(restored.fact.split("/"),[nth(12,n),nth(0,n)]);
+          if(kind==="seasons") assert.equal(restored.fact,undefined);
         });
       });
     }
@@ -179,7 +166,7 @@ export async function phaseH(t, request, pool, app) {
         const trio = milestones(pairs, new Set(), []).find((s) =>
           s.code.endsWith(".triangle"),
         );
-        assert.deepEqual(trio.memory.ids.sort(), ["0001", "0002", "0003"]);
+        assert.deepEqual(trio.memory.userBookIds, [3,2,0].map(i=>make(i).id));
       },
     );
     const now = Date.now(),
@@ -528,7 +515,8 @@ export async function phaseH(t, request, pool, app) {
     const addBook = async (i) =>
       (
         await call("/books/manual", "PUT", {
-          title: "Study test " + i,
+          title: ["夜の窓","夜の猫","夜から朝へ"][i] ?? "Study test " + i,
+          author: i < 3 ? "作者" : "",
           status: "WANT_TO_READ",
         })
       ).data.book;
@@ -659,9 +647,23 @@ export async function phaseH(t, request, pool, app) {
           [ids[2], ids[0], ids[1]],
         );
         assert.ok(!before.find((l) => l.id === lists[2]).sealCompletion);
+        const selection = (await call("/books?include=stamps")).data.stamps.filter(s=>s.code==="discovery.selection");
+        assert.equal(selection.length,1);
+        assert.equal(selection[0].userBookId,ids[2]);
+        await pool.query("insert into reading_stamps(user_id,code,finished_count,earned_at) values ($1,'study.v2.pair',3,null)", [owner]);
         const [left, right] = await Promise.all([seals(), seals()]);
         assert.equal(left.status, 200);
         assert.deepEqual(left, right);
+        assert.ok(!left.data.some(s=>s.code==="study.v2.pair"));
+        const sorted = ids.slice(0,3).sort();
+        const pair = left.data.find(s=>s.code==="study.v3.pair");
+        assert.deepEqual(pair.memory,{ids:[ids[2],sorted.find(id=>id!==ids[2])],fact:"朝と夜"});
+        assert.deepEqual(left.data.find(s=>s.code==="study.v3.spines").memory,{ids:sorted,fact:"夜"});
+        const crossing = left.data.find(s=>s.code==="study.v3.crossing").memory;
+        assert.deepEqual(crossing.ids,sorted.slice(0,2));
+        assert.equal(new Set(crossing.fact.split("/")).size,2);
+        assert.ok(crossing.fact.split("/").every(id=>lists.includes(id)));
+        assert.ok(!JSON.stringify(left.data).includes("reader note"));
         const journey = left.data.find(s => s.code === "study.v2.journey");
         const completion = before.find(l => l.id === lists[1]).sealCompletion;
         assert.deepEqual(journey.memory, {ids: completion.ids, listId: lists[1], fact: completion.day});
@@ -670,21 +672,20 @@ export async function phaseH(t, request, pool, app) {
           "select memory, earned_at, earned_on from reading_stamps where user_id=$1 and code='study.v2.journey'",
           [owner],
         )).rows[0];
-        if (["v2","anniversaries"].includes(process.env.STAMP_RELEASE)) {
-          assert.equal(stored.earned_on,null);
-          assert.ok(stored.earned_at instanceof Date);
-          assert.deepEqual(stored.memory, {
-            version:2, userBookIds:completion.ids, listIds:[lists[1]], completedOn:completion.day,
-          });
-        } else {
-          assert.equal(stored.earned_at,null);
-          assert.ok(stored.earned_on);
-          assert.deepEqual(stored.memory, journey.memory);
-        }
+        assert.equal(stored.earned_on,null);
+        assert.ok(stored.earned_at instanceof Date);
+        assert.deepEqual(stored.memory, {
+          version:2, userBookIds:completion.ids, listIds:[lists[1]], completedOn:completion.day,
+        });
         assert.equal(
           left.data.find((s) => s.code === "study.v2.journey").userBookId,
           ids[2],
         );
+        const getDates = async () => (await pool.query(
+          "select code, earned_at::text, memory from reading_stamps where user_id=$1 and code like 'study.%' order by code",[owner])).rows;
+        const firstDates = await getDates();
+        assert.ok(firstDates.some(s=>s.code==="study.v2.pair" && s.earned_at===null));
+        assert.ok(!JSON.stringify(firstDates).includes("reader note"));
         const view = await call("/membership/insights?year=2024&month=2");
         assert.equal(view.data.current.books, 3);
         assert.equal(view.data.weekdays[3], 3);
@@ -723,11 +724,13 @@ export async function phaseH(t, request, pool, app) {
         assert.equal(seal.memory.listId, undefined);
         assert.ok(!seal.memory.ids.includes(ids[2]));
         assert.ok(history.some((s) => s.code === "finished.1"));
+        assert.deepEqual(await getDates(),firstDates);
         status = 1;
         assert.deepEqual(
           (await seals()).data.find((s) => s.code === seal.code),
           seal,
         );
+        assert.deepEqual(await getDates(),firstDates);
       },
     );
     await t.test(

@@ -1,3 +1,4 @@
+import { awardSelection } from "../services/readingStamps.js";
 import type { Handler } from "hono";
 import { lockReader, type Transaction } from "../db/lockReader.js";
 import { isAppearance, customDesign } from "../lib/listAppearance.js";
@@ -339,11 +340,13 @@ const editItems: Handler<AppEnv> = async (c) => {
       if (state === "invalid") return c.json(invalid, 400);
       if (state === "conflict")
         return c.json({ message: "リストが更新されました。" }, 409);
-      if (state === "saved")
+      if (state === "saved") {
+        await awardSelection(tx, userId, id);
         await tx
           .update(readingLists)
           .set({ updatedAt: new Date() })
           .where(owned(userId, id));
+      }
     } else if (book) {
       if (!(await ownsBooks(tx, userId, [book]))) return c.json(invalid, 400);
       const group = eq(readingListItems.listId, id);
@@ -382,6 +385,7 @@ const editItems: Handler<AppEnv> = async (c) => {
           .onConflictDoNothing({
             target: [readingListItems.listId, readingListItems.userBookId],
           });
+        if (!last.duplicate) await awardSelection(tx, userId, id);
       }
     }
     return c.json(
