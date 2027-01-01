@@ -15,6 +15,7 @@ import {
   verifyStore,
 } from "../src/services/appStore.ts";
 import { milestones, levels } from "../src/services/studySeals.ts";
+import { apiMemory } from "../src/services/stampMemory.ts";
 import { insights, todayJST, label } from "../src/services/readingInsights.ts";
 import { acceptDeletion } from "../src/services/accountDeletion.ts";
 
@@ -116,6 +117,16 @@ export async function phaseH(t, request, pool, app) {
             "study.v2." + kind + (tier ? ".star" + (tier + 1) : ""),
           );
           assert.ok(result[tier].memory.ids.length);
+          const { structured, memory } = result[tier];
+          assert.equal(structured.version, 2);
+          const restored = apiMemory(structured);
+          assert.deepEqual(restored.ids, memory.ids);
+          assert.equal(restored.listId, memory.listId);
+          if (kind === "calendar") assert.equal(restored.fact.slice(8), memory.fact);
+          else if (kind === "echo") {
+            assert.deepEqual(restored.fact.split("/").map(d => d.slice(5)), [memory.fact, memory.fact]);
+          } else if (kind === "seasons") assert.equal(restored.fact, undefined);
+          else assert.equal(restored.fact, memory.fact);
         });
       });
     }
@@ -651,6 +662,25 @@ export async function phaseH(t, request, pool, app) {
         const [left, right] = await Promise.all([seals(), seals()]);
         assert.equal(left.status, 200);
         assert.deepEqual(left, right);
+        const journey = left.data.find(s => s.code === "study.v2.journey");
+        const completion = before.find(l => l.id === lists[1]).sealCompletion;
+        assert.deepEqual(journey.memory, {ids: completion.ids, listId: lists[1], fact: completion.day});
+        assert.ok(!("earnedAt" in journey));
+        const stored = (await pool.query(
+          "select memory, earned_at, earned_on from reading_stamps where user_id=$1 and code='study.v2.journey'",
+          [owner],
+        )).rows[0];
+        if (["v2","anniversaries"].includes(process.env.STAMP_RELEASE)) {
+          assert.equal(stored.earned_on,null);
+          assert.ok(stored.earned_at instanceof Date);
+          assert.deepEqual(stored.memory, {
+            version:2, userBookIds:completion.ids, listIds:[lists[1]], completedOn:completion.day,
+          });
+        } else {
+          assert.equal(stored.earned_at,null);
+          assert.ok(stored.earned_on);
+          assert.deepEqual(stored.memory, journey.memory);
+        }
         assert.equal(
           left.data.find((s) => s.code === "study.v2.journey").userBookId,
           ids[2],

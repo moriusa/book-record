@@ -2,6 +2,14 @@ import { and, eq, sql, inArray } from "drizzle-orm";
 import type { Transaction } from "../db/lockReader.js";
 import { lockReader } from "../db/lockReader.js";
 import { readingLists, readingStamps, userBooks, users } from "../db/schema.js";
+import { apiMemory, validReference, writesV2 } from "./stampMemory.js";
+
+export function stampTime(live: boolean, v2: boolean) {
+  if (!live) return { earnedOn: null, earnedAt: null };
+  return v2
+    ? {} // PostgreSQL supplies statement_timestamp() for new awards only.
+    : { earnedOn: sql`(statement_timestamp() at time zone 'Asia/Tokyo')::date`, earnedAt: null };
+}
 
 type FinishedBook = {
   id: string;
@@ -131,16 +139,14 @@ export async function awardStamps(
     );
   const earned = earnedStamps(rows, changedIds);
   if (!earned.length) return 0;
+  const v2 = writesV2();
   const inserted = await tx
     .insert(readingStamps)
     .values(
       earned.map((s) => ({
         ...s,
         userId,
-        earnedOn:
-          s.userBookId === null
-            ? null
-            : sql`(statement_timestamp() at time zone 'Asia/Tokyo')::date`,
+        ...stampTime(s.userBookId !== null, v2),
       })),
     )
     .onConflictDoNothing({ target: [readingStamps.userId, readingStamps.code] })
@@ -149,11 +155,13 @@ export async function awardStamps(
 }
 
 export async function stampsFor(tx: Transaction, userId: string) {
-  const rows = await tx
+  const stored = await tx
     .select({
       memory: readingStamps.memory,
       code: readingStamps.code,
-      earnedOn: readingStamps.earnedOn,
+      earnedOn: sql<string | null>`to_char(coalesce(
+        (${readingStamps.earnedAt} at time zone 'Asia/Tokyo')::date,
+        ${readingStamps.earnedOn}), 'YYYY-MM-DD')`,
       userBookId: userBooks.id,
       finishedCount: readingStamps.finishedCount,
     })
@@ -167,10 +175,18 @@ export async function stampsFor(tx: Transaction, userId: string) {
     )
     .where(eq(readingStamps.userId, userId))
     .orderBy(readingStamps.finishedCount, readingStamps.code);
-  const ids = rows.flatMap((s) => s.memory?.ids ?? []);
+  const rows = stored.map(({ memory, ...s }) => {
+    const legacy = apiMemory(memory);
+    const pair = (memory && typeof memory === "object" && "version" in memory &&
+      memory.version === 2 && Array.isArray(memory.listIds) && memory.listIds.length === 2) ||
+      /^(?:study\.v\d+\.)?crossing(\.|$)/.test(s.code);
+    const references = pair ? legacy?.fact?.split("/") ?? [] : [];
+    return { ...s, memory: legacy, pair, references };
+  });
+  const ids = rows.flatMap((s) => s.memory?.ids ?? []).filter(validReference);
   const listIds = rows.flatMap((s) =>
-    s.memory?.listId ? [s.memory.listId] : [],
-  );
+    s.memory?.listId ? [s.memory.listId, ...s.references] : s.references,
+  ).filter(validReference);
   const owned = new Set(
     ids.length
       ? (
@@ -198,14 +214,15 @@ export async function stampsFor(tx: Transaction, userId: string) {
         ).map((r) => r.id)
       : [],
   );
-  return rows.map(({ memory, ...s }) =>
+  return rows.map(({ memory, pair, references, ...s }) =>
     !memory
       ? s
       : {
           ...s,
           memory: {
             ids: memory.ids.filter((id) => owned.has(id)),
-            fact: memory.fact,
+            fact: !pair || (references.length === 2 && references.every((id) => lists.has(id)))
+              ? memory.fact : undefined,
             listId:
               memory.listId && lists.has(memory.listId)
                 ? memory.listId

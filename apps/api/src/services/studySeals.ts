@@ -8,8 +8,10 @@ import {
   readingStamps,
   type ListCompletion,
   type SealMemory,
+  type SealMemoryV2,
 } from "../db/schema.js";
-import { stampsFor } from "./readingStamps.js";
+import { stampsFor, stampTime } from "./readingStamps.js";
+import { apiMemory, writesV2 } from "./stampMemory.js";
 import { studyBooks, type StudyBook as Book } from "./readingInsights.js";
 import { hasAccess, type Membership } from "./membership.js";
 
@@ -94,13 +96,14 @@ export function milestones(
     userBookId: string | null;
     finishedCount: number;
     memory: SealMemory;
+    structured: SealMemoryV2;
   }[] = [];
   function mark(
     kind: Kind,
     key: string,
     ids: string[],
-    fact?: string,
-    listId?: string,
+    details: Omit<SealMemoryV2, "version" | "userBookIds"> = {},
+    legacyFact?: string,
   ) {
     const set = seen.get(kind) ?? new Set<string>();
     if (set.has(key)) return;
@@ -108,11 +111,14 @@ export function milestones(
     set.add(key);
     const tier = levels[kind].indexOf(set.size);
     if (tier < 0) return;
+    const structured: SealMemoryV2 = { version: 2, userBookIds: ids, ...details };
     awards.push({
       code: "study.v2." + kind + (tier ? ".star" + (tier + 1) : ""),
       userBookId: ids[0] ?? null,
       finishedCount: done.length,
-      memory: { ids, fact, listId },
+      // Three old writers used abbreviated dates or a year-only fact.
+      memory: legacyFact === undefined ? apiMemory(structured)! : { ids, fact: legacyFact },
+      structured,
     });
   }
   const letters = new Map<string, string[]>(),
@@ -131,13 +137,13 @@ export function milestones(
     const publication = saleMonth(b.sale);
     if (publication) {
       const decade = publication.slice(0, 3) + "0";
-      mark("eras", decade, [id], decade);
+      mark("eras", decade, [id], { decade });
     }
     for (const m of b.title.matchAll(
       /(?<![0-9０-９])月(?!曜)|[星雨雪花森海猫]|ねこ|ネコ/gu,
     )) {
       const word = m[0].length > 1 ? "猫" : m[0];
-      mark("window", word, [id], word);
+      mark("window", word, [id], { keyword: word });
     }
     if (a) mark("authors", a, [id]);
     if (p) mark("publishers", p, [id]);
@@ -162,30 +168,30 @@ export function milestones(
       year = day.slice(0, 4),
       md = day.slice(5);
     const wait = days(b.added, day);
-    if (wait >= 90) mark("waiting", id, [id], String(wait));
-    mark("calendar", day.slice(8), [id], day.slice(8));
+    if (wait >= 90) mark("waiting", id, [id], { intervalDays: wait });
+    mark("calendar", day.slice(8), [id], { completedOn: day }, day.slice(8));
     const neighbor = registered.get(b.added);
     if (!neighbor) registered.set(b.added, b);
     else if (neighbor.day!.slice(0, 7) !== ym)
-      mark("neighbors", b.added, [id, neighbor.id], b.added);
+      mark("neighbors", b.added, [id, neighbor.id], { registeredOn: b.added });
     const echo = anniversary.get(md);
     if (!echo) anniversary.set(md, b);
     else if (echo.day!.slice(0, 4) !== year)
-      mark("echo", md, [id, echo.id], md);
+      mark("echo", md, [id, echo.id], { completionDates: [day, echo.day!] }, md);
     if (b.favorite) {
       const season = Math.floor(Number(day.slice(5, 7)) / 3) % 4;
       const map = seasons.get(year) ?? new Map<number, string>();
       if (!map.has(season)) map.set(season, id);
       seasons.set(year, map);
       if (map.size === 4)
-        mark("seasons", year, [...map.values()].reverse(), year);
+        mark("seasons", year, [...map.values()].reverse(), {}, year);
     }
     if (!a) continue;
     if (p) {
       const tracker = triangle.get(ym) ?? new Triangle();
       triangle.set(ym, tracker);
       const ids = tracker.add(b);
-      if (ids) mark("triangle", ym, [id, ...ids.filter((i) => i !== id)], ym);
+      if (ids) mark("triangle", ym, [id, ...ids.filter((i) => i !== id)], { completedMonth: ym });
     }
     const initial = first.get(a);
     const month = chorus.get(ym) ?? {};
@@ -194,7 +200,7 @@ export function milestones(
       month.discovery ??= id;
     } else {
       const elapsed = days(initial.day!, day);
-      if (elapsed >= 180) mark("reunion", a, [id, initial.id], String(elapsed));
+      if (elapsed >= 180) mark("reunion", a, [id, initial.id], { intervalDays: elapsed });
       if (initial.day!.slice(0, 4) < year) month.returning ??= id;
     }
     chorus.set(ym, month);
@@ -203,7 +209,7 @@ export function milestones(
         "chorus",
         ym,
         [id, month.discovery === id ? month.returning : month.discovery],
-        ym,
+        { completedMonth: ym },
       );
     if (publication) {
       // Same-day books cannot witness each other's reading order.
@@ -217,7 +223,7 @@ export function milestones(
     }
   }
   for (const { id, completion } of journeys)
-    mark("journey", id, completion.ids, completion.day, id);
+    mark("journey", id, completion.ids, { completedOn: completion.day, listIds: [id] });
   return awards;
 }
 
@@ -276,15 +282,17 @@ export async function grantSeals(m: Membership) {
         : [],
     );
     const awards = milestones(rows, new Set(cards.map((c) => c.id)), journeys);
+    const v2 = writesV2();
     if (!hasAccess(m)) return null;
     if (awards.length)
       await tx
         .insert(readingStamps)
         .values(
-          awards.map((a) => ({
+          awards.map(({ structured, memory, ...a }) => ({
             ...a,
+            memory: v2 ? structured : memory,
             userId,
-            earnedOn: sql`(statement_timestamp() at time zone 'Asia/Tokyo')::date`,
+            ...stampTime(true, v2),
           })),
         )
         .onConflictDoNothing();
