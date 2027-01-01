@@ -90,6 +90,11 @@ variable "testflight_purchases_enabled" {
   default = false
 }
 
+variable "stamp_release" {
+  type    = string
+  default = "anniversaries"
+}
+
 module "app" {
   source = "../../modules/app"
 
@@ -102,6 +107,7 @@ module "app" {
   app_store_secret_arn         = var.app_store_secret_arn
   deletion_schedule_enabled    = var.deletion_schedule_enabled
   account_deletion_enabled     = var.account_deletion_enabled
+  stamp_release                = var.stamp_release
   ios_apple_enabled            = var.ios_apple_enabled
   enable_recent_books_schedule = var.enable_recent_books_schedule
   rakuten_application_id       = var.rakuten_application_id

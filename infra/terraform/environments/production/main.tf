@@ -91,6 +91,11 @@ variable "ios_release" {
   }
 }
 
+variable "stamp_release" {
+  type    = string
+  default = "legacy"
+}
+
 module "app" {
   source = "../../modules/app"
 
@@ -101,6 +106,7 @@ module "app" {
   deletion_alarm_topic_arn  = var.ios_release.alarm_topic_arn
   deletion_schedule_enabled = var.ios_release.schedule
   account_deletion_enabled  = var.ios_release.deletion
+  stamp_release             = var.stamp_release
   app_store_secret_arn      = var.ios_release.store_secret_arn
   release_store = var.ios_release.store_secret_arn == null ? null : {
     app_apple_id      = "6852963909"
