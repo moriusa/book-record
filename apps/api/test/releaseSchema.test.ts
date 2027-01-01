@@ -32,15 +32,21 @@ test("release requires the full migration history and the actual API columns", a
   await client.exec("BEGIN; ALTER TABLE reading_stamps ADD COLUMN earned_at timestamptz");
   await assert.rejects(checkReleaseSchema(query, "before-0028"), /Unjournaled/);
   await client.exec("ROLLBACK");
+  await new PgDialect().migrate(files.slice(0, 29), session, config);
+  await checkReleaseSchema(query, "before-0029");
   await migrate(drizzle(client), config);
+  await client.exec("BEGIN; DELETE FROM stamp_tracking");
+  await check();
+  await client.exec("ROLLBACK");
   await client.exec("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
   await check();
   await checkProductionSubscriptions(query, false);
   await assert.rejects(checkReleaseSchema(query, "before-0027"), /Migration count mismatch/);
   await client.exec("ROLLBACK");
   for (const [statement, reason] of [
-    ["ALTER TABLE reading_stamps ALTER COLUMN earned_at SET DEFAULT now()", /Stamp tracking/],
-    ["DELETE FROM stamp_tracking", /Stamp tracking/],
+    ["ALTER TABLE reading_stamps ALTER COLUMN earned_at SET DEFAULT now()", /Stamp default/],
+    ["CREATE FUNCTION prior_impression(text) RETURNS boolean LANGUAGE sql AS 'SELECT false'", /Unmanaged album/],
+    ["DROP INDEX reading_list_items_book_list_idx", /selection index/],
     ["ALTER TABLE study_anniversaries DROP CONSTRAINT study_anniversaries_user_id_users_id_fk", /Anniversary ownership/],
     [
       "ALTER TABLE study_subscriptions DROP COLUMN bundle_id",

@@ -204,6 +204,13 @@
       "when": 1798796079667,
       "tag": "0028_stamp_history",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798803397477,
+      "tag": "0029_current_album_rules",
+      "breakpoints": true
     }
   ]
 }

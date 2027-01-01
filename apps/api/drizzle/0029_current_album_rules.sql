@@ -1,0 +1,1 @@
+CREATE INDEX "reading_list_items_book_list_idx" ON "reading_list_items" USING btree ("user_book_id","list_id");

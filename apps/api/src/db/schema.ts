@@ -207,6 +207,7 @@ export const readingListItems = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.listId, table.userBookId] }),
+    index("reading_list_items_book_list_idx").on(table.userBookId, table.listId),
     unique("reading_list_items_list_position_unique").on(
       table.listId,
       table.position,
