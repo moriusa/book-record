@@ -1,6 +1,6 @@
 import { and, eq, or, isNull } from "drizzle-orm";
 import { db } from "../db/index.js";
-import { lockReader } from "../db/lockReader.js";
+import { lockReader, type BookDatabase } from "../db/lockReader.js";
 import { studySubscriptions } from "../db/schema.js";
 import {
   entitled,
@@ -22,6 +22,25 @@ export function hasAccess(m: Membership) {
   return m.available && m.state !== "free" &&
     (entitled(m) || testFlightStore?.entitled(m) === true);
 }
+export async function subscriptionLinks(conn: Pick<BookDatabase, "select">, account: string, testFlight: boolean) {
+  const app = storeFor(testFlight);
+  // Before 0027 only the default app could create a link in each database.
+  const sameBundle = eq(studySubscriptions.bundleId, app.bundle);
+  const scope = testFlight ? sameBundle : or(isNull(studySubscriptions.bundleId), sameBundle);
+  const links = await conn
+    .select({ id: studySubscriptions.originalTransactionId })
+    .from(studySubscriptions)
+    .where(
+      and(
+        eq(studySubscriptions.userId, account),
+        eq(studySubscriptions.environment, environment),
+        scope,
+      ),
+    )
+    .orderBy(studySubscriptions.originalTransactionId);
+  return { app, scope, links };
+}
+
 export async function membership(
   account: string,
   proof?: string,
@@ -32,20 +51,7 @@ export async function membership(
     if (proof !== undefined) throw new StoreError();
     return { account, available: false, state: "free" };
   }
-  const app = storeFor(testFlight);
-  // Before 0027 only the default app could create a link in each database.
-  const sameBundle = eq(studySubscriptions.bundleId, app.bundle);
-  const scope = testFlight ? sameBundle : or(isNull(studySubscriptions.bundleId), sameBundle);
-  const links = await db
-    .select({ id: studySubscriptions.originalTransactionId })
-    .from(studySubscriptions)
-    .where(
-      and(
-        eq(studySubscriptions.userId, account),
-        eq(studySubscriptions.environment, environment),
-        scope,
-      ),
-    );
+  const { app, scope, links } = await subscriptionLinks(db, account, testFlight);
   // Pausing new purchases must not disable settlement, restoration or access.
   const base = {
     account,

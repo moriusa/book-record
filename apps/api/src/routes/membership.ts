@@ -3,6 +3,7 @@ import { bodyLimit } from "hono/body-limit";
 import type { AppEnv } from "../types/hono.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { hasAccess, membership } from "../services/membership.js";
+import { datesFor, days, syncAnniversaries } from "../services/anniversaries.js";
 
 import { insights, studyBooks } from "../services/readingInsights.js";
 import { grantSeals } from "../services/studySeals.js";
@@ -11,7 +12,34 @@ import { db } from "../db/index.js";
 const router = new Hono<AppEnv>();
 router.use("*", authMiddleware);
 
-router.get("/", async (c) => c.json(await membership(c.get("user").id, undefined, c.get("testFlight"))));
+async function memberResponse(account: string, testFlight: boolean, proof?: string) {
+  const member = await membership(account, proof, testFlight);
+  // Missing means "retain the last good dates", distinct from an empty album.
+  const dates = process.env.STAMP_RELEASE === "anniversaries" && member.available &&
+    member.state !== "free" && member.state !== "revoked"
+    ? await datesFor(db, account, testFlight).catch(() => undefined)
+    : undefined;
+  return {
+    ...member,
+    ...(dates && { anniversaryDates: dates }),
+  };
+}
+
+router.post(
+  "/anniversaries",
+  bodyLimit({ maxSize: 1024, onError: c => c.json({ code: "INVALID_REQUEST" }, 400) }),
+  async c => {
+    if (process.env.STAMP_RELEASE !== "anniversaries") return c.notFound();
+    const input = await c.req.json().catch(() => null);
+    if (!/^application\/json(?:;|$)/i.test(c.req.header("content-type") ?? "") ||
+        new URL(c.req.url).search || !input || Object.keys(input).length !== 1 ||
+        !days.includes(input.through))
+      return c.json({ code: "INVALID_REQUEST" }, 400);
+    return c.json(await syncAnniversaries(c.get("user").id, c.get("testFlight"), input.through));
+  },
+);
+
+router.get("/", async (c) => c.json(await memberResponse(c.get("user").id, c.get("testFlight"))));
 router.post(
   "/",
   bodyLimit({
@@ -28,7 +56,7 @@ router.post(
       !/^[-\w]+\.[-\w]+\.[-\w]+$/.test(input.signedTransaction)
     )
       return c.json({ code: "INVALID_REQUEST" }, 400);
-    return c.json(await membership(c.get("user").id, input.signedTransaction, c.get("testFlight")));
+    return c.json(await memberResponse(c.get("user").id, c.get("testFlight"), input.signedTransaction));
   },
 );
 router.get("/insights", async (c) => {

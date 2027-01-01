@@ -2,6 +2,7 @@ import type {
   JWSTransactionDecodedPayload as TransactionInfo,
   JWSRenewalInfoDecodedPayload as Renewal,
   StatusResponse,
+  HistoryResponse,
   ResponseBodyV2DecodedPayload,
 } from "@apple/app-store-server-library";
 import { createPrivateKey } from "node:crypto";
@@ -29,6 +30,7 @@ type Gateway = {
   renewal: (jwt: string) => Promise<Renewal>;
   notification: (jwt: string) => Promise<ResponseBodyV2DecodedPayload>;
   statuses: (original: string) => Promise<StatusResponse>;
+  history: (original: string, revision: string | null) => Promise<HistoryResponse>;
 };
 
 // Configuration failures never carry the input, SDK error, key or token.
@@ -104,6 +106,8 @@ function createStore(deployment: ReturnType<typeof storeDeployment>) {
       AppStoreServerAPIClient,
       SignedDataVerifier,
       Environment,
+      GetTransactionHistoryVersion,
+      ProductType,
       VerificationException,
       VerificationStatus,
     } = await import("@apple/app-store-server-library");
@@ -146,6 +150,10 @@ function createStore(deployment: ReturnType<typeof storeDeployment>) {
         });
       },
       statuses: (id) => api.getAllSubscriptionStatuses(id),
+      history: (id, revision) => api.getTransactionHistory(id, revision, {
+        productTypes: [ProductType.AUTO_RENEWABLE],
+        subscriptionGroupIdentifiers: [group],
+      }, GetTransactionHistoryVersion.V2),
       notification: (jwt) => verified(() => verifier.verifyAndDecodeNotification(jwt)),
       transaction: (jwt) => verified(() => verifier.verifyAndDecodeTransaction(jwt)),
       renewal: (jwt) => verifier.verifyAndDecodeRenewalInfo(jwt),
@@ -315,12 +323,7 @@ function createStore(deployment: ReturnType<typeof storeDeployment>) {
   }
 
   // A receipt selects an original purchase. Only the live signed status may grant access.
-  async function latest(
-    g: Gateway,
-    user: string,
-    id: string,
-  ): Promise<Subscription> {
-    const result = await g.statuses(id);
+  function checkApp(result: StatusResponse | HistoryResponse) {
     check(result.environment === environment && result.bundleId === bundle);
     if (
       environment === "Production" ||
@@ -330,6 +333,11 @@ function createStore(deployment: ReturnType<typeof storeDeployment>) {
         deployment.appAppleId !== undefined &&
           result.appAppleId === deployment.appAppleId,
       );
+  }
+
+  async function latest(g: Gateway, user: string, id: string) {
+    const result = await g.statuses(id);
+    checkApp(result);
     const rows = result.data
       ?.filter((x) => x.subscriptionGroupIdentifier === g.group)
       .flatMap((x) => x.lastTransactions ?? [])
@@ -346,7 +354,71 @@ function createStore(deployment: ReturnType<typeof storeDeployment>) {
       g.renewal(row.signedRenewalInfo),
     ]);
     check(assertTransaction(tx, user, g.group, 503) === id);
-    return subscriptionState(tx, renewal, row.status);
+    return { tx, state: subscriptionState(tx, renewal, row.status) };
+  }
+
+  // History is app-wide, even when requested by original transaction ID.
+  // Verify each JWS but count only this reader's linked purchase chains.
+  async function chain(g: Gateway, user: string, id: string, stop: number) {
+    const seen = new Set<string>();
+    const records = new Map<string, TransactionInfo>();
+    let revision: string | null = null;
+    for (;;) {
+      check(Date.now() < stop);
+      const page: HistoryResponse = await g.history(id, revision);
+      checkApp(page);
+      check(Array.isArray(page.signedTransactions) && typeof page.hasMore === "boolean");
+      const verified = await Promise.all(page.signedTransactions.map((signed) => {
+        check(typeof signed === "string" && signed.length > 0);
+        return g.transaction(signed);
+      }));
+      for (const tx of verified) {
+        check(tx.environment === environment && tx.bundleId === bundle);
+        if (tx.originalTransactionId !== id) continue;
+        assertTransaction(tx, user, g.group, 503);
+        // A later page may repeat a transaction after a refund or upgrade.
+        records.set(tx.transactionId!, tx);
+      }
+      if (!page.hasMore) break;
+      check(typeof page.revision === "string" && page.revision.length && !seen.has(page.revision));
+      revision = page.revision;
+      seen.add(revision);
+    }
+    if (!records.size) return [];
+    check(Date.now() < stop);
+    const { tx: current, state } = await latest(g, user, id);
+    // History and status must describe the same latest period. Retry on a
+    // renewal racing pagination rather than persisting a partial first date.
+    const snapshot = records.get(current.transactionId!);
+    check(snapshot && snapshot.purchaseDate === current.purchaseDate &&
+      snapshot.expiresDate === current.expiresDate && snapshot.productId === current.productId &&
+      snapshot.revocationDate === current.revocationDate);
+    const ordered = [...records.values()].sort((a, b) => a.purchaseDate! - b.purchaseDate!);
+    return ordered.flatMap((tx, i) => {
+      const last = tx.transactionId === current.transactionId;
+      if (tx.revocationDate !== undefined || (last && state.state === "revoked")) return [];
+      let end = last && state.state === "grace" ? state.until * 1000 : tx.expiresDate!;
+      if (tx.isUpgraded) {
+        // The old plan's nominal expiry cannot bridge a later lapse.
+        const next = ordered[i + 1];
+        check(next);
+        end = Math.min(end, next.purchaseDate!);
+      }
+      return [{ start: tx.purchaseDate!, end }];
+    });
+  }
+
+  function verifiedPeriods(user: string, ids: string[]) {
+    const stop = Date.now() + 7500;
+    return deadline((async () => {
+      const g = await store.gateway();
+      const periods: { start: number; end: number }[] = [];
+      for (let i = 0; i < ids.length; i += 3) {
+        const batch = await Promise.all(ids.slice(i, i + 3).map(id => chain(g, user, id, stop)));
+        periods.push(...batch.flat());
+      }
+      return periods;
+    })(), 7500);
   }
   const pending = new Map<string, Promise<Subscription>>();
   async function deadline<T>(p: Promise<T>, ms: number) {
@@ -368,7 +440,7 @@ function createStore(deployment: ReturnType<typeof storeDeployment>) {
     const key = user + "/" + id;
     let call = pending.get(key);
     if (!call) {
-      call = deadline(latest(g, user, id), 6500).finally(() =>
+      call = deadline(latest(g, user, id).then(({ state }) => state), 6500).finally(() =>
         pending.delete(key),
       );
       pending.set(key, call);
@@ -410,7 +482,7 @@ function createStore(deployment: ReturnType<typeof storeDeployment>) {
     );
   }
 
-  return { bundle, environment, store, entitled, verifyStore,
+  return { bundle, environment, store, entitled, verifyStore, verifiedPeriods,
     verifyStoreNotification, sandboxHealth, subscriptionState, purchaseConfig };
 }
 
