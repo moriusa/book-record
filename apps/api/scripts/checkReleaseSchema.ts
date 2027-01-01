@@ -12,15 +12,15 @@ class SchemaMismatch extends Error {}
 // This runs once before release, never on the Lambda request path.
 export async function checkReleaseSchema(
   query: Query,
-  stage: "current" | "before-0027" = "current",
+  stage: "current" | "before-0027" | "before-0028" = "current",
 ) {
   const files = readMigrationFiles({
     migrationsFolder: fileURLToPath(new URL("../drizzle/", import.meta.url)),
   });
   const before = stage === "before-0027";
-  if (files.length < 28 || (before && files.length !== 28))
+  if (files.length < 29 || files[28]?.sql.length === 0)
     throw new SchemaMismatch("Unexpected release migration set");
-  const expected = before ? files.slice(0, 27) : files;
+  const expected = stage === "current" ? files : files.slice(0, before ? 27 : 28);
   const { rows } = await query(
     "SELECT created_at, hash FROM drizzle.__drizzle_migrations ORDER BY id",
   );
@@ -57,6 +57,11 @@ export async function checkReleaseSchema(
     for (const column of Object.values(getTableColumns(table))) {
       const key = getTableName(table) + "." + column.name;
       const row = actual.get(key);
+      if (stage !== "current" && (key === "reading_stamps.earned_at" ||
+          key.startsWith("stamp_tracking.") || key.startsWith("study_anniversaries."))) {
+        if (row) throw new SchemaMismatch("Unjournaled stamp schema");
+        continue;
+      }
       if (before && key === "study_subscriptions.bundle_id") {
         if (row) throw new SchemaMismatch("Unjournaled subscription bundle column");
         continue;
@@ -87,6 +92,22 @@ export async function checkReleaseSchema(
   if (!definitions.has("PRIMARY KEY (environment, original_transaction_id)") ||
       !definitions.has("FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"))
     throw new SchemaMismatch("Subscription ownership constraints mismatch");
+  if (stage === "current") {
+    const ann = await query(`
+      SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
+      WHERE conrelid = 'public.study_anniversaries'::regclass
+        AND convalidated AND NOT condeferrable`);
+    const defs = new Set(ann.rows.map((r) => r.definition));
+    if (!defs.has("PRIMARY KEY (user_id, environment, bundle_id, day)") ||
+        !defs.has("FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"))
+      throw new SchemaMismatch("Anniversary ownership constraints mismatch");
+    const start = await query(`
+      SELECT 1 FROM stamp_tracking WHERE name='anniversaries' AND isfinite(started_at)
+        AND EXISTS (SELECT 1 FROM information_schema.columns
+          WHERE table_schema='public' AND table_name='reading_stamps'
+            AND column_name='earned_at' AND column_default='statement_timestamp()')`);
+    if (start.rows.length !== 1) throw new SchemaMismatch("Stamp tracking or default missing");
+  }
 }
 
 // Only call for the production database. A legacy NULL bundle belongs to
@@ -104,9 +125,10 @@ export async function checkProductionSubscriptions(query: Query, before: boolean
 
 async function main() {
   const mode = process.argv[2];
-  if (process.argv.length > 3 || (mode && !["--production", "--before-0027"].includes(mode)))
+  if (process.argv.length > 3 || (mode && !["--production", "--before-0027", "--before-0028", "--development-before-0028"].includes(mode)))
     throw new SchemaMismatch("Unknown release check mode");
   const before = mode === "--before-0027";
+  const before28 = mode === "--before-0028" || mode === "--development-before-0028";
   // Never load .env, fall back to DATABASE_URL, or print connection errors.
   const connectionString = process.env.RELEASE_DATABASE_URL;
   if (!connectionString)
@@ -121,15 +143,15 @@ async function main() {
     try {
       await client.query("SET LOCAL statement_timeout = '5s'");
       const query: Query = (sql) => client.query(sql);
-      await checkReleaseSchema(query, before ? "before-0027" : "current");
-      if (mode) await checkProductionSubscriptions(query, before);
+      await checkReleaseSchema(query, before ? "before-0027" : before28 ? "before-0028" : "current");
+      if (mode && mode !== "--development-before-0028") await checkProductionSubscriptions(query, before);
     } finally {
       await client.query("ROLLBACK");
     }
   } finally {
     await client.end();
   }
-  console.log(before ? "Pre-migration check only: 0027 still required" : "API schema matches");
+  console.log(before || before28 ? "Pre-migration check only" : "API schema matches");
 }
 
 if (

@@ -120,6 +120,27 @@ export const studySubscriptions = pgTable(
 export type SealMemory = { ids: string[]; fact?: string; listId?: string };
 export type ListCompletion = { day: string; ids: string[] };
 
+export const stampTracking = pgTable("stamp_tracking", {
+  name: text("name").primaryKey(),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+});
+
+export const studyAnniversaries = pgTable(
+  "study_anniversaries",
+  {
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    environment: text("environment").notNull(),
+    bundleId: text("bundle_id").notNull(),
+    day: smallint("day").notNull(),
+    earnedAt: timestamp("earned_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.environment, t.bundleId, t.day] }),
+    check("anniversary_day", sql`${t.day} in (1,30,100,180,270,365,450,540,630,730)`),
+    check("anniversary_environment", sql`${t.environment} in ('Sandbox','Production')`),
+  ],
+);
+
 export const readingStamps = pgTable(
   "reading_stamps",
   {
@@ -129,6 +150,7 @@ export const readingStamps = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     code: varchar("code", { length: 64 }).notNull(),
     earnedOn: date("earned_on"),
+    earnedAt: timestamp("earned_at", { withTimezone: true }).default(sql`statement_timestamp()`),
     userBookId: uuid("user_book_id").references(() => userBooks.id, {
       onDelete: "set null",
     }),
