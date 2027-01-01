@@ -96,7 +96,6 @@ resource "aws_lambda_function" "api" {
         CORS_ORIGIN          = var.cors_origin
       },
       var.account_deletion_enabled ? { ACCOUNT_DELETION_ENABLED = "true" } : {},
-      var.stamp_release == "legacy" ? {} : { STAMP_RELEASE = var.stamp_release },
       local.store_configured ? {
         APP_STORE_ENABLED     = "true"
         APP_STORE_ENVIRONMENT = var.environment == "production" ? "Production" : "Sandbox"
