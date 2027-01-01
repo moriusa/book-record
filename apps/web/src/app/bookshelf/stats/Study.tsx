@@ -8,22 +8,22 @@ import styles from "./study.module.css";
 const titles = {
   waiting: "眠っていた一冊",
   window: "窓辺の風景",
-  authors: "言葉の森",
-  publishers: "十八の港",
-  eras: "時の地層",
+  neighbors: "本棚の隣人",
+  nextMonth: "翌月の一冊",
+  pair: "向かいの窓",
   triangle: "星の三角形",
   reunion: "再会の橋",
   letters: "三通の手紙",
-  rewind: "時計を巻き戻す",
-  series: "物語のつづき",
-  beacon: "灯台の下で",
-  neighbors: "本棚の隣人",
+  overtake: "追い越した一冊",
+  detour: "寄り道",
+  spines: "おそろいの背表紙",
+  crossing: "本の渡り鳥",
   echo: "あの日の続き",
   calendar: "星の暦",
   seasons: "四季のしおり",
   card: "名刺の裏書き",
   journey: "旅の手帖",
-  chorus: "森の合唱",
+  newYear: "年をまたぐ読書",
 };
 const counts = {
   books: "読了冊数",
@@ -140,7 +140,7 @@ export function Study({ year, month }: { year: number; month: number | null }) {
         opts,
         { expectedUser: id },
       );
-      return (shelf.stamps ?? []).filter((s) => s.code.startsWith("study.v2."));
+      return (shelf.stamps ?? []).filter((s) => /^study\.v[23]\./.test(s.code));
     },
   });
   if (!id || info.isLoading) return null;
