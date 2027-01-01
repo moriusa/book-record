@@ -384,7 +384,8 @@ function createStore(deployment: ReturnType<typeof storeDeployment>) {
       revision = page.revision;
       seen.add(revision);
     }
-    if (!records.size) return [];
+    // Do not infer first dates from only a subset of linked purchase chains.
+    check(records.size > 0);
     check(Date.now() < stop);
     const { tx: current, state } = await latest(g, user, id);
     // History and status must describe the same latest period. Retry on a

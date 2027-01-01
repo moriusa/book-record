@@ -2,7 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { db } from "../db/index.js";
 import { lockReader, type BookDatabase } from "../db/lockReader.js";
-import { stampTracking, studyAnniversaries as awards } from "../db/schema.js";
+import { studyAnniversaries as awards } from "../db/schema.js";
 import { StoreError, storeFor } from "./appStore.js";
 import { subscriptionLinks } from "./membership.js";
 import { storePolicy } from "./storeDeployment.js";
@@ -46,9 +46,6 @@ export async function syncAnniversaries(userId: string, testFlight: boolean, thr
   try {
     const { app, links } = await subscriptionLinks(db, userId, testFlight);
     if (!links.length) return { recorded: false };
-    const saved = await datesFor(db, userId, testFlight);
-    if (saved[through]) return { recorded: true, anniversaryDates: saved };
-
     // No external calls while holding the reader lock. Recheck the exact
     // set of links before committing any first dates.
     const periods = await app.verifiedPeriods(userId, links.map(l => l.id));
@@ -59,17 +56,32 @@ export async function syncAnniversaries(userId: string, testFlight: boolean, thr
       const current = await subscriptionLinks(tx, userId, testFlight);
       if (current.links.length !== links.length || links.some((l, i) => l.id !== current.links[i].id))
         throw new StoreError();
-      // PostgreSQL has microsecond precision, Apple timestamps use milliseconds.
-      const [cutoff] = await tx.select({
-        ms: sql<string>`ceil(extract(epoch from ${stampTracking.startedAt}) * 1000)::bigint::text`,
-      }).from(stampTracking).where(eq(stampTracking.name, "anniversaries"));
-      if (!cutoff || !Number.isSafeInteger(Number(cutoff.ms))) throw new StoreError();
-      const rows = [...first].filter(([, at]) => at >= Number(cutoff.ms)).map(([day, at]) => ({
+      const rows = [...first].map(([day, at]) => ({
         userId, environment: app.environment, bundleId: app.bundle, day, earnedAt: new Date(at),
       }));
       if (rows.length) await tx.insert(awards).values(rows).onConflictDoNothing();
       return { recorded: true, anniversaryDates: await datesFor(tx, userId, testFlight) };
     });
+  } catch (error) {
+    if (error instanceof HTTPException && error.status === 401) throw error;
+    throw new StoreError();
+  }
+}
+
+const gifts = [180, 365, 540, 730];
+
+// A stored milestone alone is never proof of a gift or of current membership.
+export async function giftDays(userId: string, testFlight: boolean) {
+  if (!storePolicy(process.env).enabled) return [];
+  try {
+    const saved = await datesFor(db, userId, testFlight);
+    const candidates = gifts.filter(day => saved[day]);
+    if (!candidates.length) return [];
+    const { app, links } = await subscriptionLinks(db, userId, testFlight);
+    if (!links.length) return [];
+    const periods = await app.verifiedPeriods(userId, links.map(link => link.id));
+    const verified = firstMilestones(periods, Date.now());
+    return candidates.filter(day => verified.has(day));
   } catch (error) {
     if (error instanceof HTTPException && error.status === 401) throw error;
     throw new StoreError();
