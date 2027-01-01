@@ -248,8 +248,8 @@ test(
           404,
         );
         assert.deepEqual(await get(), before);
-        assert.equal((await request(favorite, "PUT")).data.isFavorite, true);
-        assert.equal((await request(favorite, "PUT")).data.isFavorite, false);
+        assert.equal((await request(favorite, "PUT")).status, 400);
+        assert.deepEqual(await get(), before);
         assert.equal((await get()).readingRevision, prior.readingRevision);
       },
     );

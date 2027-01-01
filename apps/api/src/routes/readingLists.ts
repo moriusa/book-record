@@ -280,18 +280,14 @@ readingListsRouter.delete("/:id", authMiddleware, async (c) => {
 
 readingListsRouter.put("/favorites/:userBookId", authMiddleware, async (c) => {
   const user = c.get("user");
-  const raw = await c.req.text();
-  let desired: boolean | undefined;
-  if (raw.length !== 0) {
-    const body = await c.req.json().catch(() => null);
-    if (typeof body?.isFavorite !== "boolean") {
-      return c.json(
-        { message: "isFavorite は true または false で指定してください。" },
-        400,
-      );
-    }
-    desired = body.isFavorite;
+  const body = await c.req.json().catch(() => null);
+  if (typeof body?.isFavorite !== "boolean") {
+    return c.json(
+      { message: "isFavorite は true または false で指定してください。" },
+      400,
+    );
   }
+  const desired = body.isFavorite;
   const owned = and(
     eq(userBooks.id, c.req.param("userBookId")),
     eq(userBooks.userId, user.id),
@@ -305,11 +301,10 @@ readingListsRouter.put("/favorites/:userBookId", authMiddleware, async (c) => {
       .for("update");
     if (!current || current.isFavorite === desired) return current;
 
-    // Only a genuinely empty body from a legacy client toggles the locked row.
     const [updated] = await tx
       .update(userBooks)
       .set({
-        isFavorite: desired ?? !current.isFavorite,
+        isFavorite: desired,
         updatedAt: new Date(),
       })
       .where(owned)
